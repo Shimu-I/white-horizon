@@ -6,19 +6,26 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-11-27
 
-**Last done:** built the first playable version of the core game (stage 1) on the branch `stage-1-core-game`.
+**Last done:** fixed the game not loading on Ubuntu (new `play.html`) and merged the core game into `main`.
 
 **Planned next:**
-1. Shimu tests the game on Ubuntu (T-001 and T-002 in [TESTING.md](TESTING.md)).
+1. Shimu opens `play.html` and completes T-002 in [TESTING.md](TESTING.md).
 2. Claude fixes what the test finds.
-3. Merge `stage-1-core-game` into `main`.
-4. Start stage 2: the Q-learning rider.
+3. Start stage 2: the Q-learning rider.
 
 **Waiting on Shimu:**
-- Results of T-001 and T-002.
+- Result of T-002 with `play.html`.
+- Output of T-001.
 - Decision D1: keep plain WebGL, or change to Three.js ([REQUIREMENTS.md](REQUIREMENTS.md)).
 
 ## History (newest first)
+
+### 004: single-file game and merge (2026-11-27)
+- **Found:** Shimu's first test failed. The browser received only `index.html`.
+- **Did:** added `play.html`; recorded permission to merge; merged into `main`.
+- **Checked by Claude:** 15 tests and the browser check of `play.html` alone passed.
+- **Not checked:** the fix on the Ubuntu laptop.
+- **Details:** [update 004](updates/004-single-file-fix.md)
 
 ### 003: core game and work log (2026-11-27)
 - **Did:** added this log and `CLAUDE.md`; built slope, rider, steering, speed, obstacles, collisions, score, finish and restart.

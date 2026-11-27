@@ -1,14 +1,21 @@
 """Optional check: plays the game in a headless Chromium browser.
 
+It copies play.html alone into an empty folder, like a sandboxed browser sees it.
+
 Needs Python Playwright. Run from the project folder:
     python3 tests/browser_check.py [folder-for-screenshots]
 """
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-page_url = (Path(__file__).resolve().parent.parent / "game" / "index.html").as_uri()
+project = Path(__file__).resolve().parent.parent
+alone = Path(tempfile.mkdtemp())
+shutil.copy(project / "play.html", alone)
+page_url = (alone / "play.html").as_uri()
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 STATE = "() => { const s = window.WH.app.simulation.state; return {x: s.x, d: s.d, speed: s.speed, lives: s.lives, status: s.status, time: s.time}; }"
@@ -85,6 +92,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     shot(page, "7-narrow")
 
+    check(all(u == page_url for u in requests), "only play.html was loaded")
     check(not errors, f"no browser errors {errors}")
     check(all(u.startswith("file:") for u in requests), "no internet needed")
     browser.close()

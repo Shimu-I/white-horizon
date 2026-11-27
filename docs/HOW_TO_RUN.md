@@ -3,7 +3,7 @@
 **Last updated:** 2026-11-27
 
 ## Current state
-The first playable version is on the branch `stage-1-core-game` until it is merged into `main`.
+The first playable version is on `main`.
 
 ## 1. Get the project
 First time:
@@ -16,27 +16,27 @@ git clone https://github.com/Shimu-I/white-horizon.git
 cd white-horizon
 ```
 
-Get the newest game (also if you already cloned):
+Get the newest version (run inside your `white-horizon` folder):
 
 ```bash
-cd ~/white-horizon
-git fetch
-git switch stage-1-core-game
+git switch main
 git pull
 ```
-
-After the merge, use `git switch main` and `git pull` instead.
 
 ## 2. Check that the laptop is ready
 Run test **T-001** in [TESTING.md](TESTING.md).
 
 ## 3. Play
+Run inside the project folder:
+
 ```bash
-xdg-open game/index.html
+xdg-open play.html
 ```
 
-Or open the `game` folder in Files and double-click `index.html`.
-It should open in your web browser. No server, Python, Node.js or internet is needed to play.
+Or double-click `play.html` in Files. No server, Python, Node.js or internet is needed.
+
+Use `play.html`, not `game/index.html`. Some Ubuntu browsers receive only the one file you open,
+so the separate files in `game/` do not load.
 
 | Key | Action |
 |---|---|
@@ -54,6 +54,13 @@ node --test tests/*.test.js
 ```
 
 `tests/browser_check.py` is an extra check that also needs Python Playwright. You can skip it.
+
+## After changing the game code
+Rebuild the single file (needs Node.js):
+
+```bash
+node tools/build.js
+```
 
 ## 5. Train the AI
 Not available yet. Python will be needed only for optional training, never for playing.

@@ -20,6 +20,8 @@ The score never goes below 0.
 ## Code layout
 | File | Job |
 |---|---|
+| `play.html` | The whole game in one file (generated, do not edit) |
+| `tools/build.js` | Creates `play.html` from `game/` |
 | `game/index.html`, `game/style.css` | Page and screen panels |
 | `game/js/config.js` | All settings |
 | `game/js/random.js` | Repeatable random numbers |

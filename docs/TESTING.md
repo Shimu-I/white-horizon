@@ -16,7 +16,7 @@ Fill this in during T-001.
 | Processor | |
 | Memory (RAM) | |
 | Graphics | |
-| Browser and version | |
+| Browser and version | Brave (version not reported) |
 | Git version | |
 | Python version | |
 | Node.js version (if installed) | |
@@ -29,8 +29,10 @@ Fill this in during T-001.
 | C-003 | Game rule tests (11) | Claude | 2026-11-27 | Passed |
 | C-004 | Headless Chromium play check | Claude | 2026-11-27 | Passed |
 | C-005 | Work log and document links | Claude | 2026-11-27 | Passed |
+| C-006 | Rule, build and document tests (15) | Claude | 2026-11-27 | Passed |
+| C-007 | Browser check of `play.html` alone | Claude | 2026-11-27 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
-| T-002 | Play the core game | Shimu | | Not tested |
+| T-002 | Play the core game | Shimu | 2026-11-27 | Failed with `index.html`; retest with `play.html` |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -76,9 +78,17 @@ Get the game as described in [HOW_TO_RUN.md](HOW_TO_RUN.md), then check each lin
 | 9 | Movement is smooth | |
 | 10 | Speed and steering feel comfortable | |
 
+### Try 1
+**Result:** Failed
+**Date:** 2026-11-27
+**Browser:** Brave
+**Notes:** Opened `game/index.html` with `xdg-open`. Only unstyled text and a Start button appeared.
+The terminal printed `Opening in existing browser session.` and a `zygote ... Broken pipe` error.
+Cause and fix: [update 004](updates/004-single-file-fix.md).
+
+### Try 2 (open `play.html`)
 **Result:** Not tested
 **Date:**
-**Browser:**
 **Notes:**
 
 ## Template for new tests

@@ -5,9 +5,11 @@ You ride down a snowy mountain, avoid obstacles and reach the finish line. Later
 
 > **Status:** First playable version, waiting to be tested on Ubuntu. No AI rider yet.
 
+![Snowboarder riding down the White Horizon mountain](docs/images/gameplay.png)
+
 ## Play
 
-Open `game/index.html` in a web browser. Nothing needs to be installed.
+Open `play.html` in a web browser. Nothing needs to be installed.
 Steer with the arrow keys or A / D. Full steps are in [How to run](docs/HOW_TO_RUN.md).
 
 ## Working now

@@ -1,9 +1,9 @@
 # Progress tracker
 
 **Last updated:** 2026-11-27
-**Current stage:** 1, core game (built, waiting for the Ubuntu test)
-**Playable game:** yes, on branch `stage-1-core-game`
-**Next step:** Shimu runs T-001 and T-002. See [WORKLOG.md](WORKLOG.md).
+**Current stage:** 1, core game (loading problem fixed, waiting for a new Ubuntu test)
+**Playable game:** yes, `play.html` on `main`
+**Next step:** Shimu opens `play.html` and completes T-002. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -23,11 +23,12 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, 
 ## Stage 1: core game
 | ID | Task | Built | Claude check | Ubuntu test |
 |---|---|---|---|---|
-| 1.1 | Project setup | Done | Passed | Not tested |
+| 1.1 | Project setup | Done | Passed | Failed (fixed in 1.6, retest) |
 | 1.2 | Mountain slope and snowboarder | Done | Passed | Not tested |
 | 1.3 | Steering and speed | Done | Passed | Not tested |
 | 1.4 | Obstacles and collisions | Done | Passed | Not tested |
 | 1.5 | Score, finish line, restart | Done | Passed | Not tested |
+| 1.6 | Single-file `play.html` fix | Done | Passed | Not tested |
 
 ## Later stages
 The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).

@@ -40,5 +40,14 @@
   <script src="js/math.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/main.js"></script>
+  <script>
+    // Shown only if the game files above could not be loaded.
+    if (!window.WH) {
+      document.getElementById('panel-text').textContent =
+        'The game files could not load. Open play.html in the main project folder instead.';
+      document.getElementById('panel-button').hidden = true;
+      document.getElementById('panel-controls').hidden = true;
+    }
+  </script>
 </body>
 </html>

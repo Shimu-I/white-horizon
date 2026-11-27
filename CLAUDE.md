@@ -15,7 +15,10 @@ Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`.
 - Never mark an Ubuntu test as passed without Shimu's report.
 - Say clearly what was not tested.
 - Work on a branch, not directly on `main`.
-- The game must open from `game/index.html` without Python, a server or internet.
+- Shimu allowed Claude to push, pull and merge (2026-11-27). Merge into `main` after the checks pass.
+- When something playable or visible is ready, show Shimu a screenshot and the commands to run it.
+- The game must open from the single file `play.html` without Python, a server or internet.
+- After changing `game/`, run `node tools/build.js` and commit `play.html`.
 - Keep game rules (`simulation.js`) separate from drawing and keyboard code.
 
 ## Checks
