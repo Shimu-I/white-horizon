@@ -31,8 +31,11 @@ Fill this in during T-001.
 | C-005 | Work log and document links | Claude | 2026-11-27 | Passed |
 | C-006 | Rule, build and document tests (15) | Claude | 2026-11-27 | Passed |
 | C-007 | Browser check of `play.html` alone | Claude | 2026-11-27 | Passed |
+| C-008 | Rule, rider, build and document tests (21) | Claude | 2026-11-27 | Passed |
+| C-009 | Browser check and review of every pose | Claude | 2026-11-27 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
-| T-002 | Play the core game | Shimu | 2026-11-27 | Failed with `index.html`; retest with `play.html` |
+| T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
+| T-003 | New animated rider | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -87,6 +90,26 @@ The terminal printed `Opening in existing browser session.` and a `zygote ... Br
 Cause and fix: [update 004](updates/004-single-file-fix.md).
 
 ### Try 2 (open `play.html`)
+**Result:** Partly checked, from Shimu's two screenshots
+**Date:** 2026-11-27
+**Browser:** Brave
+**Notes:**
+- Line 1 passed: the start screen appears.
+- Line 2 passed: mountain, rider, trees and rocks are visible.
+- Line 5 passed: the second picture shows 1 life left, and the score includes two collision penalties.
+- Lines 3, 4 and 6 to 10: not reported.
+- Feedback: the character looked like a few square blocks (addressed in update 005).
+
+## T-003: new animated rider
+| # | Check | Passed? |
+|---|---|---|
+| 1 | The new character looks good | |
+| 2 | Left and right turns lean the board and body | |
+| 3 | Up makes a tuck, Down turns the board and sprays snow | |
+| 4 | A collision shows a fall and getting up | |
+| 5 | The finish shows raised arms | |
+| 6 | Movement is smooth | |
+
 **Result:** Not tested
 **Date:**
 **Notes:**

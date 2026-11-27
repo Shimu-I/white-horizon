@@ -6,19 +6,26 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-11-27
 
-**Last done:** fixed the game not loading on Ubuntu (new `play.html`) and merged the core game into `main`.
+**Last done:** new animated snowboarder with snow spray and track, merged into `main`.
 
 **Planned next:**
-1. Shimu opens `play.html` and completes T-002 in [TESTING.md](TESTING.md).
-2. Claude fixes what the test finds.
+1. Shimu tries the new rider (T-003) and finishes T-002 in [TESTING.md](TESTING.md).
+2. Claude fixes or improves what Shimu reports.
 3. Start stage 2: the Q-learning rider.
 
 **Waiting on Shimu:**
-- Result of T-002 with `play.html`.
-- Output of T-001.
+- Opinion on the new character and movements.
+- Open lines of T-002, and T-001.
 - Decision D1: keep plain WebGL, or change to Three.js ([REQUIREMENTS.md](REQUIREMENTS.md)).
 
 ## History (newest first)
+
+### 005: animated snowboarder (2026-11-27)
+- **Reported by Shimu:** the game opens in Brave on Ubuntu; the character looked like square blocks.
+- **Did:** new jointed rider, movements, spray, track, shadow, closer camera.
+- **Checked by Claude:** 21 tests, browser check and pictures of every pose.
+- **Not checked:** the new rider on the Ubuntu laptop.
+- **Details:** [update 005](updates/005-animated-rider.md)
 
 ### 004: single-file game and merge (2026-11-27)
 - **Found:** Shimu's first test failed. The browser received only `index.html`.
