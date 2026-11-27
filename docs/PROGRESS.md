@@ -1,9 +1,9 @@
 # Progress tracker
 
 **Last updated:** 2026-11-27
-**Current stage:** 0, documentation and setup
-**Playable game:** none yet
-**Next step:** Shimu reviews the documents and runs test T-001. Then we start stage 1.
+**Current stage:** 1, core game (loading problem fixed, waiting for a new Ubuntu test)
+**Playable game:** yes, `play.html` on `main`
+**Next step:** Shimu opens `play.html` and completes T-002. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -17,17 +17,18 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, 
 |---|---|---|---|---|
 | 0.1 | Root README | Done | Passed | Not tested |
 | 0.2 | Docs folder | Done | Passed | Not tested |
-| 0.3 | Files uploaded to GitHub | Not started | Not needed | Not needed |
+| 0.3 | Files uploaded to GitHub | Done | Passed | Not needed |
 | 0.4 | Laptop readiness check (T-001) | Done (steps written) | Not needed | Not tested |
 
 ## Stage 1: core game
 | ID | Task | Built | Claude check | Ubuntu test |
 |---|---|---|---|---|
-| 1.1 | Project setup | Not started | Not tested | Not tested |
-| 1.2 | Mountain slope and snowboarder | Not started | Not tested | Not tested |
-| 1.3 | Steering and speed | Not started | Not tested | Not tested |
-| 1.4 | Obstacles and collisions | Not started | Not tested | Not tested |
-| 1.5 | Score, finish line, restart | Not started | Not tested | Not tested |
+| 1.1 | Project setup | Done | Passed | Failed (fixed in 1.6, retest) |
+| 1.2 | Mountain slope and snowboarder | Done | Passed | Not tested |
+| 1.3 | Steering and speed | Done | Passed | Not tested |
+| 1.4 | Obstacles and collisions | Done | Passed | Not tested |
+| 1.5 | Score, finish line, restart | Done | Passed | Not tested |
+| 1.6 | Single-file `play.html` fix | Done | Passed | Not tested |
 
 ## Later stages
 The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).

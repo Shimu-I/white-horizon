@@ -3,12 +3,24 @@
 White Horizon is a 3D snowboarding game that is also a small machine learning project.
 You ride down a snowy mountain, avoid obstacles and reach the finish line. Later, AI riders will learn to do the same.
 
-> **Status:** Planning and documentation. There is no playable game yet.
+> **Status:** First playable version, waiting to be tested on Ubuntu. No AI rider yet.
+
+![Snowboarder riding down the White Horizon mountain](docs/images/gameplay.png)
+
+## Play
+
+Open `play.html` in a web browser. Nothing needs to be installed.
+Steer with the arrow keys or A / D. Full steps are in [How to run](docs/HOW_TO_RUN.md).
+
+## Working now
+
+- 3D snowboarding with steering, tuck and brake
+- Trees, rocks, collisions and 3 lives
+- Score, finish line, pause and restart
 
 ## Planned features
 
-- 3D snowboarding with steering and speed control
-- Trees, rocks and ramps on the mountain
+- Ramps
 - AI riders trained with Q-learning and PPO
 - Newly generated mountain layouts
 - Optional adaptive difficulty
@@ -17,6 +29,7 @@ You ride down a snowy mountain, avoid obstacles and reach the finish line. Later
 
 | Document | What is inside |
 |---|---|
+| [Work log](docs/WORKLOG.md) | What was done last and what is planned next |
 | [Progress tracker](docs/PROGRESS.md) | What is done, what is next, what is tested |
 | [How to run](docs/HOW_TO_RUN.md) | Setup and run steps for Ubuntu |
 | [All documents](docs/README.md) | Requirements, testing, collaboration and updates |
