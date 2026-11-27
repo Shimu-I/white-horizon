@@ -1,0 +1,47 @@
+# Progress tracker
+
+**Last updated:** 2026-11-27
+**Current stage:** 0, documentation and setup
+**Playable game:** none yet
+**Next step:** Shimu reviews the documents and runs test T-001. Then we start stage 1.
+
+## How to read the columns
+- **Built:** the work is written.
+- **Claude check:** checked by Claude in its own cloud workspace. This is not your laptop.
+- **Ubuntu test:** tested by Shimu on the Ubuntu laptop. Only Shimu's report can change this.
+
+Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, `Not needed`.
+
+## Stage 0: documentation and setup
+| ID | Task | Built | Claude check | Ubuntu test |
+|---|---|---|---|---|
+| 0.1 | Root README | Done | Passed | Not tested |
+| 0.2 | Docs folder | Done | Passed | Not tested |
+| 0.3 | Files uploaded to GitHub | Not started | Not needed | Not needed |
+| 0.4 | Laptop readiness check (T-001) | Done (steps written) | Not needed | Not tested |
+
+## Stage 1: core game
+| ID | Task | Built | Claude check | Ubuntu test |
+|---|---|---|---|---|
+| 1.1 | Project setup | Not started | Not tested | Not tested |
+| 1.2 | Mountain slope and snowboarder | Not started | Not tested | Not tested |
+| 1.3 | Steering and speed | Not started | Not tested | Not tested |
+| 1.4 | Obstacles and collisions | Not started | Not tested | Not tested |
+| 1.5 | Score, finish line, restart | Not started | Not tested | Not tested |
+
+## Later stages
+The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).
+Each stage gets its own task table when we reach it.
+
+| Stage | Feature | Status |
+|---|---|---|
+| 2 | Q-learning agent, with saved settings and seeds | Not started |
+| 3 | Procedural generation and domain randomization | Not started |
+| 4 | PPO agent and comparison | Not started |
+| 5 | Adaptive difficulty | Not started |
+| 6 | Player behavior clustering | Not started |
+| 7 | ML dashboard (grows from stage 2 onward) | Not started |
+| 8 | Optional: Optuna and computer vision | Not started |
+
+## Rule
+A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.
