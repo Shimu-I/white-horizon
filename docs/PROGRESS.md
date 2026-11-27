@@ -17,7 +17,7 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, 
 |---|---|---|---|---|
 | 0.1 | Root README | Done | Passed | Not tested |
 | 0.2 | Docs folder | Done | Passed | Not tested |
-| 0.3 | Files uploaded to GitHub | Not started | Not needed | Not needed |
+| 0.3 | Files uploaded to GitHub | Done | Passed | Not needed |
 | 0.4 | Laptop readiness check (T-001) | Done (steps written) | Not needed | Not tested |
 
 ## Stage 1: core game

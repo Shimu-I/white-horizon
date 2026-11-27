@@ -25,6 +25,7 @@ Fill this in during T-001.
 | Test | What | Who | Date | Result |
 |---|---|---|---|---|
 | C-001 | Document links, project name and statuses | Claude | 2026-11-27 | Passed |
+| C-002 | First upload visible on GitHub | Claude | 2026-11-27 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 
 ## T-001: laptop readiness

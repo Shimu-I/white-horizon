@@ -8,7 +8,7 @@
 | Checks in the cloud workspace | | Does and records |
 | Tests on the Ubuntu laptop | Does | Writes the steps |
 | Recording Ubuntu results | Reports them | Records only what Shimu reports |
-| Uploading to GitHub | Does for now | Can do it once write access works |
+| Uploading to GitHub | Uploads own changes, merges branches | Uploads its work to branches |
 
 ## Work cycle
 1. Pick the next task in [PROGRESS.md](PROGRESS.md).
@@ -37,5 +37,6 @@ Claude may not remember earlier chats. Start with:
 ## Git
 - The first upload goes to `main`.
 - After that, use one branch per task, for example `stage-1-core-game`.
-- Merge into `main` after the Ubuntu test passes.
+- Merge code into `main` after the Ubuntu test passes.
+- Documentation-only changes can be merged after review.
 - When Claude helps write a commit, the message includes a `Co-Authored-By: Claude` line.
