@@ -12,152 +12,75 @@
     uniform mat4 model;
     uniform vec3 eye;
     varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     varying float vFog;
     void main() {
       vec4 world = model * vec4(position, 1.0);
-      vec3 n = normalize(mat3(model) * normal);
-      float light = 0.62 + 0.42 * max(dot(n, normalize(vec3(-0.4, 0.8, 0.45))), 0.0);
-      vColor = color * light;
-      vFog = clamp((distance(world.xyz, eye) - 50.0) / 140.0, 0.0, 1.0);
+      vColor = color;
+      vWorld = world.xyz;
+      vNormal = mat3(model) * normal;
+      vFog = clamp((distance(world.xyz, eye) - 45.0) / 140.0, 0.0, 1.0);
       gl_Position = viewProjection * world;
     }`;
 
+  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects.
   const FRAGMENT = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
     uniform vec3 sky;
+    uniform vec3 eye;
+    uniform float surface;
+    uniform float alpha;
+    uniform float trackHalf;
     varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     varying float vFog;
-    void main() { gl_FragColor = vec4(mix(vColor, sky, vFog), 1.0); }`;
 
-  // ---- shape builders: each adds flat-shaded triangles to a list ----
-  function triangle(list, a, b, c, color) {
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const length = Math.hypot(n[0], n[1], n[2]) || 1;
-    for (const p of [a, b, c]) {
-      list.push(p[0], p[1], p[2], n[0] / length, n[1] / length, n[2] / length,
-        color[0], color[1], color[2]);
+    float hash(vec2 p) {
+      p = mod(p, 289.0);
+      return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
     }
-  }
-
-  function quad(list, a, b, c, d, color) {
-    triangle(list, a, b, c, color);
-    triangle(list, a, c, d, color);
-  }
-
-  function box(list, cx, cy, cz, w, h, d, color) {
-    const p = (sx, sy, sz) => [cx + sx * w / 2, cy + sy * h / 2, cz + sz * d / 2];
-    quad(list, p(-1, -1, 1), p(1, -1, 1), p(1, 1, 1), p(-1, 1, 1), color);
-    quad(list, p(1, -1, -1), p(-1, -1, -1), p(-1, 1, -1), p(1, 1, -1), color);
-    quad(list, p(1, -1, 1), p(1, -1, -1), p(1, 1, -1), p(1, 1, 1), color);
-    quad(list, p(-1, -1, -1), p(-1, -1, 1), p(-1, 1, 1), p(-1, 1, -1), color);
-    quad(list, p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), color);
-    quad(list, p(-1, -1, -1), p(1, -1, -1), p(1, -1, 1), p(-1, -1, 1), color);
-  }
-
-  function cone(list, y, radius, height, color, sides) {
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const b = ((i + 1) / sides) * Math.PI * 2;
-      triangle(list, [Math.sin(a) * radius, y, Math.cos(a) * radius],
-        [Math.sin(b) * radius, y, Math.cos(b) * radius], [0, y + height, 0], color);
-    }
-  }
-
-  function treeShape() {
-    const v = [];
-    box(v, 0, 0.5, 0, 0.35, 1.2, 0.35, [0.38, 0.26, 0.16]);
-    cone(v, 0.7, 1.15, 1.6, [0.09, 0.36, 0.24], 8);
-    cone(v, 1.6, 0.9, 1.4, [0.11, 0.42, 0.27], 8);
-    cone(v, 2.4, 0.6, 1.1, [0.80, 0.90, 0.88], 8);
-    return v;
-  }
-
-  function rockShape() {
-    const v = [];
-    const ring = [[0.9, 0.1], [0.45, 0.8], [-0.5, 0.7], [-0.9, -0.1], [-0.35, -0.8], [0.55, -0.7]];
-    const top = [0.1, 0.95, 0.05];
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i];
-      const b = ring[(i + 1) % ring.length];
-      const shade = 0.34 + (i % 3) * 0.05;
-      triangle(v, [b[0], -0.1, b[1]], [a[0], -0.1, a[1]], top, [shade, shade + 0.02, shade + 0.06]);
-    }
-    return v;
-  }
-
-  // A flat oval on the snow under the rider.
-  function shadowShape() {
-    const v = [];
-    const sides = 18;
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const b = ((i + 1) / sides) * Math.PI * 2;
-      triangle(v, [0, 0, 0], [Math.sin(a) * 0.42, 0, Math.cos(a) * 0.95],
-        [Math.sin(b) * 0.42, 0, Math.cos(b) * 0.95], [0.60, 0.69, 0.82]);
-    }
-    return v;
-  }
-
-  // Ground, edge poles, scenery forest and finish gate never move: build them once.
-  function sceneryShape(world, config) {
-    const v = [];
-    const drop = Math.tan(config.slope);
-    const at = (x, d, up) => [x, -d * drop + (up || 0), -d];
-    const end = config.courseLength + 200;
-    const half = config.halfWidth + 1;
-
-    for (let d = -60; d < end; d += 6) {
-      const shade = (Math.floor(d / 6) % 2 === 0) ? 0.0 : 0.025;
-      const snow = [0.91 - shade, 0.94 - shade, 0.98 - shade * 0.5];
-      const off = [0.80 - shade, 0.86 - shade, 0.93 - shade * 0.5];
-      quad(v, at(-half, d), at(half, d), at(half, d + 6), at(-half, d + 6), snow);
-      quad(v, at(-110, d), at(-half, d), at(-half, d + 6), at(-110, d + 6), off);
-      quad(v, at(half, d), at(110, d), at(110, d + 6), at(half, d + 6), off);
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
     }
 
-    for (let d = 0; d <= config.courseLength; d += 12) {
-      for (const side of [-1, 1]) {
-        const p = at(side * half, d);
-        box(v, p[0], p[1] + 0.7, p[2], 0.16, 1.4, 0.16,
-          side < 0 ? [0.85, 0.20, 0.20] : [0.12, 0.40, 0.80]);
-      }
-    }
-
-    const random = WH.createRandom(world.seed + 1000);
-    const tree = treeShape();
-    for (let d = -30; d < end; d += 5) {
-      for (const side of [-1, 1]) {
-        const x = side * (half + 4 + random() * 30);
-        const base = at(x, d + random() * 4);
-        const s = 1 + random() * 1.4;
-        for (let i = 0; i < tree.length; i += 9) {
-          v.push(tree[i] * s + base[0], tree[i + 1] * s + base[1], tree[i + 2] * s + base[2],
-            tree[i + 3], tree[i + 4], tree[i + 5], tree[i + 6], tree[i + 7], tree[i + 8]);
+    void main() {
+      vec3 n = normalize(vNormal);
+      float facing = max(dot(n, normalize(vec3(-0.4, 0.8, 0.45))), 0.0);
+      vec3 result;
+      if (surface > 0.5) {
+        // blue in the shade, warm white in the sun
+        float sun = smoothstep(0.30, 0.80, facing);
+        result = mix(vec3(0.68, 0.79, 0.95), vec3(0.955, 0.965, 0.985), sun) * vColor;
+        float near = 1.0 - clamp((distance(vWorld, eye) - 8.0) / 40.0, 0.0, 1.0);
+        result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
+        if (near > 0.0) {   // fine detail only close to the camera, to stay fast
+          result += (noise(vWorld.xz * 2.3) - 0.5) * 0.028 * near;
+          if (abs(vWorld.x) < trackHalf) {   // faint lines left by the snow groomer
+            result += sin(vWorld.x * 9.0) * 0.006 * near * near;
+          }
+          vec2 cell = vWorld.xz * 14.0;
+          float spark = hash(floor(cell));
+          float glint = 1.0 - smoothstep(0.15, 0.45, length(fract(cell) - 0.5));
+          float twinkle = fract(spark * 57.0 + eye.z * 0.35 + eye.x * 0.5);
+          result += step(0.992, spark) * step(0.6, twinkle) * glint * 0.3 * near;
         }
+      } else {
+        result = vColor * (0.64 + 0.44 * facing);
+        // a little cool light from the sky on shaded sides
+        result += vec3(0.0, 0.015, 0.045) * (1.0 - facing);
       }
-    }
-
-    const L = config.courseLength;
-    for (const side of [-1, 1]) {
-      const p = at(side * half, L);
-      box(v, p[0], p[1] + 2.5, p[2], 0.6, 5, 0.6, [0.12, 0.16, 0.28]);
-    }
-    const squares = 28;
-    const width = (half * 2) / squares;
-    for (let i = 0; i < squares; i++) {
-      for (let row = 0; row < 2; row++) {
-        const color = (i + row) % 2 ? [0.08, 0.08, 0.10] : [0.98, 0.98, 0.98];
-        const p = at(-half + width * (i + 0.5), L);
-        box(v, p[0], p[1] + 4.3 + row * 0.6, p[2], width, 0.6, 0.2, color);
-        const x0 = -half + width * i;
-        quad(v, at(x0, L + row, 0.03), at(x0 + width, L + row, 0.03),
-          at(x0 + width, L + row + 1, 0.03), at(x0, L + row + 1, 0.03), color);
-      }
-    }
-    return v;
-  }
+      gl_FragColor = vec4(mix(result, sky, vFog), alpha);
+    }`;
 
   WH.createRenderer = function (canvas, world, config) {
     const gl = canvas.getContext('webgl', { antialias: true });
@@ -185,7 +108,7 @@
 
     const attributes = ['position', 'normal', 'color'].map((n) => gl.getAttribLocation(program, n));
     const uniform = {};
-    for (const name of ['viewProjection', 'model', 'eye', 'sky']) {
+    for (const name of ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']) {
       uniform[name] = gl.getUniformLocation(program, name);
     }
 
@@ -195,12 +118,27 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
       return { buffer, count: vertices.length / 9 };
     }
+    const variants = (count, shape) =>
+      Array.from({ length: count }, (_, i) => upload(shape(i)));
     const meshes = {
-      scenery: upload(sceneryShape(world, config)),
-      tree: upload(treeShape()),
-      rock: upload(rockShape()),
-      shadow: upload(shadowShape())
+      markers: upload(WH.markerShape(config)),
+      trees: variants(WH.TREE_VARIANTS, WH.treeShape),
+      rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
+      shadow: upload(WH.shadowShape())
     };
+    // The ground is cut into pieces so that only the visible ones are drawn.
+    const PIECE = 40;
+    const ground = [];
+    const trees = WH.createForest(world.seed, config);
+    for (let d = -60; d < config.courseLength + 220; d += PIECE) {
+      const forest = WH.forestShape(trees, d, d + PIECE, config);
+      ground.push({
+        from: d,
+        snow: upload(WH.groundShape(d, d + PIECE, config)),
+        forest: upload(forest.solid),
+        shade: forest.shade.map(upload)
+      });
+    }
 
     // These two change every frame.
     const rider = { buffer: gl.createBuffer(), count: 0 };
@@ -214,14 +152,42 @@
     const effects = WH.createEffects(config);
     let shownState = null;
 
-    function draw(mesh, matrix) {
+    function draw(mesh, matrix, surface, alpha) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
       attributes.forEach((location, i) => {
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 36, i * 12);
       });
       gl.uniformMatrix4fv(uniform.model, false, matrix);
+      gl.uniform1f(uniform.surface, surface || 0);
+      gl.uniform1f(uniform.alpha, alpha === undefined ? 1 : alpha);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+
+    // Shadows are see-through and must not hide anything drawn after them.
+    const SHADOWS = [[1, 0.14], [0.65, 0.18]];   // size and strength of each layer
+    function seeThrough(on) {
+      if (on) {
+        gl.enable(gl.BLEND);
+        // Mix the colours but keep the screen solid; otherwise the page shines through.
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      } else {
+        gl.disable(gl.BLEND);
+      }
+      gl.depthMask(!on);
+    }
+
+    // An oval shadow lying on the slope.
+    function drawShadow(x, d, up, across, along, turn) {
+      const base = m.chain(m.translate(x, -d * drop + up, -d), m.rotateX(-config.slope),
+        m.rotateY(turn));
+      seeThrough(true);
+      for (const [size, strength] of SHADOWS) {
+        const stretch = new Float32Array([
+          across * size, 0, 0, 0, 0, 1, 0, 0, 0, 0, along * size, 0, 0, 0, 0, 1]);
+        draw(meshes.shadow, m.multiply(base, stretch), 0, strength);
+      }
+      seeThrough(false);
     }
 
     function render(state, action, dt) {
@@ -256,14 +222,44 @@
       gl.uniform3fv(uniform.eye, eye);
       gl.uniform3fv(uniform.sky, SKY);
 
-      draw(meshes.scenery, m.model(0, 0, 0));
-      for (const o of world.obstacles) {
-        if (o.d < state.d - 15 || o.d > state.d + 200) continue;
-        draw(meshes[o.type], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+      gl.uniform1f(uniform.trackHalf, config.halfWidth + 0.6);
+
+      const still = m.model(0, 0, 0);
+      const near = ground.filter(
+        (piece) => piece.from + PIECE > state.d - 25 && piece.from < state.d + 185);
+      for (const piece of near) draw(piece.snow, still, 1);
+      draw(meshes.markers, still);
+
+      const obstacles = world.obstacles.filter(
+        (o) => o.d > state.d - 15 && o.d < state.d + 170);
+
+      // shadows first, falling away from the sun
+      seeThrough(true);
+      for (const piece of near) {
+        piece.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
+      }
+      seeThrough(false);
+      for (const o of obstacles) {
+        const wide = (o.type === 'tree' ? 1.25 : 1.2) * o.size;
+        drawShadow(o.x + 0.35 * o.size, o.d + 0.25 * o.size, 0.03, wide, wide * 0.8, 0);
       }
 
+      // The track and flying snow lie on top of the shadows.
       refill(snow, effects.build(state));
-      draw(snow, m.model(0, 0, 0));
+      draw(snow, still);
+
+      for (const piece of near) draw(piece.forest, still);
+      for (const o of obstacles) {
+        const pick = Math.floor(o.d * 7);
+        if (o.type === 'tree') {
+          draw(meshes.trees[pick % 3],
+            m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+        } else {   // rocks lie flat on the slope
+          draw(meshes.rocks[pick % meshes.rocks.length], m.chain(
+            m.translate(o.x, -o.d * drop, -o.d), m.rotateX(-config.slope),
+            m.model(0, 0, 0, o.d, o.size)));
+        }
+      }
 
       // The rider stands on the slope, turns with the heading and leans on an edge.
       // A fallen rider is drawn slightly back so the body does not sink into the obstacle.
@@ -272,7 +268,7 @@
       const yaw = -state.heading + pose.brake * 1.25;
       const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
       if (!blink) {
-        draw(meshes.shadow, m.chain(onSlope, m.translate(0, 0.025, 0), m.rotateY(yaw)));
+        drawShadow(state.x + 0.12, state.d - pose.fall * 0.9, 0.03, 0.55, 1.05, yaw);
         const standing = 1 - pose.fall;
         const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
         const lift = Math.abs(Math.sin(roll)) * 0.17 + pose.fall * 0.2;

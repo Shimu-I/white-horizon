@@ -4,21 +4,28 @@ Read this first. It says what was done last and what is planned next.
 It is updated with **every** change to the project.
 
 ## Right now
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-28
 
-**Last done:** new animated snowboarder with snow spray and track, merged into `main`.
+**Last done:** better snow, trees and rocks, merged into `main`.
 
 **Planned next:**
-1. Shimu tries the new rider (T-003) and finishes T-002 in [TESTING.md](TESTING.md).
+1. Shimu tries the new scenery (T-004) and rates the rider (T-003).
 2. Claude fixes or improves what Shimu reports.
 3. Start stage 2: the Q-learning rider.
 
 **Waiting on Shimu:**
-- Opinion on the new character and movements.
-- Open lines of T-002, and T-001.
+- Opinion on the snow and trees, and whether the game is still smooth.
+- Open lines of T-002 and T-003, and T-001.
 - Decision D1: keep plain WebGL, or change to Three.js ([REQUIREMENTS.md](REQUIREMENTS.md)).
 
 ## History (newest first)
+
+### 006: snow and trees (2026-11-28)
+- **Reported by Shimu:** screenshot of the new rider on Ubuntu; asked for better snow and trees.
+- **Did:** new snow surface and banks, new pines and rocks, soft shadows, faster forest drawing.
+- **Checked by Claude:** 26 tests, browser check and before/after pictures.
+- **Not checked:** looks and smoothness on the Ubuntu laptop.
+- **Details:** [update 006](updates/006-snow-and-trees.md)
 
 ### 005: animated snowboarder (2026-11-27)
 - **Reported by Shimu:** the game opens in Brave on Ubuntu; the character looked like square blocks.

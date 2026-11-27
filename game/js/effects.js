@@ -80,7 +80,7 @@
         if (span < 0.001 || span > 2) continue;
         const sx = (b.d - a.d) / span / 2;
         const sd = -(b.x - a.x) / span / 2;
-        const color = [0.74, 0.81, 0.90];
+        const color = [0.77, 0.85, 0.97];
         const corners = [
           point(a.x - sx * a.width, a.d - sd * a.width, 0.012),
           point(a.x + sx * a.width, a.d + sd * a.width, 0.012),
@@ -91,12 +91,14 @@
 
       for (const p of spray) {
         const r = p.size * Math.min(1, p.life * 4);
+        // two tones, so the flakes stay visible against white snow
+        const tone = p.size > 0.05 ? [0.68, 0.79, 0.97] : [0.90, 0.95, 1.0];
         const o = point(p.x, p.d, p.y);
         const tips = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
         for (let i = 0; i < 4; i++) {
           for (const up of [r, -r]) {
             for (const t of [tips[i], tips[(i + 1) % 4], [0, up, 0]]) {
-              push([o[0] + t[0], o[1] + t[1], o[2] + t[2]], [-0.3, 0.9, 0.4], [0.97, 0.99, 1.0]);
+              push([o[0] + t[0], o[1] + t[1], o[2] + t[2]], [-0.3, 0.9, 0.4], tone);
             }
           }
         }

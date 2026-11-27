@@ -5,7 +5,7 @@ You ride down a snowy mountain, avoid obstacles and reach the finish line. Later
 
 > **Status:** First playable version, waiting to be tested on Ubuntu. No AI rider yet.
 
-![The White Horizon snowboarder carving, braking and falling](docs/images/rider.gif)
+![The White Horizon snowboarder carving, braking and falling](docs/images/rider.webp)
 
 ## Play
 
@@ -16,6 +16,7 @@ Steer with the arrow keys or A / D. Full steps are in [How to run](docs/HOW_TO_R
 
 - 3D snowboarding with steering, tuck and brake
 - Animated rider with carving, snow spray and falls
+- Snowy mountain with pine forest, snow banks and soft shadows
 - Trees, rocks, collisions and 3 lives
 - Score, finish line, pause and restart
 
