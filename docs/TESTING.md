@@ -33,9 +33,12 @@ Fill this in during T-001.
 | C-007 | Browser check of `play.html` alone | Claude | 2026-11-27 | Passed |
 | C-008 | Rule, rider, build and document tests (21) | Claude | 2026-11-27 | Passed |
 | C-009 | Browser check and review of every pose | Claude | 2026-11-27 | Passed |
+| C-010 | Automatic tests with scenery (26) | Claude | 2026-11-28 | Passed |
+| C-011 | Browser check and scenery pictures | Claude | 2026-11-28 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
-| T-003 | New animated rider | Shimu | | Not tested |
+| T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
+| T-004 | New snow and trees | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -109,6 +112,18 @@ Cause and fix: [update 004](updates/004-single-file-fix.md).
 | 4 | A collision shows a fall and getting up | |
 | 5 | The finish shows raised arms | |
 | 6 | Movement is smooth | |
+
+**Result:** Partly checked, from Shimu's screenshot
+**Date:** 2026-11-28
+**Notes:** The new rider, shadow and track appear in Brave. The numbered lines were not rated.
+
+## T-004: new snow and trees
+| # | Check | Passed? |
+|---|---|---|
+| 1 | The snow looks good | |
+| 2 | The trees and rocks look good | |
+| 3 | Obstacles are still easy to see | |
+| 4 | Movement is still smooth | |
 
 **Result:** Not tested
 **Date:**

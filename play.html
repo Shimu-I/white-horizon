@@ -817,7 +817,7 @@ html, body {
         if (span < 0.001 || span > 2) continue;
         const sx = (b.d - a.d) / span / 2;
         const sd = -(b.x - a.x) / span / 2;
-        const color = [0.74, 0.81, 0.90];
+        const color = [0.77, 0.85, 0.97];
         const corners = [
           point(a.x - sx * a.width, a.d - sd * a.width, 0.012),
           point(a.x + sx * a.width, a.d + sd * a.width, 0.012),
@@ -828,12 +828,14 @@ html, body {
 
       for (const p of spray) {
         const r = p.size * Math.min(1, p.life * 4);
+        // two tones, so the flakes stay visible against white snow
+        const tone = p.size > 0.05 ? [0.68, 0.79, 0.97] : [0.90, 0.95, 1.0];
         const o = point(p.x, p.d, p.y);
         const tips = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
         for (let i = 0; i < 4; i++) {
           for (const up of [r, -r]) {
             for (const t of [tips[i], tips[(i + 1) % 4], [0, up, 0]]) {
-              push([o[0] + t[0], o[1] + t[1], o[2] + t[2]], [-0.3, 0.9, 0.4], [0.97, 0.99, 1.0]);
+              push([o[0] + t[0], o[1] + t[1], o[2] + t[2]], [-0.3, 0.9, 0.4], tone);
             }
           }
         }
@@ -848,38 +850,17 @@ html, body {
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
-// Draws the game with WebGL (built into the browser). It only reads the game state.
+// Shapes of the mountain: snow ground, trees, rocks, shadows and the finish gate.
+// No WebGL here, so it can be tested without a screen.
+// World coordinates: X = across, Y = up, Z = -distance down the mountain.
 (function (root) {
   const WH = root.WH || (root.WH = {});
+  if (typeof require !== 'undefined') require('./random.js');
 
-  const SKY = [0.66, 0.80, 0.91];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const smooth = (v) => { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); };
 
-  const VERTEX = `
-    attribute vec3 position;
-    attribute vec3 normal;
-    attribute vec3 color;
-    uniform mat4 viewProjection;
-    uniform mat4 model;
-    uniform vec3 eye;
-    varying vec3 vColor;
-    varying float vFog;
-    void main() {
-      vec4 world = model * vec4(position, 1.0);
-      vec3 n = normalize(mat3(model) * normal);
-      float light = 0.62 + 0.42 * max(dot(n, normalize(vec3(-0.4, 0.8, 0.45))), 0.0);
-      vColor = color * light;
-      vFog = clamp((distance(world.xyz, eye) - 50.0) / 140.0, 0.0, 1.0);
-      gl_Position = viewProjection * world;
-    }`;
-
-  const FRAGMENT = `
-    precision mediump float;
-    uniform vec3 sky;
-    varying vec3 vColor;
-    varying float vFog;
-    void main() { gl_FragColor = vec4(mix(vColor, sky, vFog), 1.0); }`;
-
-  // ---- shape builders: each adds flat-shaded triangles to a list ----
+  // ---------- flat-shaded triangles: position, normal, colour per corner ----------
   function triangle(list, a, b, c, color) {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -906,93 +887,272 @@ html, body {
     quad(list, p(-1, -1, -1), p(1, -1, -1), p(1, -1, 1), p(-1, -1, 1), color);
   }
 
-  function cone(list, y, radius, height, color, sides) {
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const b = ((i + 1) / sides) * Math.PI * 2;
-      triangle(list, [Math.sin(a) * radius, y, Math.cos(a) * radius],
-        [Math.sin(b) * radius, y, Math.cos(b) * radius], [0, y + height, 0], color);
+  // A ring of points around the vertical axis.
+  function ring(count, y, radius, turn) {
+    const points = [];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + (turn || 0);
+      const r = typeof radius === 'function' ? radius(i) : radius;
+      const h = typeof y === 'function' ? y(i) : y;
+      points.push([Math.sin(a) * r, h, Math.cos(a) * r]);
+    }
+    return points;
+  }
+
+  // Joins two rings that have the same number of points (lower ring first).
+  function band(list, low, high, color) {
+    for (let i = 0; i < low.length; i++) {
+      const j = (i + 1) % low.length;
+      quad(list, low[i], low[j], high[j], high[i], color);
     }
   }
 
-  function treeShape() {
-    const v = [];
-    box(v, 0, 0.5, 0, 0.35, 1.2, 0.35, [0.38, 0.26, 0.16]);
-    cone(v, 0.7, 1.15, 1.6, [0.09, 0.36, 0.24], 8);
-    cone(v, 1.6, 0.9, 1.4, [0.11, 0.42, 0.27], 8);
-    cone(v, 2.4, 0.6, 1.1, [0.80, 0.90, 0.88], 8);
-    return v;
+  function fan(list, rim, tip, color) {
+    for (let i = 0; i < rim.length; i++) {
+      triangle(list, rim[i], rim[(i + 1) % rim.length], tip, color);
+    }
   }
 
-  function rockShape() {
+  const SNOW = [0.95, 0.97, 1.0];
+  const SNOW_SHADE = [0.80, 0.87, 0.97];
+
+  // ---------- trees ----------
+  // tiers = layers of branches, radius = widest layer, height = total, snow = how much is covered
+  const TREES = [
+    { tiers: 5, radius: 1.12, height: 3.9, snow: 0.50, green: [0.07, 0.31, 0.23] },  // fir
+    { tiers: 6, radius: 0.90, height: 4.5, snow: 0.42, green: [0.05, 0.25, 0.22] },  // tall
+    { tiers: 4, radius: 1.15, height: 3.3, snow: 0.70, green: [0.10, 0.35, 0.27] },  // snowy
+    { tiers: 3, radius: 0.75, height: 2.2, snow: 0.55, green: [0.12, 0.38, 0.25] }   // young
+  ];
+  WH.TREE_VARIANTS = TREES.length;
+
+  // "simple" trees use fewer triangles; they are for the forest beside the track.
+  WH.treeShape = function (variant, simple) {
+    const t = TREES[variant];
+    const random = WH.createRandom(500 + variant);
     const v = [];
-    const ring = [[0.9, 0.1], [0.45, 0.8], [-0.5, 0.7], [-0.9, -0.1], [-0.35, -0.8], [0.55, -0.7]];
-    const top = [0.1, 0.95, 0.05];
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i];
-      const b = ring[(i + 1) % ring.length];
-      const shade = 0.34 + (i % 3) * 0.05;
-      triangle(v, [b[0], -0.1, b[1]], [a[0], -0.1, a[1]], top, [shade, shade + 0.02, shade + 0.06]);
+    const bark = [0.33, 0.22, 0.15];
+
+    // trunk and the mound of snow around it
+    band(v, ring(7, -0.2, 0.2), ring(7, t.height * 0.55, 0.08), bark);
+    const edge = ring(10, -0.22, () => 0.62 + random() * 0.14);
+    const top = ring(10, () => 0.08 + random() * 0.07, 0.3);
+    band(v, edge, top, SNOW_SHADE);
+    fan(v, top, [0, 0.15, 0], SNOW);
+
+    const first = 0.55;
+    const step = (t.height - first - 0.75) / (t.tiers - 1);
+    const points = simple ? 10 : 14;
+    for (let i = 0; i < t.tiers; i++) {
+      const up = i / (t.tiers - 1);
+      const radius = t.radius * (1 - 0.66 * up);
+      const base = first + step * i;
+      const tall = i === t.tiers - 1 ? t.height - base : step * 1.75;
+      const turn = random() * 6.28;
+      // jagged rim: long branch tips hang lower than the gaps between them
+      const reach = [];
+      for (let k = 0; k < points; k++) {
+        reach.push((k % 2 === 0 ? 1.0 : 0.70) * (0.9 + random() * 0.1));
+      }
+      const rim = ring(points, (k) => base + (k % 2 === 0 ? -0.1 : 0.07) + random() * 0.05,
+        (k) => radius * reach[k], turn);
+      // where the snow ends differs for every branch
+      const cover = reach.map(() => clamp(t.snow + (random() - 0.5) * 0.4, 0.15, 0.85));
+      const tip = [0, base + tall, 0];
+      const line = rim.map((p, k) => {
+        const f = 1 - cover[k];            // 0 at the rim, 1 at the tip
+        return [p[0] + (tip[0] - p[0]) * f, p[1] + (tip[1] - p[1]) * f + 0.05,
+          p[2] + (tip[2] - p[2]) * f];
+      });
+      const shade = 1 + 0.35 * up;
+      const green = t.green.map((c) => c * shade);
+      band(v, rim, line, green);
+      fan(v, line, tip, SNOW);
+      // dark underside
+      const under = [0, base + 0.22, 0];
+      for (let k = 0; k < points; k++) {
+        triangle(v, rim[(k + 1) % points], rim[k], under, t.green.map((c) => c * 0.55));
+      }
     }
     return v;
-  }
+  };
 
-  // A flat oval on the snow under the rider.
-  function shadowShape() {
+  // ---------- rocks ----------
+  WH.ROCK_VARIANTS = 3;
+
+  WH.rockShape = function (variant) {
+    const random = WH.createRandom(900 + variant);
     const v = [];
-    const sides = 18;
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      const b = ((i + 1) / sides) * Math.PI * 2;
-      triangle(v, [0, 0, 0], [Math.sin(a) * 0.42, 0, Math.cos(a) * 0.95],
-        [Math.sin(b) * 0.42, 0, Math.cos(b) * 0.95], [0.60, 0.69, 0.82]);
+    const count = 9;
+    const jitter = (r) => () => r * (0.82 + random() * 0.28);
+    const stone = () => { const s = 0.30 + random() * 0.12; return [s, s + 0.025, s + 0.07]; };
+    const low = ring(count, -0.2, jitter(0.92));
+    const mid = ring(count, () => 0.3 + random() * 0.18, jitter(0.80), 0.2);
+    const high = ring(count, () => 0.62 + random() * 0.16, jitter(0.48), 0.1);
+    const tip = [(random() - 0.5) * 0.2, 0.92 + random() * 0.1, (random() - 0.5) * 0.2];
+    for (let i = 0; i < count; i++) {
+      const j = (i + 1) % count;
+      triangle(v, low[i], low[j], mid[j], stone());
+      triangle(v, low[i], mid[j], mid[i], stone());
+      triangle(v, mid[i], mid[j], high[j], stone());
+      triangle(v, mid[i], high[j], high[i], stone());
+    }
+    // snow cap, slightly above the stone
+    const cap = high.map((p) => [p[0] * 1.07, p[1] + 0.02 - random() * 0.09, p[2] * 1.07]);
+    fan(v, cap, [tip[0], tip[1] + 0.08, tip[2]], SNOW);
+    // snow gathered around the foot
+    const foot = ring(count, -0.22, jitter(1.12), 0.4);
+    const lip = ring(count, () => 0.02 + random() * 0.1, jitter(0.84), 0.4);
+    band(v, foot, lip, SNOW_SHADE);
+    return v;
+  };
+
+  // ---------- soft shadow: a flat circle of radius 1 ----------
+  WH.shadowShape = function () {
+    const v = [];
+    const rim = ring(20, 0, 1);
+    for (let i = 0; i < rim.length; i++) {
+      triangle(v, [0, 0, 0], rim[i], rim[(i + 1) % rim.length], [0.30, 0.45, 0.72]);
     }
     return v;
+  };
+
+  // ---------- ground ----------
+  // Smooth repeatable noise between 0 and 1.
+  function noise(x, y) {
+    const hash = (i, j) => {
+      const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    };
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const fx = smooth(x - i);
+    const fy = smooth(y - j);
+    const a = hash(i, j) + (hash(i + 1, j) - hash(i, j)) * fx;
+    const b = hash(i, j + 1) + (hash(i + 1, j + 1) - hash(i, j + 1)) * fx;
+    return a + (b - a) * fy;
   }
 
-  // Ground, edge poles, scenery forest and finish gate never move: build them once.
-  function sceneryShape(world, config) {
+  // Height of the snow above the slope. The track is flat; banks and drifts lie outside it.
+  WH.snowHeight = function (x, d, config) {
+    const outside = Math.abs(x) - (config.halfWidth + 0.6);
+    if (outside <= 0) return 0;
+    const bank = Math.sin(clamp(outside / 3.5, 0, 1) * Math.PI) * (0.35 + 0.45 * noise(d * 0.12, x));
+    const drifts = noise(x * 0.11, d * 0.07) * 2.2 + noise(x * 0.33, d * 0.21) * 0.6;
+    return bank + drifts * smooth((outside - 1) / 8);
+  };
+
+  // One piece of ground from distance "from" to "to".
+  WH.groundShape = function (from, to, config) {
+    const drop = Math.tan(config.slope);
+    const half = config.halfWidth + 0.6;
+    const columns = [];
+    for (let x = -110; x < -half - 14; x += 7) columns.push(x);
+    for (let x = -half - 14; x < -half; x += 0.9) columns.push(x);
+    for (let x = -half; x < half; x += half / 8) columns.push(x);
+    for (let x = half; x < half + 14; x += 0.9) columns.push(x);
+    for (let x = half + 14; x < 110; x += 7) columns.push(x);
+    columns.push(110);
+
+    const corner = (x, d) => {
+      const h = WH.snowHeight(x, d, config);
+      const e = 0.4;
+      const dx = (WH.snowHeight(x + e, d, config) - WH.snowHeight(x - e, d, config)) / (2 * e);
+      const dd = (WH.snowHeight(x, d + e, config) - WH.snowHeight(x, d - e, config)) / (2 * e);
+      const n = [-dx, 1, -(drop - dd)];
+      const l = Math.hypot(n[0], n[1], n[2]);
+      const tint = Math.abs(x) <= half ? 1 : 0.975;
+      return [x, -d * drop + h, -d, n[0] / l, n[1] / l, n[2] / l, tint, tint, tint];
+    };
+
+    const v = [];
+    const stepD = 2;
+    for (let d = from; d < to; d += stepD) {
+      const next = Math.min(d + stepD, to);
+      let a = corner(columns[0], d);
+      let b = corner(columns[0], next);
+      for (let i = 1; i < columns.length; i++) {
+        const c = corner(columns[i], d);
+        const e = corner(columns[i], next);
+        v.push(...a, ...c, ...e, ...a, ...e, ...b);
+        a = c;
+        b = e;
+      }
+    }
+    return v;
+  };
+
+  // Trees beside the track. They are decoration and cannot be hit.
+  WH.createForest = function (seed, config) {
+    const random = WH.createRandom(seed + 1000);
+    const half = config.halfWidth + 1;
+    const trees = [];
+    for (let d = -30; d < config.courseLength + 200; d += 3.6) {
+      for (const side of [-1, 1]) {
+        const x = side * (half + 3.5 + Math.pow(random(), 1.4) * 32);
+        trees.push({
+          x, d: d + random() * 3,
+          variant: Math.floor(random() * TREES.length),
+          size: 0.9 + random() * 1.3,
+          turn: random() * 6.28
+        });
+      }
+    }
+    return trees;
+  };
+
+  // Joins all forest trees between "from" and "to" into one shape, with their shadows.
+  // Drawing a few big shapes is much faster than drawing every tree separately.
+  WH.forestShape = function (trees, from, to, config) {
+    const drop = Math.tan(config.slope);
+    const shapes = TREES.map((_, i) => WH.treeShape(i, true));
+    const circle = WH.shadowShape();
+    const solid = [];
+    const shade = [[], []];     // wide faint shadow, small darker middle
+    for (const t of trees) {
+      if (t.d < from || t.d >= to) continue;
+      const y = -t.d * drop + WH.snowHeight(t.x, t.d, config);
+      const cos = Math.cos(t.turn);
+      const sin = Math.sin(t.turn);
+      const shape = shapes[t.variant];
+      for (let i = 0; i < shape.length; i += 9) {
+        const [px, py, pz, nx, ny, nz] = shape.slice(i, i + 6);
+        solid.push(
+          t.x + (px * cos + pz * sin) * t.size, y + py * t.size,
+          -t.d + (pz * cos - px * sin) * t.size,
+          nx * cos + nz * sin, ny, nz * cos - nx * sin,
+          shape[i + 6], shape[i + 7], shape[i + 8]);
+      }
+      [1, 0.65].forEach((part, layer) => {
+        for (let i = 0; i < circle.length; i += 9) {
+          const x = t.x + 0.45 * t.size + circle[i] * 1.25 * t.size * part;
+          const d = t.d + 0.3 * t.size - circle[i + 2] * 0.95 * t.size * part;
+          shade[layer].push(x, -d * drop + WH.snowHeight(x, d, config) + 0.08, -d,
+            0, 1, 0, circle[i + 6], circle[i + 7], circle[i + 8]);
+        }
+      });
+    }
+    return { solid, shade };
+  };
+
+  // Edge poles and the finish gate.
+  WH.markerShape = function (config) {
     const v = [];
     const drop = Math.tan(config.slope);
     const at = (x, d, up) => [x, -d * drop + (up || 0), -d];
-    const end = config.courseLength + 200;
     const half = config.halfWidth + 1;
-
-    for (let d = -60; d < end; d += 6) {
-      const shade = (Math.floor(d / 6) % 2 === 0) ? 0.0 : 0.025;
-      const snow = [0.91 - shade, 0.94 - shade, 0.98 - shade * 0.5];
-      const off = [0.80 - shade, 0.86 - shade, 0.93 - shade * 0.5];
-      quad(v, at(-half, d), at(half, d), at(half, d + 6), at(-half, d + 6), snow);
-      quad(v, at(-110, d), at(-half, d), at(-half, d + 6), at(-110, d + 6), off);
-      quad(v, at(half, d), at(110, d), at(110, d + 6), at(half, d + 6), off);
-    }
-
     for (let d = 0; d <= config.courseLength; d += 12) {
       for (const side of [-1, 1]) {
-        const p = at(side * half, d);
-        box(v, p[0], p[1] + 0.7, p[2], 0.16, 1.4, 0.16,
-          side < 0 ? [0.85, 0.20, 0.20] : [0.12, 0.40, 0.80]);
+        const p = at(side * half, d, WH.snowHeight(side * half, d, config));
+        box(v, p[0], p[1] + 0.7, p[2], 0.14, 1.5, 0.14,
+          side < 0 ? [0.88, 0.18, 0.16] : [0.10, 0.40, 0.85]);
+        box(v, p[0], p[1] + 1.5, p[2], 0.2, 0.16, 0.2, [1.0, 0.75, 0.1]);
       }
     }
-
-    const random = WH.createRandom(world.seed + 1000);
-    const tree = treeShape();
-    for (let d = -30; d < end; d += 5) {
-      for (const side of [-1, 1]) {
-        const x = side * (half + 4 + random() * 30);
-        const base = at(x, d + random() * 4);
-        const s = 1 + random() * 1.4;
-        for (let i = 0; i < tree.length; i += 9) {
-          v.push(tree[i] * s + base[0], tree[i + 1] * s + base[1], tree[i + 2] * s + base[2],
-            tree[i + 3], tree[i + 4], tree[i + 5], tree[i + 6], tree[i + 7], tree[i + 8]);
-        }
-      }
-    }
-
     const L = config.courseLength;
     for (const side of [-1, 1]) {
       const p = at(side * half, L);
-      box(v, p[0], p[1] + 2.5, p[2], 0.6, 5, 0.6, [0.12, 0.16, 0.28]);
+      box(v, p[0], p[1] + 2.5, p[2], 0.6, 5.6, 0.6, [0.12, 0.16, 0.28]);
     }
     const squares = 28;
     const width = (half * 2) / squares;
@@ -1007,7 +1167,95 @@ html, body {
       }
     }
     return v;
-  }
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Draws the game with WebGL (built into the browser). It only reads the game state.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+
+  const SKY = [0.66, 0.80, 0.91];
+
+  const VERTEX = `
+    attribute vec3 position;
+    attribute vec3 normal;
+    attribute vec3 color;
+    uniform mat4 viewProjection;
+    uniform mat4 model;
+    uniform vec3 eye;
+    varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    varying float vFog;
+    void main() {
+      vec4 world = model * vec4(position, 1.0);
+      vColor = color;
+      vWorld = world.xyz;
+      vNormal = mat3(model) * normal;
+      vFog = clamp((distance(world.xyz, eye) - 45.0) / 140.0, 0.0, 1.0);
+      gl_Position = viewProjection * world;
+    }`;
+
+  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects.
+  const FRAGMENT = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    uniform vec3 sky;
+    uniform vec3 eye;
+    uniform float surface;
+    uniform float alpha;
+    uniform float trackHalf;
+    varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    varying float vFog;
+
+    float hash(vec2 p) {
+      p = mod(p, 289.0);
+      return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+
+    void main() {
+      vec3 n = normalize(vNormal);
+      float facing = max(dot(n, normalize(vec3(-0.4, 0.8, 0.45))), 0.0);
+      vec3 result;
+      if (surface > 0.5) {
+        // blue in the shade, warm white in the sun
+        float sun = smoothstep(0.30, 0.80, facing);
+        result = mix(vec3(0.68, 0.79, 0.95), vec3(0.955, 0.965, 0.985), sun) * vColor;
+        float near = 1.0 - clamp((distance(vWorld, eye) - 8.0) / 40.0, 0.0, 1.0);
+        result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
+        if (near > 0.0) {   // fine detail only close to the camera, to stay fast
+          result += (noise(vWorld.xz * 2.3) - 0.5) * 0.028 * near;
+          if (abs(vWorld.x) < trackHalf) {   // faint lines left by the snow groomer
+            result += sin(vWorld.x * 9.0) * 0.006 * near * near;
+          }
+          vec2 cell = vWorld.xz * 14.0;
+          float spark = hash(floor(cell));
+          float glint = 1.0 - smoothstep(0.15, 0.45, length(fract(cell) - 0.5));
+          float twinkle = fract(spark * 57.0 + eye.z * 0.35 + eye.x * 0.5);
+          result += step(0.992, spark) * step(0.6, twinkle) * glint * 0.3 * near;
+        }
+      } else {
+        result = vColor * (0.64 + 0.44 * facing);
+        // a little cool light from the sky on shaded sides
+        result += vec3(0.0, 0.015, 0.045) * (1.0 - facing);
+      }
+      gl_FragColor = vec4(mix(result, sky, vFog), alpha);
+    }`;
 
   WH.createRenderer = function (canvas, world, config) {
     const gl = canvas.getContext('webgl', { antialias: true });
@@ -1035,7 +1283,7 @@ html, body {
 
     const attributes = ['position', 'normal', 'color'].map((n) => gl.getAttribLocation(program, n));
     const uniform = {};
-    for (const name of ['viewProjection', 'model', 'eye', 'sky']) {
+    for (const name of ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']) {
       uniform[name] = gl.getUniformLocation(program, name);
     }
 
@@ -1045,12 +1293,27 @@ html, body {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
       return { buffer, count: vertices.length / 9 };
     }
+    const variants = (count, shape) =>
+      Array.from({ length: count }, (_, i) => upload(shape(i)));
     const meshes = {
-      scenery: upload(sceneryShape(world, config)),
-      tree: upload(treeShape()),
-      rock: upload(rockShape()),
-      shadow: upload(shadowShape())
+      markers: upload(WH.markerShape(config)),
+      trees: variants(WH.TREE_VARIANTS, WH.treeShape),
+      rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
+      shadow: upload(WH.shadowShape())
     };
+    // The ground is cut into pieces so that only the visible ones are drawn.
+    const PIECE = 40;
+    const ground = [];
+    const trees = WH.createForest(world.seed, config);
+    for (let d = -60; d < config.courseLength + 220; d += PIECE) {
+      const forest = WH.forestShape(trees, d, d + PIECE, config);
+      ground.push({
+        from: d,
+        snow: upload(WH.groundShape(d, d + PIECE, config)),
+        forest: upload(forest.solid),
+        shade: forest.shade.map(upload)
+      });
+    }
 
     // These two change every frame.
     const rider = { buffer: gl.createBuffer(), count: 0 };
@@ -1064,14 +1327,42 @@ html, body {
     const effects = WH.createEffects(config);
     let shownState = null;
 
-    function draw(mesh, matrix) {
+    function draw(mesh, matrix, surface, alpha) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
       attributes.forEach((location, i) => {
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 36, i * 12);
       });
       gl.uniformMatrix4fv(uniform.model, false, matrix);
+      gl.uniform1f(uniform.surface, surface || 0);
+      gl.uniform1f(uniform.alpha, alpha === undefined ? 1 : alpha);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+
+    // Shadows are see-through and must not hide anything drawn after them.
+    const SHADOWS = [[1, 0.14], [0.65, 0.18]];   // size and strength of each layer
+    function seeThrough(on) {
+      if (on) {
+        gl.enable(gl.BLEND);
+        // Mix the colours but keep the screen solid; otherwise the page shines through.
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      } else {
+        gl.disable(gl.BLEND);
+      }
+      gl.depthMask(!on);
+    }
+
+    // An oval shadow lying on the slope.
+    function drawShadow(x, d, up, across, along, turn) {
+      const base = m.chain(m.translate(x, -d * drop + up, -d), m.rotateX(-config.slope),
+        m.rotateY(turn));
+      seeThrough(true);
+      for (const [size, strength] of SHADOWS) {
+        const stretch = new Float32Array([
+          across * size, 0, 0, 0, 0, 1, 0, 0, 0, 0, along * size, 0, 0, 0, 0, 1]);
+        draw(meshes.shadow, m.multiply(base, stretch), 0, strength);
+      }
+      seeThrough(false);
     }
 
     function render(state, action, dt) {
@@ -1106,14 +1397,44 @@ html, body {
       gl.uniform3fv(uniform.eye, eye);
       gl.uniform3fv(uniform.sky, SKY);
 
-      draw(meshes.scenery, m.model(0, 0, 0));
-      for (const o of world.obstacles) {
-        if (o.d < state.d - 15 || o.d > state.d + 200) continue;
-        draw(meshes[o.type], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+      gl.uniform1f(uniform.trackHalf, config.halfWidth + 0.6);
+
+      const still = m.model(0, 0, 0);
+      const near = ground.filter(
+        (piece) => piece.from + PIECE > state.d - 25 && piece.from < state.d + 185);
+      for (const piece of near) draw(piece.snow, still, 1);
+      draw(meshes.markers, still);
+
+      const obstacles = world.obstacles.filter(
+        (o) => o.d > state.d - 15 && o.d < state.d + 170);
+
+      // shadows first, falling away from the sun
+      seeThrough(true);
+      for (const piece of near) {
+        piece.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
+      }
+      seeThrough(false);
+      for (const o of obstacles) {
+        const wide = (o.type === 'tree' ? 1.25 : 1.2) * o.size;
+        drawShadow(o.x + 0.35 * o.size, o.d + 0.25 * o.size, 0.03, wide, wide * 0.8, 0);
       }
 
+      // The track and flying snow lie on top of the shadows.
       refill(snow, effects.build(state));
-      draw(snow, m.model(0, 0, 0));
+      draw(snow, still);
+
+      for (const piece of near) draw(piece.forest, still);
+      for (const o of obstacles) {
+        const pick = Math.floor(o.d * 7);
+        if (o.type === 'tree') {
+          draw(meshes.trees[pick % 3],
+            m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+        } else {   // rocks lie flat on the slope
+          draw(meshes.rocks[pick % meshes.rocks.length], m.chain(
+            m.translate(o.x, -o.d * drop, -o.d), m.rotateX(-config.slope),
+            m.model(0, 0, 0, o.d, o.size)));
+        }
+      }
 
       // The rider stands on the slope, turns with the heading and leans on an edge.
       // A fallen rider is drawn slightly back so the body does not sink into the obstacle.
@@ -1122,7 +1443,7 @@ html, body {
       const yaw = -state.heading + pose.brake * 1.25;
       const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
       if (!blink) {
-        draw(meshes.shadow, m.chain(onSlope, m.translate(0, 0.025, 0), m.rotateY(yaw)));
+        drawShadow(state.x + 0.12, state.d - pose.fall * 0.9, 0.03, 0.55, 1.05, yaw);
         const standing = 1 - pose.fall;
         const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
         const lift = Math.abs(Math.sin(roll)) * 0.17 + pose.fall * 0.2;

@@ -30,6 +30,7 @@ The score never goes below 0.
 | `game/js/math.js` | 3D calculations |
 | `game/js/rider.js` | Snowboarder shape and movement |
 | `game/js/effects.js` | Snow spray and track |
+| `game/js/scenery.js` | Snow ground, trees, rocks and finish gate shapes |
 | `game/js/renderer.js` | Drawing with WebGL |
 | `game/js/main.js` | Keyboard, screens and game loop |
 | `tests/` | Automatic checks |

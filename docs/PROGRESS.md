@@ -1,16 +1,16 @@
 # Progress tracker
 
-**Last updated:** 2026-11-27
-**Current stage:** 1, core game (opens on Ubuntu; new rider waiting for a test)
+**Last updated:** 2026-11-28
+**Current stage:** 1, core game (improving looks; new scenery waiting for a test)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu runs T-003 and finishes T-002. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu runs T-004 and finishes T-003 and T-002. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
 - **Claude check:** checked by Claude in its own cloud workspace. This is not your laptop.
 - **Ubuntu test:** tested by Shimu on the Ubuntu laptop. Only Shimu's report can change this.
 
-Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, `Not needed`.
+Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checked`, `Not tested`, `Not needed`.
 
 ## Stage 0: documentation and setup
 | ID | Task | Built | Claude check | Ubuntu test |
@@ -29,7 +29,8 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, 
 | 1.4 | Obstacles and collisions | Done | Passed | Passed (lives are removed) |
 | 1.5 | Score, finish line, restart | Done | Passed | Not tested |
 | 1.6 | Single-file `play.html` fix | Done | Passed | Passed |
-| 1.7 | Animated snowboarder, spray and track | Done | Passed | Not tested |
+| 1.7 | Animated snowboarder, spray and track | Done | Passed | Partly checked (rider appears) |
+| 1.8 | Better snow, trees and rocks | Done | Passed | Not tested |
 
 ## Later stages
 The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).
