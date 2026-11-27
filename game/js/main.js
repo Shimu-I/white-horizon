@@ -128,10 +128,11 @@
     if (screen === 'error') return;
     const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, 0.1);
     previous = now;
+    const action = screen === 'playing' ? readAction() : null;
     if (screen === 'playing') {
       waiting += elapsed;
       while (waiting >= config.timeStep) {
-        simulation.step(readAction());
+        simulation.step(action);
         waiting -= config.timeStep;
       }
       updateHud(simulation.state);
@@ -139,7 +140,8 @@
     } else {
       waiting = 0;
     }
-    renderer.render(simulation.state);
+    // The rider keeps moving on screen except while paused.
+    renderer.render(simulation.state, action, screen === 'paused' ? 0 : elapsed);
     requestAnimationFrame(frame);
   }
 

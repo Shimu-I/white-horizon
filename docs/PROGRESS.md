@@ -1,9 +1,9 @@
 # Progress tracker
 
 **Last updated:** 2026-11-27
-**Current stage:** 1, core game (loading problem fixed, waiting for a new Ubuntu test)
+**Current stage:** 1, core game (opens on Ubuntu; new rider waiting for a test)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu opens `play.html` and completes T-002. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu runs T-003 and finishes T-002. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -23,12 +23,13 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Not tested`, 
 ## Stage 1: core game
 | ID | Task | Built | Claude check | Ubuntu test |
 |---|---|---|---|---|
-| 1.1 | Project setup | Done | Passed | Failed (fixed in 1.6, retest) |
-| 1.2 | Mountain slope and snowboarder | Done | Passed | Not tested |
+| 1.1 | Project setup | Done | Passed | Passed (with `play.html`) |
+| 1.2 | Mountain slope and snowboarder | Done | Passed | Passed (first version) |
 | 1.3 | Steering and speed | Done | Passed | Not tested |
-| 1.4 | Obstacles and collisions | Done | Passed | Not tested |
+| 1.4 | Obstacles and collisions | Done | Passed | Passed (lives are removed) |
 | 1.5 | Score, finish line, restart | Done | Passed | Not tested |
-| 1.6 | Single-file `play.html` fix | Done | Passed | Not tested |
+| 1.6 | Single-file `play.html` fix | Done | Passed | Passed |
+| 1.7 | Animated snowboarder, spray and track | Done | Passed | Not tested |
 
 ## Later stages
 The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).

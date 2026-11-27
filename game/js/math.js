@@ -54,7 +54,30 @@
     ]);
   }
 
-  WH.math = { multiply, perspective, lookAt, model };
+  function translate(x, y, z) {
+    return model(x, y, z);
+  }
+
+  function rotateX(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
+  }
+
+  function rotateY(angle) {
+    return model(0, 0, 0, angle);
+  }
+
+  function rotateZ(angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  }
+
+  // Applies the matrices from right to left, like writing A x B x C.
+  const chain = (...matrices) => matrices.reduce(multiply);
+
+  WH.math = { multiply, chain, perspective, lookAt, model, translate, rotateX, rotateY, rotateZ };
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

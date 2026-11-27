@@ -87,18 +87,16 @@
     return v;
   }
 
-  function riderShape() {
+  // A flat oval on the snow under the rider.
+  function shadowShape() {
     const v = [];
-    const jacket = [0.88, 0.24, 0.17];
-    const dark = [0.10, 0.14, 0.24];
-    box(v, 0, 0.08, 0, 0.45, 0.08, 1.7, [0.98, 0.72, 0.05]);       // board
-    box(v, 0, 0.45, 0.30, 0.22, 0.65, 0.24, dark);                 // legs
-    box(v, 0, 0.45, -0.30, 0.22, 0.65, 0.24, dark);
-    box(v, 0, 1.08, 0, 0.55, 0.65, 0.55, jacket);                  // body
-    box(v, 0, 1.18, 0.48, 0.16, 0.16, 0.55, jacket);               // arms
-    box(v, 0, 1.18, -0.48, 0.16, 0.16, 0.55, jacket);
-    box(v, 0, 1.62, 0, 0.36, 0.36, 0.36, [0.93, 0.74, 0.60]);      // head
-    box(v, 0, 1.84, 0, 0.42, 0.18, 0.42, dark);                    // helmet
+    const sides = 18;
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      const b = ((i + 1) / sides) * Math.PI * 2;
+      triangle(v, [0, 0, 0], [Math.sin(a) * 0.42, 0, Math.cos(a) * 0.95],
+        [Math.sin(b) * 0.42, 0, Math.cos(b) * 0.95], [0.60, 0.69, 0.82]);
+    }
     return v;
   }
 
@@ -201,8 +199,20 @@
       scenery: upload(sceneryShape(world, config)),
       tree: upload(treeShape()),
       rock: upload(rockShape()),
-      rider: upload(riderShape())
+      shadow: upload(shadowShape())
     };
+
+    // These two change every frame.
+    const rider = { buffer: gl.createBuffer(), count: 0 };
+    const snow = { buffer: gl.createBuffer(), count: 0 };
+    function refill(mesh, vertices) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+      mesh.count = vertices.length / 9;
+    }
+    const animator = WH.createAnimator(config);
+    const effects = WH.createEffects(config);
+    let shownState = null;
 
     function draw(mesh, matrix) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
@@ -214,7 +224,15 @@
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
 
-    function render(state) {
+    function render(state, action, dt) {
+      if (state !== shownState) {      // a new run started
+        shownState = state;
+        animator.reset();
+        effects.reset();
+      }
+      const pose = animator.update(state, action, dt || 0);
+      effects.update(state, pose, dt || 0);
+
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
@@ -228,8 +246,8 @@
       gl.enable(gl.DEPTH_TEST);
 
       const groundY = -state.d * drop;
-      const eye = [state.x * 0.8, groundY + 6.5, -state.d + 10];
-      const target = [state.x * 0.9, groundY - 12 * drop + 0.5, -state.d - 12];
+      const eye = [state.x * 0.85, groundY + 5.2, -state.d + 7.6];
+      const target = [state.x * 0.93, groundY - 11 * drop + 0.5, -state.d - 11];
       const aspect = width / Math.max(height, 1);
       const fov = aspect < 1 ? 1.25 : 0.95;
       const viewProjection = m.multiply(
@@ -244,12 +262,23 @@
         draw(meshes[o.type], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
       }
 
-      const down = state.downTimer > 0 || state.status === 'crashed';
+      refill(snow, effects.build(state));
+      draw(snow, m.model(0, 0, 0));
+
+      // The rider stands on the slope, turns with the heading and leans on an edge.
+      // A fallen rider is drawn slightly back so the body does not sink into the obstacle.
+      const onSlope = m.chain(m.translate(state.x, groundY, -state.d),
+        m.rotateX(-config.slope), m.translate(0, 0, pose.fall * 0.9));
+      const yaw = -state.heading + pose.brake * 1.25;
       const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
       if (!blink) {
-        // The board points the way the rider is moving; a fallen rider turns sideways.
-        const turn = down ? Math.PI / 2 : -state.heading;
-        draw(meshes.rider, m.model(state.x, groundY - (down ? 0.5 : 0), -state.d, turn));
+        draw(meshes.shadow, m.chain(onSlope, m.translate(0, 0.025, 0), m.rotateY(yaw)));
+        const standing = 1 - pose.fall;
+        const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
+        const lift = Math.abs(Math.sin(roll)) * 0.17 + pose.fall * 0.2;
+        refill(rider, WH.buildRider(pose));
+        draw(rider, m.chain(onSlope, m.translate(0, lift, 0),
+          m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll)));
       }
     }
 
