@@ -76,7 +76,7 @@ Save model parameters, training settings, random seeds, episode counts and evalu
 ## Open decisions
 | # | Question | Claude's suggestion | Decided? |
 |---|---|---|---|
-| D1 | Game technology | JavaScript and Three.js in the browser | No |
+| D1 | Game technology | Stage 1 uses JavaScript and built-in WebGL (Three.js was not available to Claude) | No, waiting for Shimu |
 | D2 | Order of stages 3 and 4 | Mountain generator before PPO | No |
 | D3 | Does PPO also play inside the game? | Compare results first, decide later | No |
 | D4 | Player style names | Aggressive, Careful, Trick-focused, Explorer | No |

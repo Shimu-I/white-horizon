@@ -26,7 +26,11 @@ Fill this in during T-001.
 |---|---|---|---|---|
 | C-001 | Document links, project name and statuses | Claude | 2026-11-27 | Passed |
 | C-002 | First upload visible on GitHub | Claude | 2026-11-27 | Passed |
+| C-003 | Game rule tests (11) | Claude | 2026-11-27 | Passed |
+| C-004 | Headless Chromium play check | Claude | 2026-11-27 | Passed |
+| C-005 | Work log and document links | Claude | 2026-11-27 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
+| T-002 | Play the core game | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -50,6 +54,32 @@ Then open <https://get.webgl.org> in your browser. A spinning cube means the bro
 **Result:** Not tested
 **Date:**
 **Output and notes:**
+
+## C-004: what the browser check covered
+Start screen, movement, right steering, pause and continue, restart, end of run, ride again,
+finish line, no browser errors, no internet requests. Screenshots were reviewed.
+Software graphics were used, so speed on real hardware is unknown.
+
+## T-002: play the core game
+Get the game as described in [HOW_TO_RUN.md](HOW_TO_RUN.md), then check each line.
+
+| # | Check | Passed? |
+|---|---|---|
+| 1 | The start screen appears | |
+| 2 | The mountain, rider, trees and rocks are visible | |
+| 3 | Left and right steering work | |
+| 4 | Up is faster and Down is slower | |
+| 5 | Hitting an obstacle removes one life | |
+| 6 | Losing 3 lives ends the run | |
+| 7 | Reaching 600 m shows the finish result | |
+| 8 | P pauses and continues, R restarts | |
+| 9 | Movement is smooth | |
+| 10 | Speed and steering feel comfortable | |
+
+**Result:** Not tested
+**Date:**
+**Browser:**
+**Notes:**
 
 ## Template for new tests
 ```markdown

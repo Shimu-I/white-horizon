@@ -13,7 +13,7 @@
 ## Work cycle
 1. Pick the next task in [PROGRESS.md](PROGRESS.md).
 2. Claude builds it and checks what it can.
-3. Claude updates the documents and adds a file in [updates/](updates/).
+3. Claude updates [WORKLOG.md](WORKLOG.md) and the other documents, and adds a file in [updates/](updates/).
 4. The changes are uploaded to GitHub.
 5. Shimu pulls them, tests on Ubuntu and reports the result.
 6. Problems are fixed. Then we move to the next task.
@@ -24,11 +24,11 @@ Send: test ID, passed or failed, what you saw, and the full error text or a scre
 ## Starting a new chat
 Claude may not remember earlier chats. Start with:
 
-> Read the docs folder of White Horizon, starting with docs/PROGRESS.md, then continue.
+> Read the docs folder of White Horizon, starting with docs/WORKLOG.md, then continue.
 
 ## Rules for Claude
 - Use the name **White Horizon** everywhere.
-- Document every update.
+- Document every update and always update the work log.
 - Never mark an Ubuntu test as passed without Shimu's report.
 - Say clearly what was not tested.
 - Do not rebuild working parts without agreement.
