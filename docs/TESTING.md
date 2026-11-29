@@ -35,10 +35,18 @@ Fill this in during T-001.
 | C-009 | Browser check and review of every pose | Claude | 2026-11-27 | Passed |
 | C-010 | Automatic tests with scenery (26) | Claude | 2026-11-28 | Passed |
 | C-011 | Browser check and scenery pictures | Claude | 2026-11-28 | Passed |
+| C-012 | Automatic tests with jumps, levels and AI (45) | Claude | 2026-11-30 | Passed |
+| C-013 | Browser check with levels, jump and AI modes (19) | Claude | 2026-11-30 | Passed |
+| C-014 | Repeat AI training of seed 1 | Claude | 2026-11-30 | Passed (same model) |
+| C-015 | AI measured on unseen mountains ([ML.md](ML.md)) | Claude | 2026-11-30 | Done |
+| C-016 | Picture review of the new game, phone-size menu | Claude | 2026-11-30 | Passed after fixes |
+| C-017 | Frame time and long AI run in software graphics | Claude | 2026-11-30 | Partly checked |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
-| T-004 | New snow and trees | Shimu | | Not tested |
+| T-004 | New snow and trees | Shimu | 2026-11-29 | Partly checked: asked for more real snow |
+| T-005 | New board, snow, jumps and mountains | Shimu | | Not tested |
+| T-006 | AI rider | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -67,6 +75,11 @@ Then open <https://get.webgl.org> in your browser. A spinning cube means the bro
 Start screen, movement, right steering, pause and continue, restart, end of run, ride again,
 finish line, no browser errors, no internet requests. Screenshots were reviewed.
 Software graphics were used, so speed on real hardware is unknown.
+
+## C-017: speed and long run
+Software graphics, 1280x720: 131 ms per frame (median of 3), 138 ms for the previous version.
+A watched run on Horizon Peak reached 1240 of 2000 m in the browser without errors before the time limit.
+Speed on real graphics hardware is unknown.
 
 ## T-002: play the core game
 Get the game as described in [HOW_TO_RUN.md](HOW_TO_RUN.md), then check each line.
@@ -124,6 +137,40 @@ Cause and fix: [update 004](updates/004-single-file-fix.md).
 | 2 | The trees and rocks look good | |
 | 3 | Obstacles are still easy to see | |
 | 4 | Movement is still smooth | |
+
+**Result:** Partly checked, from Shimu's message and two screenshots
+**Date:** 2026-11-29
+**Notes:**
+- The snow effect does not look real (addressed in update 007).
+- Also asked: better snowboard, game too short and simple, and where is the machine learning
+  (updates 007 and 008).
+- Lines 2 to 4 were not rated.
+
+## T-005: new board, snow, jumps and mountains
+T-005 replaces the open lines of T-002 and T-003 (the course is now longer than 600 m).
+
+| # | Check | Passed? |
+|---|---|---|
+| 1 | The snowboard looks better | |
+| 2 | The snow spray and groove look real enough | |
+| 3 | Steering and speed feel comfortable | |
+| 4 | Space jumps, and a hop can clear a rock | |
+| 5 | Ramps and spins work, landing feels fair | |
+| 6 | Stars are collected | |
+| 7 | All three mountains can be chosen, difficulty feels right | |
+| 8 | Finishing shows the result and saves a best score | |
+| 9 | Movement is smooth | |
+
+**Result:** Not tested
+**Date:**
+**Notes:**
+
+## T-006: AI rider
+| # | Check | Passed? |
+|---|---|---|
+| 1 | Watch the AI: Trained rides much better than Beginner | |
+| 2 | The "What the AI sees" panel is understandable | |
+| 3 | Race the AI works and names a winner | |
 
 **Result:** Not tested
 **Date:**

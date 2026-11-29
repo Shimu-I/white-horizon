@@ -1,0 +1,2229 @@
+{
+ "algorithm": "Tabular Q-learning with mirrored experience",
+ "nodeVersion": "v22.23.5",
+ "settings": {
+  "episodes": 30000,
+  "courseLength": 600,
+  "gamma": 0.97,
+  "alphaStart": 0.25,
+  "alphaEnd": 0.02,
+  "epsilonStart": 1,
+  "epsilonEnd": 0.02,
+  "epsilonFraction": 0.6,
+  "reward": {
+   "perMetre": 0.1,
+   "fall": -30,
+   "edge": -0.5,
+   "turn": -0.03,
+   "finish": 10
+  },
+  "trainingSeedFrom": 1000,
+  "testSeedFrom": 900000
+ },
+ "states": 7290,
+ "actions": [
+  "left",
+  "straight",
+  "right",
+  "brake"
+ ],
+ "testRunsPerLevel": 200,
+ "baselines": {
+  "straight": [
+   {
+    "level": "Pine Valley",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0.22,
+     "averageDistanceShare": 0.706,
+     "averageDistance": 423.761,
+     "fallsPerKm": 6.242,
+     "averageReward": -35.418
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.282,
+     "averageDistance": 253.552,
+     "fallsPerKm": 11.832,
+     "averageReward": -64.645
+    }
+   },
+   {
+    "level": "Rock Ridge",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0.095,
+     "averageDistanceShare": 0.556,
+     "averageDistance": 333.379,
+     "fallsPerKm": 8.624,
+     "averageReward": -52.671
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.113,
+     "averageDistance": 157.73,
+     "fallsPerKm": 19.02,
+     "averageReward": -74.227
+    }
+   },
+   {
+    "level": "Horizon Peak",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0.015,
+     "averageDistanceShare": 0.421,
+     "averageDistance": 252.617,
+     "fallsPerKm": 11.797,
+     "averageReward": -64.223
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.08,
+     "averageDistance": 159.955,
+     "fallsPerKm": 18.755,
+     "averageReward": -74.005
+    }
+   }
+  ],
+  "random": [
+   {
+    "level": "Pine Valley",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0.08,
+     "averageDistanceShare": 0.554,
+     "averageDistance": 332.218,
+     "fallsPerKm": 8.594,
+     "averageReward": -71.996
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.785,
+     "averageDistance": 706.398,
+     "fallsPerKm": 4.247,
+     "averageReward": -140.49
+    }
+   },
+   {
+    "level": "Rock Ridge",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0.015,
+     "averageDistanceShare": 0.373,
+     "averageDistance": 223.918,
+     "fallsPerKm": 13.331,
+     "averageReward": -78.761
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.113,
+     "averageDistance": 157.938,
+     "fallsPerKm": 18.995,
+     "averageReward": -78.406
+    }
+   },
+   {
+    "level": "Horizon Peak",
+    "unseen": {
+     "runs": 200,
+     "completionRate": 0,
+     "averageDistanceShare": 0.286,
+     "averageDistance": 171.759,
+     "fallsPerKm": 17.466,
+     "averageReward": -81.198
+    },
+    "gameMountain": {
+     "runs": 1,
+     "completionRate": 0,
+     "averageDistanceShare": 0.038,
+     "averageDistance": 76.76,
+     "fallsPerKm": 39.083,
+     "averageReward": -84.454
+    }
+   }
+  ]
+ },
+ "runs": [
+  {
+   "trainingSeed": 1,
+   "trainingSeconds": 52.9,
+   "statesPractised": 2918,
+   "evaluation": [
+    {
+     "level": "Pine Valley",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 600,
+      "fallsPerKm": 0.275,
+      "averageReward": 59.839
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 900,
+      "fallsPerKm": 0,
+      "averageReward": 95.17
+     }
+    },
+    {
+     "level": "Rock Ridge",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.96,
+      "averageDistanceShare": 0.986,
+      "averageDistance": 591.459,
+      "fallsPerKm": 0.735,
+      "averageReward": 49.407
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 1400,
+      "fallsPerKm": 0,
+      "averageReward": 139.496
+     }
+    },
+    {
+     "level": "Horizon Peak",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.865,
+      "averageDistanceShare": 0.954,
+      "averageDistance": 572.528,
+      "fallsPerKm": 1.633,
+      "averageReward": 28.738
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 2000,
+      "fallsPerKm": 0.5,
+      "averageReward": 141.435
+     }
+    }
+   ],
+   "stages": [
+    {
+     "episodes": 500,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.18,
+        "averageDistanceShare": 0.683,
+        "averageDistance": 409.745,
+        "fallsPerKm": 6.626,
+        "averageReward": -43.849
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.675,
+        "averageDistance": 607.198,
+        "fallsPerKm": 4.941,
+        "averageReward": -37.399
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.07,
+        "averageDistanceShare": 0.558,
+        "averageDistance": 335.045,
+        "fallsPerKm": 8.67,
+        "averageReward": -56.685
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.505,
+        "averageDistance": 707.527,
+        "fallsPerKm": 4.24,
+        "averageReward": -23.297
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.08,
+        "averageDistanceShare": 0.509,
+        "averageDistance": 305.401,
+        "fallsPerKm": 9.479,
+        "averageReward": -58.672
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.106,
+        "averageDistance": 212.728,
+        "fallsPerKm": 14.103,
+        "averageReward": -71.079
+       }
+      }
+     ]
+    },
+    {
+     "episodes": 5000,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.765,
+        "averageDistanceShare": 0.929,
+        "averageDistance": 557.175,
+        "fallsPerKm": 2.674,
+        "averageReward": 12.079
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.872,
+        "averageDistance": 784.642,
+        "fallsPerKm": 3.823,
+        "averageReward": -14.116
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.475,
+        "averageDistanceShare": 0.802,
+        "averageDistance": 481.386,
+        "fallsPerKm": 4.373,
+        "averageReward": -18.043
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 1,
+        "averageDistanceShare": 1,
+        "averageDistance": 1400,
+        "fallsPerKm": 0.714,
+        "averageReward": 106.712
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.29,
+        "averageDistanceShare": 0.673,
+        "averageDistance": 404.049,
+        "fallsPerKm": 6.138,
+        "averageReward": -36.942
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.229,
+        "averageDistance": 458.851,
+        "fallsPerKm": 6.538,
+        "averageReward": -48.165
+       }
+      }
+     ]
+    }
+   ],
+   "curve": [
+    {
+     "episode": 300,
+     "reward": -80.18,
+     "distance": 258.5
+    },
+    {
+     "episode": 600,
+     "reward": -78.68,
+     "distance": 245.8
+    },
+    {
+     "episode": 900,
+     "reward": -75.42,
+     "distance": 257.5
+    },
+    {
+     "episode": 1200,
+     "reward": -76.74,
+     "distance": 257.5
+    },
+    {
+     "episode": 1500,
+     "reward": -74.35,
+     "distance": 269.5
+    },
+    {
+     "episode": 1800,
+     "reward": -73.19,
+     "distance": 269
+    },
+    {
+     "episode": 2100,
+     "reward": -73.69,
+     "distance": 260
+    },
+    {
+     "episode": 2400,
+     "reward": -70.22,
+     "distance": 305.1
+    },
+    {
+     "episode": 2700,
+     "reward": -71.13,
+     "distance": 294.5
+    },
+    {
+     "episode": 3000,
+     "reward": -68.7,
+     "distance": 293.4
+    },
+    {
+     "episode": 3300,
+     "reward": -69.5,
+     "distance": 288.5
+    },
+    {
+     "episode": 3600,
+     "reward": -64.56,
+     "distance": 325.4
+    },
+    {
+     "episode": 3900,
+     "reward": -67.76,
+     "distance": 320.9
+    },
+    {
+     "episode": 4200,
+     "reward": -57.49,
+     "distance": 356.9
+    },
+    {
+     "episode": 4500,
+     "reward": -59.82,
+     "distance": 343.3
+    },
+    {
+     "episode": 4800,
+     "reward": -54.37,
+     "distance": 369.1
+    },
+    {
+     "episode": 5100,
+     "reward": -51.4,
+     "distance": 388.6
+    },
+    {
+     "episode": 5400,
+     "reward": -49.95,
+     "distance": 393.6
+    },
+    {
+     "episode": 5700,
+     "reward": -48.96,
+     "distance": 393
+    },
+    {
+     "episode": 6000,
+     "reward": -43.48,
+     "distance": 424.7
+    },
+    {
+     "episode": 6300,
+     "reward": -47.6,
+     "distance": 402.6
+    },
+    {
+     "episode": 6600,
+     "reward": -47.76,
+     "distance": 398.4
+    },
+    {
+     "episode": 6900,
+     "reward": -34.05,
+     "distance": 455.8
+    },
+    {
+     "episode": 7200,
+     "reward": -33.9,
+     "distance": 447.5
+    },
+    {
+     "episode": 7500,
+     "reward": -30.71,
+     "distance": 463.7
+    },
+    {
+     "episode": 7800,
+     "reward": -25.23,
+     "distance": 479.8
+    },
+    {
+     "episode": 8100,
+     "reward": -28.19,
+     "distance": 470
+    },
+    {
+     "episode": 8400,
+     "reward": -19.25,
+     "distance": 489.5
+    },
+    {
+     "episode": 8700,
+     "reward": -22.29,
+     "distance": 472.6
+    },
+    {
+     "episode": 9000,
+     "reward": -17.69,
+     "distance": 491.2
+    },
+    {
+     "episode": 9300,
+     "reward": -7.68,
+     "distance": 519.4
+    },
+    {
+     "episode": 9600,
+     "reward": -15.92,
+     "distance": 489
+    },
+    {
+     "episode": 9900,
+     "reward": -12.52,
+     "distance": 509.2
+    },
+    {
+     "episode": 10200,
+     "reward": -0.1,
+     "distance": 534.7
+    },
+    {
+     "episode": 10500,
+     "reward": -6.78,
+     "distance": 508.4
+    },
+    {
+     "episode": 10800,
+     "reward": -5.71,
+     "distance": 514.7
+    },
+    {
+     "episode": 11100,
+     "reward": -7.51,
+     "distance": 512.8
+    },
+    {
+     "episode": 11400,
+     "reward": -0.07,
+     "distance": 529.6
+    },
+    {
+     "episode": 11700,
+     "reward": 2.51,
+     "distance": 539.5
+    },
+    {
+     "episode": 12000,
+     "reward": -2.26,
+     "distance": 521.9
+    },
+    {
+     "episode": 12300,
+     "reward": 8.38,
+     "distance": 549.6
+    },
+    {
+     "episode": 12600,
+     "reward": 7.1,
+     "distance": 545
+    },
+    {
+     "episode": 12900,
+     "reward": 10.7,
+     "distance": 544.3
+    },
+    {
+     "episode": 13200,
+     "reward": 3.84,
+     "distance": 534.2
+    },
+    {
+     "episode": 13500,
+     "reward": 10.02,
+     "distance": 551.1
+    },
+    {
+     "episode": 13800,
+     "reward": 4.02,
+     "distance": 531.8
+    },
+    {
+     "episode": 14100,
+     "reward": 13.21,
+     "distance": 558.9
+    },
+    {
+     "episode": 14400,
+     "reward": 17.64,
+     "distance": 554.8
+    },
+    {
+     "episode": 14700,
+     "reward": 17.85,
+     "distance": 549.3
+    },
+    {
+     "episode": 15000,
+     "reward": 17.18,
+     "distance": 556.5
+    },
+    {
+     "episode": 15300,
+     "reward": 14.95,
+     "distance": 551.6
+    },
+    {
+     "episode": 15600,
+     "reward": 22.12,
+     "distance": 561
+    },
+    {
+     "episode": 15900,
+     "reward": 26.14,
+     "distance": 568.7
+    },
+    {
+     "episode": 16200,
+     "reward": 33.77,
+     "distance": 576.9
+    },
+    {
+     "episode": 16500,
+     "reward": 30.49,
+     "distance": 575.9
+    },
+    {
+     "episode": 16800,
+     "reward": 32.92,
+     "distance": 583.1
+    },
+    {
+     "episode": 17100,
+     "reward": 30.76,
+     "distance": 578.9
+    },
+    {
+     "episode": 17400,
+     "reward": 34.64,
+     "distance": 583.3
+    },
+    {
+     "episode": 17700,
+     "reward": 31.04,
+     "distance": 580.6
+    },
+    {
+     "episode": 18000,
+     "reward": 36.12,
+     "distance": 586.5
+    },
+    {
+     "episode": 18300,
+     "reward": 39.94,
+     "distance": 586.8
+    },
+    {
+     "episode": 18600,
+     "reward": 36.83,
+     "distance": 585.2
+    },
+    {
+     "episode": 18900,
+     "reward": 41.58,
+     "distance": 592.1
+    },
+    {
+     "episode": 19200,
+     "reward": 34.06,
+     "distance": 580.7
+    },
+    {
+     "episode": 19500,
+     "reward": 33.5,
+     "distance": 583.3
+    },
+    {
+     "episode": 19800,
+     "reward": 32.57,
+     "distance": 575
+    },
+    {
+     "episode": 20100,
+     "reward": 37.45,
+     "distance": 580.6
+    },
+    {
+     "episode": 20400,
+     "reward": 40.71,
+     "distance": 587.3
+    },
+    {
+     "episode": 20700,
+     "reward": 31.84,
+     "distance": 580.1
+    },
+    {
+     "episode": 21000,
+     "reward": 38,
+     "distance": 583.9
+    },
+    {
+     "episode": 21300,
+     "reward": 39.82,
+     "distance": 582.2
+    },
+    {
+     "episode": 21600,
+     "reward": 41.15,
+     "distance": 582.6
+    },
+    {
+     "episode": 21900,
+     "reward": 46.38,
+     "distance": 592.4
+    },
+    {
+     "episode": 22200,
+     "reward": 44,
+     "distance": 590
+    },
+    {
+     "episode": 22500,
+     "reward": 40.68,
+     "distance": 584.4
+    },
+    {
+     "episode": 22800,
+     "reward": 49.24,
+     "distance": 591
+    },
+    {
+     "episode": 23100,
+     "reward": 48.69,
+     "distance": 593.4
+    },
+    {
+     "episode": 23400,
+     "reward": 42.8,
+     "distance": 590.9
+    },
+    {
+     "episode": 23700,
+     "reward": 42.38,
+     "distance": 584.3
+    },
+    {
+     "episode": 24000,
+     "reward": 43.88,
+     "distance": 587.2
+    },
+    {
+     "episode": 24300,
+     "reward": 45.07,
+     "distance": 587.4
+    },
+    {
+     "episode": 24600,
+     "reward": 43.79,
+     "distance": 589.8
+    },
+    {
+     "episode": 24900,
+     "reward": 43.9,
+     "distance": 586.8
+    },
+    {
+     "episode": 25200,
+     "reward": 50.26,
+     "distance": 592.4
+    },
+    {
+     "episode": 25500,
+     "reward": 42.63,
+     "distance": 588.9
+    },
+    {
+     "episode": 25800,
+     "reward": 43.79,
+     "distance": 584.6
+    },
+    {
+     "episode": 26100,
+     "reward": 45.94,
+     "distance": 594.7
+    },
+    {
+     "episode": 26400,
+     "reward": 44.04,
+     "distance": 591.1
+    },
+    {
+     "episode": 26700,
+     "reward": 47.54,
+     "distance": 592.8
+    },
+    {
+     "episode": 27000,
+     "reward": 39.57,
+     "distance": 589.5
+    },
+    {
+     "episode": 27300,
+     "reward": 46.65,
+     "distance": 591.6
+    },
+    {
+     "episode": 27600,
+     "reward": 44.44,
+     "distance": 593.6
+    },
+    {
+     "episode": 27900,
+     "reward": 45.07,
+     "distance": 590.1
+    },
+    {
+     "episode": 28200,
+     "reward": 50.29,
+     "distance": 588
+    },
+    {
+     "episode": 28500,
+     "reward": 38.97,
+     "distance": 588.5
+    },
+    {
+     "episode": 28800,
+     "reward": 44.82,
+     "distance": 591.6
+    },
+    {
+     "episode": 29100,
+     "reward": 47.92,
+     "distance": 590.8
+    },
+    {
+     "episode": 29400,
+     "reward": 50.49,
+     "distance": 590.9
+    },
+    {
+     "episode": 29700,
+     "reward": 50.41,
+     "distance": 593.2
+    },
+    {
+     "episode": 30000,
+     "reward": 52.95,
+     "distance": 595.4
+    }
+   ]
+  },
+  {
+   "trainingSeed": 2,
+   "trainingSeconds": 58.7,
+   "statesPractised": 2916,
+   "evaluation": [
+    {
+     "level": "Pine Valley",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.995,
+      "averageDistanceShare": 0.999,
+      "averageDistance": 599.21,
+      "fallsPerKm": 0.3,
+      "averageReward": 57.235
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 900,
+      "fallsPerKm": 0,
+      "averageReward": 90.68
+     }
+    },
+    {
+     "level": "Rock Ridge",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.98,
+      "averageDistanceShare": 0.998,
+      "averageDistance": 598.94,
+      "fallsPerKm": 0.701,
+      "averageReward": 50.069
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 1400,
+      "fallsPerKm": 1.429,
+      "averageReward": 61.897
+     }
+    },
+    {
+     "level": "Horizon Peak",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.89,
+      "averageDistanceShare": 0.968,
+      "averageDistance": 581.092,
+      "fallsPerKm": 1.299,
+      "averageReward": 37.651
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 0,
+      "averageDistanceShare": 0.524,
+      "averageDistance": 1047.249,
+      "fallsPerKm": 2.865,
+      "averageReward": 19.535
+     }
+    }
+   ],
+   "stages": [
+    {
+     "episodes": 500,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.58,
+        "averageDistanceShare": 0.865,
+        "averageDistance": 518.985,
+        "fallsPerKm": 3.95,
+        "averageReward": -17.729
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.871,
+        "averageDistance": 783.692,
+        "fallsPerKm": 3.828,
+        "averageReward": -27.319
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.285,
+        "averageDistanceShare": 0.715,
+        "averageDistance": 429.209,
+        "fallsPerKm": 6.023,
+        "averageReward": -42.595
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.303,
+        "averageDistance": 424.491,
+        "fallsPerKm": 7.067,
+        "averageReward": -51.961
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.2,
+        "averageDistanceShare": 0.623,
+        "averageDistance": 373.68,
+        "fallsPerKm": 7.105,
+        "averageReward": -49.225
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.178,
+        "averageDistance": 355.891,
+        "fallsPerKm": 8.43,
+        "averageReward": -59.184
+       }
+      }
+     ]
+    },
+    {
+     "episodes": 5000,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.925,
+        "averageDistanceShare": 0.983,
+        "averageDistance": 589.812,
+        "fallsPerKm": 1.365,
+        "averageReward": 33.006
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 1,
+        "averageDistanceShare": 1,
+        "averageDistance": 900,
+        "fallsPerKm": 0,
+        "averageReward": 86.04
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.795,
+        "averageDistanceShare": 0.927,
+        "averageDistance": 555.953,
+        "fallsPerKm": 2.113,
+        "averageReward": 16.31
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 1,
+        "averageDistanceShare": 1,
+        "averageDistance": 1400,
+        "fallsPerKm": 0,
+        "averageReward": 134.031
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.64,
+        "averageDistanceShare": 0.873,
+        "averageDistance": 523.856,
+        "fallsPerKm": 3.064,
+        "averageReward": -0.247
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.467,
+        "averageDistance": 934.448,
+        "fallsPerKm": 3.21,
+        "averageReward": -15.667
+       }
+      }
+     ]
+    }
+   ],
+   "curve": [
+    {
+     "episode": 300,
+     "reward": -76.72,
+     "distance": 258.8
+    },
+    {
+     "episode": 600,
+     "reward": -76.23,
+     "distance": 252.4
+    },
+    {
+     "episode": 900,
+     "reward": -77.7,
+     "distance": 237
+    },
+    {
+     "episode": 1200,
+     "reward": -74.9,
+     "distance": 254.6
+    },
+    {
+     "episode": 1500,
+     "reward": -75.19,
+     "distance": 247.9
+    },
+    {
+     "episode": 1800,
+     "reward": -75.38,
+     "distance": 246.5
+    },
+    {
+     "episode": 2100,
+     "reward": -72.91,
+     "distance": 284.6
+    },
+    {
+     "episode": 2400,
+     "reward": -69.33,
+     "distance": 308.7
+    },
+    {
+     "episode": 2700,
+     "reward": -71.54,
+     "distance": 282.8
+    },
+    {
+     "episode": 3000,
+     "reward": -71.2,
+     "distance": 277.3
+    },
+    {
+     "episode": 3300,
+     "reward": -63.6,
+     "distance": 318.3
+    },
+    {
+     "episode": 3600,
+     "reward": -69.04,
+     "distance": 297.6
+    },
+    {
+     "episode": 3900,
+     "reward": -63.72,
+     "distance": 327.6
+    },
+    {
+     "episode": 4200,
+     "reward": -57.01,
+     "distance": 351.7
+    },
+    {
+     "episode": 4500,
+     "reward": -60.28,
+     "distance": 338.4
+    },
+    {
+     "episode": 4800,
+     "reward": -56.09,
+     "distance": 359.9
+    },
+    {
+     "episode": 5100,
+     "reward": -46.02,
+     "distance": 402.8
+    },
+    {
+     "episode": 5400,
+     "reward": -57.75,
+     "distance": 357.7
+    },
+    {
+     "episode": 5700,
+     "reward": -45.7,
+     "distance": 403.8
+    },
+    {
+     "episode": 6000,
+     "reward": -49.66,
+     "distance": 389.8
+    },
+    {
+     "episode": 6300,
+     "reward": -41.9,
+     "distance": 420.9
+    },
+    {
+     "episode": 6600,
+     "reward": -43.4,
+     "distance": 408.7
+    },
+    {
+     "episode": 6900,
+     "reward": -34.32,
+     "distance": 452
+    },
+    {
+     "episode": 7200,
+     "reward": -42.54,
+     "distance": 430.8
+    },
+    {
+     "episode": 7500,
+     "reward": -31,
+     "distance": 458.6
+    },
+    {
+     "episode": 7800,
+     "reward": -29.96,
+     "distance": 462.9
+    },
+    {
+     "episode": 8100,
+     "reward": -34.86,
+     "distance": 445.4
+    },
+    {
+     "episode": 8400,
+     "reward": -15.1,
+     "distance": 497.1
+    },
+    {
+     "episode": 8700,
+     "reward": -9.28,
+     "distance": 515.7
+    },
+    {
+     "episode": 9000,
+     "reward": -22.1,
+     "distance": 489
+    },
+    {
+     "episode": 9300,
+     "reward": -9.64,
+     "distance": 512.5
+    },
+    {
+     "episode": 9600,
+     "reward": -7.38,
+     "distance": 525.4
+    },
+    {
+     "episode": 9900,
+     "reward": -6.27,
+     "distance": 519.5
+    },
+    {
+     "episode": 10200,
+     "reward": -7.67,
+     "distance": 512.8
+    },
+    {
+     "episode": 10500,
+     "reward": -8.08,
+     "distance": 509.8
+    },
+    {
+     "episode": 10800,
+     "reward": -6.89,
+     "distance": 522
+    },
+    {
+     "episode": 11100,
+     "reward": -2,
+     "distance": 530.7
+    },
+    {
+     "episode": 11400,
+     "reward": -7.36,
+     "distance": 510.9
+    },
+    {
+     "episode": 11700,
+     "reward": 4.58,
+     "distance": 541.7
+    },
+    {
+     "episode": 12000,
+     "reward": 6.73,
+     "distance": 548.3
+    },
+    {
+     "episode": 12300,
+     "reward": -0.43,
+     "distance": 532.9
+    },
+    {
+     "episode": 12600,
+     "reward": 8.52,
+     "distance": 550.6
+    },
+    {
+     "episode": 12900,
+     "reward": 11.86,
+     "distance": 548.6
+    },
+    {
+     "episode": 13200,
+     "reward": 10.76,
+     "distance": 557.6
+    },
+    {
+     "episode": 13500,
+     "reward": 7.93,
+     "distance": 535.9
+    },
+    {
+     "episode": 13800,
+     "reward": 12.12,
+     "distance": 542.5
+    },
+    {
+     "episode": 14100,
+     "reward": 17.59,
+     "distance": 563.1
+    },
+    {
+     "episode": 14400,
+     "reward": 19.71,
+     "distance": 562.7
+    },
+    {
+     "episode": 14700,
+     "reward": 15.84,
+     "distance": 562.2
+    },
+    {
+     "episode": 15000,
+     "reward": 18.68,
+     "distance": 553.7
+    },
+    {
+     "episode": 15300,
+     "reward": 26.62,
+     "distance": 573.6
+    },
+    {
+     "episode": 15600,
+     "reward": 33.69,
+     "distance": 582.4
+    },
+    {
+     "episode": 15900,
+     "reward": 28.21,
+     "distance": 572.4
+    },
+    {
+     "episode": 16200,
+     "reward": 23.69,
+     "distance": 573.4
+    },
+    {
+     "episode": 16500,
+     "reward": 24.02,
+     "distance": 566.9
+    },
+    {
+     "episode": 16800,
+     "reward": 28.78,
+     "distance": 579.4
+    },
+    {
+     "episode": 17100,
+     "reward": 28.77,
+     "distance": 574.2
+    },
+    {
+     "episode": 17400,
+     "reward": 30.41,
+     "distance": 573.6
+    },
+    {
+     "episode": 17700,
+     "reward": 30.42,
+     "distance": 574.2
+    },
+    {
+     "episode": 18000,
+     "reward": 28.23,
+     "distance": 575.1
+    },
+    {
+     "episode": 18300,
+     "reward": 26.24,
+     "distance": 568.4
+    },
+    {
+     "episode": 18600,
+     "reward": 35.09,
+     "distance": 579.4
+    },
+    {
+     "episode": 18900,
+     "reward": 36.7,
+     "distance": 580.8
+    },
+    {
+     "episode": 19200,
+     "reward": 35.7,
+     "distance": 580.7
+    },
+    {
+     "episode": 19500,
+     "reward": 40.04,
+     "distance": 583.5
+    },
+    {
+     "episode": 19800,
+     "reward": 37.22,
+     "distance": 580.2
+    },
+    {
+     "episode": 20100,
+     "reward": 35.96,
+     "distance": 574.7
+    },
+    {
+     "episode": 20400,
+     "reward": 32.86,
+     "distance": 581.9
+    },
+    {
+     "episode": 20700,
+     "reward": 37.87,
+     "distance": 586.4
+    },
+    {
+     "episode": 21000,
+     "reward": 33.39,
+     "distance": 578.6
+    },
+    {
+     "episode": 21300,
+     "reward": 38.27,
+     "distance": 586.2
+    },
+    {
+     "episode": 21600,
+     "reward": 39.4,
+     "distance": 588.5
+    },
+    {
+     "episode": 21900,
+     "reward": 39.32,
+     "distance": 586.4
+    },
+    {
+     "episode": 22200,
+     "reward": 38.88,
+     "distance": 582.4
+    },
+    {
+     "episode": 22500,
+     "reward": 42.01,
+     "distance": 588.7
+    },
+    {
+     "episode": 22800,
+     "reward": 38.4,
+     "distance": 584.8
+    },
+    {
+     "episode": 23100,
+     "reward": 36.7,
+     "distance": 585.6
+    },
+    {
+     "episode": 23400,
+     "reward": 43.97,
+     "distance": 589.4
+    },
+    {
+     "episode": 23700,
+     "reward": 44.07,
+     "distance": 591.2
+    },
+    {
+     "episode": 24000,
+     "reward": 36.8,
+     "distance": 579.9
+    },
+    {
+     "episode": 24300,
+     "reward": 39.77,
+     "distance": 583.1
+    },
+    {
+     "episode": 24600,
+     "reward": 43.29,
+     "distance": 589.3
+    },
+    {
+     "episode": 24900,
+     "reward": 46.81,
+     "distance": 590.8
+    },
+    {
+     "episode": 25200,
+     "reward": 49.34,
+     "distance": 590.4
+    },
+    {
+     "episode": 25500,
+     "reward": 48.32,
+     "distance": 593.4
+    },
+    {
+     "episode": 25800,
+     "reward": 47.18,
+     "distance": 593.6
+    },
+    {
+     "episode": 26100,
+     "reward": 49.16,
+     "distance": 595.7
+    },
+    {
+     "episode": 26400,
+     "reward": 46.56,
+     "distance": 592.6
+    },
+    {
+     "episode": 26700,
+     "reward": 47.46,
+     "distance": 593.4
+    },
+    {
+     "episode": 27000,
+     "reward": 41.42,
+     "distance": 588.7
+    },
+    {
+     "episode": 27300,
+     "reward": 48.14,
+     "distance": 591.4
+    },
+    {
+     "episode": 27600,
+     "reward": 45.21,
+     "distance": 590.1
+    },
+    {
+     "episode": 27900,
+     "reward": 46.21,
+     "distance": 592.4
+    },
+    {
+     "episode": 28200,
+     "reward": 52.34,
+     "distance": 596.3
+    },
+    {
+     "episode": 28500,
+     "reward": 51.18,
+     "distance": 593.6
+    },
+    {
+     "episode": 28800,
+     "reward": 53.49,
+     "distance": 595.7
+    },
+    {
+     "episode": 29100,
+     "reward": 52.68,
+     "distance": 595.1
+    },
+    {
+     "episode": 29400,
+     "reward": 47.44,
+     "distance": 592.2
+    },
+    {
+     "episode": 29700,
+     "reward": 54.69,
+     "distance": 595.5
+    },
+    {
+     "episode": 30000,
+     "reward": 52.16,
+     "distance": 591
+    }
+   ]
+  },
+  {
+   "trainingSeed": 3,
+   "trainingSeconds": 53,
+   "statesPractised": 2918,
+   "evaluation": [
+    {
+     "level": "Pine Valley",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.995,
+      "averageDistanceShare": 0.999,
+      "averageDistance": 599.581,
+      "fallsPerKm": 0.2,
+      "averageReward": 63.919
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 900,
+      "fallsPerKm": 0,
+      "averageReward": 98.83
+     }
+    },
+    {
+     "level": "Rock Ridge",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.985,
+      "averageDistanceShare": 0.996,
+      "averageDistance": 597.409,
+      "fallsPerKm": 0.435,
+      "averageReward": 58.029
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 1400,
+      "fallsPerKm": 0,
+      "averageReward": 143.623
+     }
+    },
+    {
+     "level": "Horizon Peak",
+     "unseen": {
+      "runs": 200,
+      "completionRate": 0.915,
+      "averageDistanceShare": 0.969,
+      "averageDistance": 581.446,
+      "fallsPerKm": 1.118,
+      "averageReward": 41.941
+     },
+     "gameMountain": {
+      "runs": 1,
+      "completionRate": 1,
+      "averageDistanceShare": 1,
+      "averageDistance": 2000,
+      "fallsPerKm": 0.5,
+      "averageReward": 149.526
+     }
+    }
+   ],
+   "stages": [
+    {
+     "episodes": 500,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.085,
+        "averageDistanceShare": 0.598,
+        "averageDistance": 358.625,
+        "fallsPerKm": 8.059,
+        "averageReward": -53.447
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.404,
+        "averageDistance": 363.415,
+        "fallsPerKm": 8.255,
+        "averageReward": -56.929
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.04,
+        "averageDistanceShare": 0.464,
+        "averageDistance": 278.224,
+        "fallsPerKm": 10.549,
+        "averageReward": -63.608
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.071,
+        "averageDistance": 98.854,
+        "fallsPerKm": 30.348,
+        "averageReward": -81.735
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.015,
+        "averageDistanceShare": 0.38,
+        "averageDistance": 227.915,
+        "fallsPerKm": 13.075,
+        "averageReward": -68.927
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.068,
+        "averageDistance": 135.704,
+        "fallsPerKm": 22.107,
+        "averageReward": -78.789
+       }
+      }
+     ]
+    },
+    {
+     "episodes": 5000,
+     "evaluation": [
+      {
+       "level": "Pine Valley",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.295,
+        "averageDistanceShare": 0.672,
+        "averageDistance": 403.461,
+        "fallsPerKm": 6.395,
+        "averageReward": -44.13
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.16,
+        "averageDistance": 144.36,
+        "fallsPerKm": 20.781,
+        "averageReward": -77.454
+       }
+      },
+      {
+       "level": "Rock Ridge",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.135,
+        "averageDistanceShare": 0.576,
+        "averageDistance": 345.405,
+        "fallsPerKm": 8.077,
+        "averageReward": -58.28
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.417,
+        "averageDistance": 583.363,
+        "fallsPerKm": 5.143,
+        "averageReward": -45.608
+       }
+      },
+      {
+       "level": "Horizon Peak",
+       "unseen": {
+        "runs": 200,
+        "completionRate": 0.11,
+        "averageDistanceShare": 0.514,
+        "averageDistance": 308.561,
+        "fallsPerKm": 9.22,
+        "averageReward": -63.608
+       },
+       "gameMountain": {
+        "runs": 1,
+        "completionRate": 0,
+        "averageDistanceShare": 0.056,
+        "averageDistance": 111.514,
+        "fallsPerKm": 26.903,
+        "averageReward": -85.609
+       }
+      }
+     ]
+    }
+   ],
+   "curve": [
+    {
+     "episode": 300,
+     "reward": -78.7,
+     "distance": 234.1
+    },
+    {
+     "episode": 600,
+     "reward": -80.97,
+     "distance": 240
+    },
+    {
+     "episode": 900,
+     "reward": -78.84,
+     "distance": 252.1
+    },
+    {
+     "episode": 1200,
+     "reward": -74.57,
+     "distance": 256
+    },
+    {
+     "episode": 1500,
+     "reward": -76.58,
+     "distance": 259.9
+    },
+    {
+     "episode": 1800,
+     "reward": -73.68,
+     "distance": 265.3
+    },
+    {
+     "episode": 2100,
+     "reward": -75.47,
+     "distance": 252.3
+    },
+    {
+     "episode": 2400,
+     "reward": -70.86,
+     "distance": 287.3
+    },
+    {
+     "episode": 2700,
+     "reward": -69.41,
+     "distance": 280.1
+    },
+    {
+     "episode": 3000,
+     "reward": -67.28,
+     "distance": 306.7
+    },
+    {
+     "episode": 3300,
+     "reward": -68.69,
+     "distance": 299.5
+    },
+    {
+     "episode": 3600,
+     "reward": -67.18,
+     "distance": 320.9
+    },
+    {
+     "episode": 3900,
+     "reward": -64.17,
+     "distance": 325
+    },
+    {
+     "episode": 4200,
+     "reward": -67.97,
+     "distance": 293.6
+    },
+    {
+     "episode": 4500,
+     "reward": -57.87,
+     "distance": 352.7
+    },
+    {
+     "episode": 4800,
+     "reward": -53.46,
+     "distance": 384.2
+    },
+    {
+     "episode": 5100,
+     "reward": -61.77,
+     "distance": 340.6
+    },
+    {
+     "episode": 5400,
+     "reward": -48.89,
+     "distance": 396.7
+    },
+    {
+     "episode": 5700,
+     "reward": -48.39,
+     "distance": 391.8
+    },
+    {
+     "episode": 6000,
+     "reward": -46.3,
+     "distance": 406.2
+    },
+    {
+     "episode": 6300,
+     "reward": -42.99,
+     "distance": 410.9
+    },
+    {
+     "episode": 6600,
+     "reward": -41.59,
+     "distance": 427.8
+    },
+    {
+     "episode": 6900,
+     "reward": -33.83,
+     "distance": 449.1
+    },
+    {
+     "episode": 7200,
+     "reward": -41.21,
+     "distance": 428.1
+    },
+    {
+     "episode": 7500,
+     "reward": -32.32,
+     "distance": 455.8
+    },
+    {
+     "episode": 7800,
+     "reward": -28.92,
+     "distance": 461.3
+    },
+    {
+     "episode": 8100,
+     "reward": -26.78,
+     "distance": 473
+    },
+    {
+     "episode": 8400,
+     "reward": -17.11,
+     "distance": 501.9
+    },
+    {
+     "episode": 8700,
+     "reward": -18.63,
+     "distance": 486.1
+    },
+    {
+     "episode": 9000,
+     "reward": -13.06,
+     "distance": 499.2
+    },
+    {
+     "episode": 9300,
+     "reward": -23.35,
+     "distance": 477.9
+    },
+    {
+     "episode": 9600,
+     "reward": -9.03,
+     "distance": 508.7
+    },
+    {
+     "episode": 9900,
+     "reward": -13.1,
+     "distance": 506.2
+    },
+    {
+     "episode": 10200,
+     "reward": -5.07,
+     "distance": 522.3
+    },
+    {
+     "episode": 10500,
+     "reward": -6.35,
+     "distance": 519.5
+    },
+    {
+     "episode": 10800,
+     "reward": -6.1,
+     "distance": 517.4
+    },
+    {
+     "episode": 11100,
+     "reward": 4.28,
+     "distance": 536.3
+    },
+    {
+     "episode": 11400,
+     "reward": 1.1,
+     "distance": 534.2
+    },
+    {
+     "episode": 11700,
+     "reward": 4.96,
+     "distance": 537.7
+    },
+    {
+     "episode": 12000,
+     "reward": 5.31,
+     "distance": 545.2
+    },
+    {
+     "episode": 12300,
+     "reward": 9.37,
+     "distance": 550
+    },
+    {
+     "episode": 12600,
+     "reward": 5.59,
+     "distance": 548.7
+    },
+    {
+     "episode": 12900,
+     "reward": 9.42,
+     "distance": 558
+    },
+    {
+     "episode": 13200,
+     "reward": 8.83,
+     "distance": 552.7
+    },
+    {
+     "episode": 13500,
+     "reward": 8.89,
+     "distance": 540.9
+    },
+    {
+     "episode": 13800,
+     "reward": 15.26,
+     "distance": 557
+    },
+    {
+     "episode": 14100,
+     "reward": 13.78,
+     "distance": 557.5
+    },
+    {
+     "episode": 14400,
+     "reward": 12.05,
+     "distance": 547.4
+    },
+    {
+     "episode": 14700,
+     "reward": 20.9,
+     "distance": 564.4
+    },
+    {
+     "episode": 15000,
+     "reward": 20.05,
+     "distance": 558.5
+    },
+    {
+     "episode": 15300,
+     "reward": 15.89,
+     "distance": 551.5
+    },
+    {
+     "episode": 15600,
+     "reward": 18.22,
+     "distance": 553.2
+    },
+    {
+     "episode": 15900,
+     "reward": 18.5,
+     "distance": 558.2
+    },
+    {
+     "episode": 16200,
+     "reward": 24.27,
+     "distance": 565.5
+    },
+    {
+     "episode": 16500,
+     "reward": 20.77,
+     "distance": 568.5
+    },
+    {
+     "episode": 16800,
+     "reward": 37.18,
+     "distance": 585.7
+    },
+    {
+     "episode": 17100,
+     "reward": 30.2,
+     "distance": 570.8
+    },
+    {
+     "episode": 17400,
+     "reward": 39.43,
+     "distance": 586.1
+    },
+    {
+     "episode": 17700,
+     "reward": 33.53,
+     "distance": 582
+    },
+    {
+     "episode": 18000,
+     "reward": 29.45,
+     "distance": 576.2
+    },
+    {
+     "episode": 18300,
+     "reward": 41.23,
+     "distance": 589.3
+    },
+    {
+     "episode": 18600,
+     "reward": 37.37,
+     "distance": 585.3
+    },
+    {
+     "episode": 18900,
+     "reward": 38.28,
+     "distance": 581.6
+    },
+    {
+     "episode": 19200,
+     "reward": 37.73,
+     "distance": 585.1
+    },
+    {
+     "episode": 19500,
+     "reward": 33.57,
+     "distance": 581.7
+    },
+    {
+     "episode": 19800,
+     "reward": 38.28,
+     "distance": 578.4
+    },
+    {
+     "episode": 20100,
+     "reward": 31.87,
+     "distance": 571.1
+    },
+    {
+     "episode": 20400,
+     "reward": 37.74,
+     "distance": 583.7
+    },
+    {
+     "episode": 20700,
+     "reward": 34.41,
+     "distance": 583.3
+    },
+    {
+     "episode": 21000,
+     "reward": 41.9,
+     "distance": 587.5
+    },
+    {
+     "episode": 21300,
+     "reward": 36.37,
+     "distance": 588.6
+    },
+    {
+     "episode": 21600,
+     "reward": 37.24,
+     "distance": 584.9
+    },
+    {
+     "episode": 21900,
+     "reward": 40.1,
+     "distance": 588.3
+    },
+    {
+     "episode": 22200,
+     "reward": 41.09,
+     "distance": 588.2
+    },
+    {
+     "episode": 22500,
+     "reward": 46.14,
+     "distance": 592.6
+    },
+    {
+     "episode": 22800,
+     "reward": 43.17,
+     "distance": 592.7
+    },
+    {
+     "episode": 23100,
+     "reward": 38.26,
+     "distance": 586.6
+    },
+    {
+     "episode": 23400,
+     "reward": 47.08,
+     "distance": 594.1
+    },
+    {
+     "episode": 23700,
+     "reward": 40.83,
+     "distance": 592.4
+    },
+    {
+     "episode": 24000,
+     "reward": 48.22,
+     "distance": 594.8
+    },
+    {
+     "episode": 24300,
+     "reward": 41.53,
+     "distance": 586.9
+    },
+    {
+     "episode": 24600,
+     "reward": 45.86,
+     "distance": 591.6
+    },
+    {
+     "episode": 24900,
+     "reward": 47.9,
+     "distance": 594.6
+    },
+    {
+     "episode": 25200,
+     "reward": 41.06,
+     "distance": 589.1
+    },
+    {
+     "episode": 25500,
+     "reward": 48.97,
+     "distance": 595.9
+    },
+    {
+     "episode": 25800,
+     "reward": 48.24,
+     "distance": 591.6
+    },
+    {
+     "episode": 26100,
+     "reward": 45.34,
+     "distance": 591.3
+    },
+    {
+     "episode": 26400,
+     "reward": 44.53,
+     "distance": 587.1
+    },
+    {
+     "episode": 26700,
+     "reward": 45.42,
+     "distance": 587
+    },
+    {
+     "episode": 27000,
+     "reward": 46.31,
+     "distance": 590.9
+    },
+    {
+     "episode": 27300,
+     "reward": 45.3,
+     "distance": 587.9
+    },
+    {
+     "episode": 27600,
+     "reward": 45.16,
+     "distance": 590.5
+    },
+    {
+     "episode": 27900,
+     "reward": 49.11,
+     "distance": 593.3
+    },
+    {
+     "episode": 28200,
+     "reward": 44.84,
+     "distance": 593
+    },
+    {
+     "episode": 28500,
+     "reward": 49.37,
+     "distance": 593.5
+    },
+    {
+     "episode": 28800,
+     "reward": 49.96,
+     "distance": 592.1
+    },
+    {
+     "episode": 29100,
+     "reward": 50.06,
+     "distance": 592.3
+    },
+    {
+     "episode": 29400,
+     "reward": 46.32,
+     "distance": 591.6
+    },
+    {
+     "episode": 29700,
+     "reward": 50.5,
+     "distance": 592.7
+    },
+    {
+     "episode": 30000,
+     "reward": 52.23,
+     "distance": 594.2
+    }
+   ]
+  }
+ ]
+}

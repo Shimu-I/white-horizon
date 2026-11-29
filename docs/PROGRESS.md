@@ -1,9 +1,9 @@
 # Progress tracker
 
-**Last updated:** 2026-11-28
-**Current stage:** 1, core game (improving looks; new scenery waiting for a test)
+**Last updated:** 2026-11-30
+**Current stage:** 2, Q-learning rider (built; waiting for a test)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu runs T-004 and finishes T-003 and T-002. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu runs T-005 and T-006. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -30,7 +30,19 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checke
 | 1.5 | Score, finish line, restart | Done | Passed | Not tested |
 | 1.6 | Single-file `play.html` fix | Done | Passed | Passed |
 | 1.7 | Animated snowboarder, spray and track | Done | Passed | Partly checked (rider appears) |
-| 1.8 | Better snow, trees and rocks | Done | Passed | Not tested |
+| 1.8 | Better snow, trees and rocks | Done | Passed | Partly checked (snow effects reported as not real) |
+| 1.9 | New snowboard and more real snow effects | Done | Passed | Not tested |
+| 1.10 | Jumps, spins, ramps and stars | Done | Passed | Not tested |
+| 1.11 | Three longer mountains, menu and best scores | Done | Passed | Not tested |
+
+## Stage 2: Q-learning rider
+| ID | Task | Built | Claude check | Ubuntu test |
+|---|---|---|---|---|
+| 2.1 | What the AI sees and can do | Done | Passed | Not needed |
+| 2.2 | Training with saved settings and seeds | Done | Passed (repeats exactly) | Not needed |
+| 2.3 | Measured against simple riders on unseen mountains | Done | Passed | Not needed |
+| 2.4 | Watch and race the AI in the game | Done | Passed | Not tested |
+| 2.5 | ML document with limitations | Done | Passed | Not needed |
 
 ## Later stages
 The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).
@@ -38,12 +50,11 @@ Each stage gets its own task table when we reach it.
 
 | Stage | Feature | Status |
 |---|---|---|
-| 2 | Q-learning agent, with saved settings and seeds | Not started |
-| 3 | Procedural generation and domain randomization | Not started |
+| 3 | Procedural generation and domain randomization | Not started (mountains are already built from seeds) |
 | 4 | PPO agent and comparison | Not started |
 | 5 | Adaptive difficulty | Not started |
 | 6 | Player behavior clustering | Not started |
-| 7 | ML dashboard (grows from stage 2 onward) | Not started |
+| 7 | ML dashboard | Not started (a reward chart and results file exist) |
 | 8 | Optional: Optuna and computer vision | Not started |
 
 ## Rule

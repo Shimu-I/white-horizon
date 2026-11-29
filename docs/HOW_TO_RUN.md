@@ -1,9 +1,9 @@
 # How to run White Horizon (Ubuntu)
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-11-30
 
 ## Current state
-The first playable version is on `main`.
+The game has three mountains, jumps and an AI rider. The newest version is on `main`.
 
 ## 1. Get the project
 First time:
@@ -40,11 +40,15 @@ so the separate files in `game/` do not load.
 
 | Key | Action |
 |---|---|
-| Left / Right or A / D | Steer |
+| Left / Right or A / D | Steer. In the air: spin |
+| Space | Jump |
 | Up or W | Tuck (faster) |
 | Down or S | Brake |
 | P or Esc | Pause |
 | R | Restart |
+
+In the menu choose a mountain and a mode: **Ride**, **Race the AI** or **Watch the AI**.
+**Main menu** appears when you pause or finish a run. The rules are in [GAME.md](GAME.md).
 
 ## 4. Run the automatic tests (optional)
 Needs Node.js 18 or newer.
@@ -62,8 +66,16 @@ Rebuild the single file (needs Node.js):
 node tools/build.js
 ```
 
-## 5. Train the AI
-Not available yet. Python will be needed only for optional training, never for playing.
+## 5. Train the AI (optional)
+The game already contains a trained rider. To repeat the training you need Node.js (no Python):
+
+```bash
+node training/train.js          # takes a few minutes and replaces the saved model
+node tools/build.js             # puts it into play.html
+node training/train.js --check  # checks that training gives the same model again
+```
+
+Details and results are in [ML.md](ML.md).
 
 ## Upload your own changes
 ```bash

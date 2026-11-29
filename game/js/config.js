@@ -2,11 +2,11 @@
 (function (root) {
   const WH = root.WH || (root.WH = {});
 
-  WH.CONFIG = Object.freeze({
-    seed: 1,               // same seed = same mountain
+  const BASE = {
+    seed: 14,              // same seed = same mountain
     timeStep: 1 / 60,
 
-    courseLength: 600,
+    courseLength: 900,
     halfWidth: 20,         // the track goes from x = -20 to x = +20
     slope: 0.27,           // slope angle (about 15 degrees)
 
@@ -21,20 +21,50 @@
     centerRate: 0.9,       // how fast the board straightens with no input
     maxHeading: 1.0,
 
+    jumpSpeed: 5.0,        // upward speed of a hop (Space)
+    rampLift: 4.0,         // upward speed from a ramp ...
+    rampSpeedLift: 0.15,   // ... plus this much of the riding speed
+    rampHeight: 0.85,
+    rampLength: 3.2,
+    rampHalfWidth: 1.8,
+    spinRate: 7.0,         // rad/s while steering in the air
+    landingTolerance: 0.7, // how crooked a landing may be
+
     riderRadius: 0.5,
     lives: 3,
-    crashStopTime: 1.0,    // seconds the rider is down after a crash
+    crashStopTime: 1.0,    // seconds the rider is down after a fall
     safeTime: 1.5,         // seconds without collisions after getting up
 
     firstRow: 35,          // distance of the first obstacle row
-    rowSpacing: 9,
+    rowSpacing: 11,
+    minPerRow: 1,
+    maxPerRow: 3,
+    rockShare: 0.35,
     clearHalfWidth: 3,     // a route at least this wide on each side stays free
+    rampSpacing: 110,
+    starSpacing: 70,
 
+    starPoints: 25,
+    halfTurnPoints: 150,
+    rampPoints: 50,
     finishBonus: 500,
     crashPenalty: 50,
     parTime: 60,           // finishing faster than this earns a time bonus
     timeBonusPerSecond: 10
-  });
+  };
+
+  WH.CONFIG = Object.freeze(BASE);
+
+  // Each mountain changes some of the settings above.
+  WH.LEVELS = Object.freeze([
+    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy' },
+    { id: 'ridge', name: 'Rock Ridge', difficulty: 'Medium', seed: 22, courseLength: 1400,
+      rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85 },
+    { id: 'peak', name: 'Horizon Peak', difficulty: 'Hard', seed: 33, courseLength: 2000,
+      rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115 }
+  ].map(Object.freeze));
+
+  WH.levelConfig = (index) => Object.freeze(Object.assign({}, BASE, WH.LEVELS[index]));
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

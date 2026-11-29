@@ -4,21 +4,37 @@ Read this first. It says what was done last and what is planned next.
 It is updated with **every** change to the project.
 
 ## Right now
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-30
 
-**Last done:** better snow, trees and rocks, merged into `main`.
+**Last done:** longer game (jumps, ramps, stars, three mountains), new snowboard and snow effects,
+and the first AI rider (Q-learning). Merged into `main`.
 
 **Planned next:**
-1. Shimu tries the new scenery (T-004) and rates the rider (T-003).
+1. Shimu tries the new game (T-005) and the AI rider (T-006).
 2. Claude fixes or improves what Shimu reports.
-3. Start stage 2: the Q-learning rider.
+3. Next ML step: randomized mountains (stage 3), then PPO (stage 4).
 
 **Waiting on Shimu:**
-- Opinion on the snow and trees, and whether the game is still smooth.
-- Open lines of T-002 and T-003, and T-001.
+- T-005 and T-006, including whether the game is smooth.
 - Decision D1: keep plain WebGL, or change to Three.js ([REQUIREMENTS.md](REQUIREMENTS.md)).
+- Decision D2: mountain randomization before PPO?
+- T-001 (laptop details).
 
 ## History (newest first)
+
+### 008: first AI rider, Q-learning (2026-11-30)
+- **Asked by Shimu:** are we using machine learning?
+- **Did:** Q-learning rider, race and watch modes, training scripts, saved results, ML document.
+- **Checked by Claude:** training repeats exactly; measured on unseen mountains with 3 seeds.
+- **Not checked:** the AI modes on the Ubuntu laptop.
+- **Details:** [update 008](updates/008-q-learning.md)
+
+### 007: bigger game, new board and snow (2026-11-30)
+- **Reported by Shimu:** snow effect not real; wants a better board; game too short and simple.
+- **Did:** three longer mountains, jumps, spins, ramps, stars, new board, groove, powder, falling snow.
+- **Checked by Claude:** 45 tests, 19 browser checks, pictures, software speed comparison.
+- **Not checked:** looks, feel and smoothness on the Ubuntu laptop.
+- **Details:** [update 007](updates/007-bigger-game.md)
 
 ### 006: snow and trees (2026-11-28)
 - **Reported by Shimu:** screenshot of the new rider on Ubuntu; asked for better snow and trees.

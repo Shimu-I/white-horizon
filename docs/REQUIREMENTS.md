@@ -19,7 +19,7 @@ This list is proposed by Claude.
 ## Machine learning features
 
 ### 1. Q-learning
-The first working AI rider.
+The first working AI rider. Built: see [ML.md](ML.md).
 
 ### 2. PPO
 - Optional agent trained in Python with Gymnasium and Stable-Baselines3.
@@ -77,6 +77,6 @@ Save model parameters, training settings, random seeds, episode counts and evalu
 | # | Question | Claude's suggestion | Decided? |
 |---|---|---|---|
 | D1 | Game technology | Stage 1 uses JavaScript and built-in WebGL (Three.js was not available to Claude) | No, waiting for Shimu |
-| D2 | Order of stages 3 and 4 | Mountain generator before PPO | No |
+| D2 | Order of stages 3 and 4 (stage 2, Q-learning, is built) | Mountain generator before PPO | No |
 | D3 | Does PPO also play inside the game? | Compare results first, decide later | No |
 | D4 | Player style names | Aggressive, Careful, Trick-focused, Explorer | No |

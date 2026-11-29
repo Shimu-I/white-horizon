@@ -69,22 +69,60 @@ test('the rider model contains only valid numbers', () => {
   }
 });
 
-test('turning throws up snow, riding straight does not, and reset clears it', () => {
-  const sprayFor = (action) => {
-    const effects = WH.createEffects();
-    const animator = WH.createAnimator();
-    const state = { ...riding };
-    for (let i = 0; i < 60; i++) {
-      state.d += 0.25;
-      effects.update(state, animator.update(state, action, 1 / 60), 1 / 60);
-    }
-    return effects;
-  };
-  assert.strictEqual(sprayFor({}).spray.length, 0);
-  const turning = sprayFor({ steer: 1 });
-  assert.ok(turning.spray.length > 10);
-  assert.ok(turning.track.length > 5);
-  assert.ok(turning.build(riding).every(Number.isFinite));
-  turning.reset();
-  assert.strictEqual(turning.spray.length + turning.track.length, 0);
+const rideFor = (action, seconds = 1, extra = {}) => {
+  const effects = WH.createEffects();
+  const animator = WH.createAnimator();
+  const state = { ...riding, ...extra };
+  for (let i = 0; i < seconds * 60; i++) {
+    state.d += 0.25;
+    effects.update(state, animator.update(state, action, 1 / 60), 1 / 60);
+  }
+  return { effects, state };
+};
+
+test('turning and braking throw up much more snow than riding straight', () => {
+  const straight = rideFor({}).effects.spray.length;
+  assert.ok(rideFor({ steer: 1 }).effects.spray.length > straight * 4);
+  assert.ok(rideFor({ brake: true }).effects.spray.length > straight * 4);
+});
+
+test('the groove and powder are valid, and reset clears them', () => {
+  const { effects, state } = rideFor({ steer: 1 });
+  assert.ok(effects.track.length > 5);
+  const groove = effects.groove(state);
+  const powder = effects.particles();
+  assert.ok(groove.length > 0 && groove.length % 21 === 0 && groove.every(Number.isFinite));
+  assert.ok(powder.length > 0 && powder.length % 6 === 0 && powder.every(Number.isFinite));
+  effects.reset();
+  assert.strictEqual(effects.spray.length + effects.track.length, 0);
+});
+
+test('no groove is drawn in the air, and landing throws snow', () => {
+  const { effects } = rideFor({}, 1, { airborne: true });
+  assert.strictEqual(effects.track.length, 0);
+  const animator = WH.createAnimator();
+  const state = { ...riding, airborne: true };
+  effects.update(state, animator.update(state, {}, 1 / 60), 1 / 60);
+  const before = effects.spray.length;
+  state.airborne = false;
+  effects.update(state, animator.update(state, {}, 1 / 60), 1 / 60);
+  assert.ok(effects.spray.length > before + 50);
+});
+
+test('falling snow repeats exactly and stays near the rider', () => {
+  const snow = WH.createSnowfall(50);
+  const a = snow(riding, 3.2, WH.CONFIG);
+  assert.deepStrictEqual(a, snow(riding, 3.2, WH.CONFIG));
+  assert.strictEqual(a.length, 300);
+  for (let i = 0; i < a.length; i += 6) assert.ok(Math.abs(a[i]) <= 22 && -a[i + 2] <= 42);
+});
+
+test('the jump pose and the AI rider model are valid', () => {
+  const air = settle({ ...riding, airborne: true }, {});
+  assert.ok(air.air > 0.95);
+  const player = WH.buildRider(air);
+  const robot = WH.buildRider(air, 'robot');
+  assert.ok(robot.every(Number.isFinite));
+  assert.strictEqual(robot.length, player.length);
+  assert.notDeepStrictEqual(robot, player);
 });

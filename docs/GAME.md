@@ -1,19 +1,45 @@
 # Game guide
 
+## Mountains
+| Mountain | Difficulty | Length | Time to beat for a bonus |
+|---|---|---|---|
+| Pine Valley | Easy | 900 m | 60 s |
+| Rock Ridge | Medium | 1400 m | 85 s |
+| Horizon Peak | Hard | 2000 m | 115 s |
+
+Each mountain is the same every run. The last third has busier rows.
+
+## Modes
+| Mode | What happens |
+|---|---|
+| Ride | You ride alone |
+| Race the AI | You and the blue AI rider start side by side. If only one finishes, that one wins. If both finish, the faster one wins. If neither finishes, the one who went further wins |
+| Watch the AI | The AI rides. A panel shows what it sees and what it does |
+
+The AI rider has three stages: Beginner, Improving and Trained. See [ML.md](ML.md).
+The riders do not bump into each other. In Ride and Race, the browser remembers your best score
+for each mountain, if it allows it.
+
 ## Rules
-- The course is 600 m long and 40 m wide.
+- The track is 40 m wide. The edge stops you and slows you slightly.
 - You have 3 lives. Hitting a tree or rock costs one.
-- After a hit you are down for 1 second, then safe from hits for 1.5 seconds (you blink).
-- The track edge stops you and slows you slightly.
-- The mountain is the same every run.
+- After a fall you are down for 1 second, then safe from hits for 1.5 seconds (you blink).
+- **Space** makes a hop. A well-timed hop clears a rock. Trees are too tall for a hop.
+- **Ramps** launch you when you ride over the top end. They stand beside the free route.
+- In the air, left and right **spin** the board.
+- Land with the board pointing along your path, forwards or backwards. A crooked landing costs a life.
+- **Stars** are collected by riding through them. Some hang high behind ramps.
 
 ## Score
 | Part | Points |
 |---|---|
 | Distance | 1 per metre |
+| Star | 25 |
+| Clean landing from a ramp | 50 |
+| Spin | 150 for each half turn (180 degrees) |
 | Finish | 500 |
-| Time bonus (finish only) | 10 per second under 60 seconds |
-| Collision | minus 50 |
+| Time bonus (finish only) | 10 per second faster than the time to beat |
+| Collision or crooked landing | minus 50 |
 
 The score never goes below 0.
 
@@ -22,27 +48,25 @@ The score never goes below 0.
 |---|---|
 | `play.html` | The whole game in one file (generated, do not edit) |
 | `tools/build.js` | Creates `play.html` from `game/` |
-| `game/index.html`, `game/style.css` | Page and screen panels |
-| `game/js/config.js` | All settings |
+| `game/index.html`, `game/style.css` | Page, menu and screen panels |
+| `game/js/config.js` | All settings and the three mountains |
 | `game/js/random.js` | Repeatable random numbers |
-| `game/js/world.js` | Builds the mountain and keeps a free route |
-| `game/js/simulation.js` | Rules, physics, collisions, score |
+| `game/js/world.js` | Builds obstacles, ramps, stars and a free route |
+| `game/js/simulation.js` | Rules, physics, jumps, collisions, score |
+| `game/js/agent.js` | The AI rider: what it sees and does |
+| `game/js/ai-model.js` | The trained model (generated) |
 | `game/js/math.js` | 3D calculations |
-| `game/js/rider.js` | Snowboarder shape and movement |
-| `game/js/effects.js` | Snow spray and track |
-| `game/js/scenery.js` | Snow ground, trees, rocks and finish gate shapes |
+| `game/js/rider.js` | Snowboard and rider shapes and movement |
+| `game/js/effects.js` | Powder spray, groove and falling snow |
+| `game/js/scenery.js` | Snow ground, trees, rocks, ramps, stars and gate shapes |
 | `game/js/renderer.js` | Drawing with WebGL |
-| `game/js/main.js` | Keyboard, screens and game loop |
+| `game/js/main.js` | Keyboard, menu, modes and game loop |
+| `training/` | AI training and its results |
 | `tests/` | Automatic checks |
 
-## Ready for AI training
-`simulation.js` runs without a screen: create it with a seed, call `step(action)` and read `state`.
-Actions are `steer` (-1, 0, 1), `tuck` and `brake`. Stage 2 can use this directly in JavaScript.
-A later Python version for PPO must be checked to behave the same way.
-
 ## Current limits
-- One fixed mountain in the game. No ramps, jumps or tricks yet.
+- Three fixed mountains.
 - No sound.
 - Keyboard only, no touch controls.
-- No AI rider yet.
-- Best scores are not saved.
+- The AI does not jump or collect stars on purpose.
+- The sky is one flat colour.

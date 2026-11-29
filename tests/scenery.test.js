@@ -49,6 +49,7 @@ test('ground, markers and shadow are valid', () => {
   assert.ok(valid(WH.groundShape(0, 40, c)));
   assert.ok(valid(WH.markerShape(c)));
   assert.ok(valid(WH.shadowShape()));
+  assert.ok(valid(WH.rampShape(c)) && valid(WH.starShape()));
 });
 
 test('the forest repeats with the same seed and stays off the track', () => {
