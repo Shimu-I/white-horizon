@@ -1,4 +1,4 @@
-// Connects the game rules, the keyboard, the screen text and the renderer.
+// Connects the game rules, the AI rider, the keyboard, the menus and the renderer.
 (function () {
   const WH = window.WH;
   const byId = (id) => document.getElementById(id);
@@ -6,31 +6,46 @@
   const panel = byId('panel');
   const hud = byId('hud');
   const button = byId('panel-button');
+  const menuButton = byId('menu-button');
 
-  const simulation = WH.createSimulation();
-  const config = simulation.config;
+  const MODES = [
+    { id: 'ride', name: 'Ride', note: 'on your own' },
+    { id: 'race', name: 'Race the AI', note: 'you against it' },
+    { id: 'watch', name: 'Watch the AI', note: 'see it ride' }
+  ];
+  const stages = WH.AI_MODEL.stages;
+  const choice = { level: 0, mode: 'ride', stage: stages.length - 1 };
+
   let screen = 'start';       // 'start', 'playing', 'paused', 'over', 'error'
+  let player = null;          // the simulation you steer (not used when watching)
+  let rival = null;           // the simulation the AI steers
+  let pilot = null;
+  let clock = 0;
   const keys = new Set();
+  let jumpWanted = false;
 
-  function showPanel(title, text, buttonText, showControls) {
+  function showPanel(title, text, buttonText, parts = {}) {
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
-    byId('panel-controls').hidden = !showControls;
+    byId('menu').hidden = !parts.menu;
+    byId('panel-controls').hidden = !parts.controls;
     button.textContent = buttonText;
     button.hidden = !buttonText;
+    menuButton.hidden = !parts.back;
     panel.hidden = false;
-    if (buttonText) button.focus();
+    if (buttonText) button.focus({ preventScroll: true });
+    panel.scrollTop = 0;
   }
 
   function fail(message) {
     screen = 'error';
     hud.hidden = true;
-    showPanel('White Horizon', message, '', false);
+    showPanel('White Horizon', message, '');
   }
 
   let renderer;
   try {
-    renderer = WH.createRenderer(canvas, simulation.world, config);
+    renderer = WH.createRenderer(canvas);
   } catch (error) {
     console.error(error);
   }
@@ -42,16 +57,104 @@
   canvas.addEventListener('webglcontextlost', () =>
     fail('The 3D graphics stopped. Reload the page to continue.'));
 
+  // ---------- best scores, remembered by this browser only ----------
+  const bestKey = () => `white-horizon-best-${WH.LEVELS[choice.level].id}`;
+  function readBest() {
+    try { return Number(localStorage.getItem(bestKey())) || 0; } catch (error) { return 0; }
+  }
+  function saveBest(score) {
+    try { localStorage.setItem(bestKey(), String(score)); } catch (error) { /* not saved */ }
+  }
+
+  // ---------- setting up a run ----------
+  const watching = () => choice.mode === 'watch';
+  const followed = () => (watching() ? rival : player);
+
+  let world = null;
+  function loadLevel() {
+    const config = WH.levelConfig(choice.level);
+    world = WH.createWorld(config.seed, config);
+    renderer.setWorld(world, config);
+    newRun();
+  }
+
+  function newRun() {
+    const config = WH.levelConfig(choice.level);
+    player = watching() ? null : WH.createSimulation({ config, world });
+    rival = choice.mode === 'ride' ? null : WH.createSimulation({ config, world });
+    pilot = rival ? WH.ai.createPilot(stages[choice.stage].policy) : null;
+    if (rival && player) rival.state.x = 2.5;       // start side by side
+  }
+
+  // ---------- menu ----------
+  function choices(container, items, selected, onPick) {
+    container.textContent = '';
+    items.forEach((item, index) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = item.name;
+      const small = document.createElement('small');
+      small.textContent = item.note;
+      b.append(small);
+      b.setAttribute('aria-pressed', String(index === selected));
+      b.addEventListener('click', () => {
+        onPick(index);
+        drawMenu();
+        container.children[index].focus({ preventScroll: true });
+      });
+      container.append(b);
+    });
+  }
+
+  function drawMenu() {
+    choices(byId('menu-levels'), WH.LEVELS.map((l, i) => ({
+      name: l.name, note: `${l.difficulty}, ${WH.levelConfig(i).courseLength} m`
+    })), choice.level, (i) => { if (i !== choice.level) { choice.level = i; loadLevel(); } });
+    choices(byId('menu-modes'), MODES, MODES.findIndex((m) => m.id === choice.mode),
+      (i) => { choice.mode = MODES[i].id; newRun(); });
+    byId('menu-ai-box').hidden = choice.mode === 'ride';
+    choices(byId('menu-ai'), stages.map((s) => ({
+      name: s.name, note: `${s.episodes.toLocaleString('en')} practice runs`
+    })), choice.stage, (i) => { choice.stage = i; newRun(); });
+    const note = byId('menu-note');
+    if (choice.mode === 'ride') {
+      const best = readBest();
+      note.textContent = best ? `Your best score here: ${best}` : 'No best score here yet.';
+    } else {
+      const share = stages[choice.stage].finishShare[choice.level];
+      note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
+        `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
+    }
+    byId('panel-controls').hidden = watching();
+  }
+
+  function mainMenu() {
+    screen = 'start';
+    newRun();
+    for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
+    showPanel('White Horizon',
+      'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
+      { menu: true, controls: !watching() });
+    drawMenu();
+  }
+
   function startPlaying() {
     keys.clear();
+    jumpWanted = false;
     screen = 'playing';
     panel.hidden = true;
     hud.hidden = false;
-    button.blur();
+    byId('progress').hidden = false;
+    byId('progress-ai').hidden = !rival;
+    byId('progress-you').hidden = !player;
+    byId('brain').hidden = !watching();
+    document.activeElement.blur();
   }
 
   function restart() {
-    simulation.reset();
+    newRun();
+    shownEvent = 0;
+    popupLeft = 0;
     startPlaying();
   }
 
@@ -60,38 +163,65 @@
     screen = 'paused';
     keys.clear();
     showPanel('Paused', 'Press P, Esc or the button to continue. Press R to restart.',
-      'Continue', true);
+      'Continue', { controls: !watching(), back: true });
   }
 
-  function showResult(state) {
+  function describe(sim) {
+    const s = sim.state;
+    return s.status === 'finished' ? `finished in ${s.time.toFixed(1)} s`
+      : `reached ${Math.floor(s.d)} m of ${sim.config.courseLength} m`;
+  }
+
+  function showResult() {
     screen = 'over';
-    const finished = state.status === 'finished';
-    const lines = [
-      `Distance: ${Math.floor(state.d)} m of ${config.courseLength} m`,
-      `Time: ${state.time.toFixed(1)} s`,
-      `Collisions: ${state.collisions}`
-    ];
-    if (finished) {
-      lines.push(`Finish bonus: ${state.finishBonus}`, `Time bonus: ${state.timeBonus}`);
+    const main = followed();
+    const s = main.state;
+    let title = s.status === 'finished' ? 'You reached the finish!' : 'No lives left';
+    const lines = [];
+    if (watching()) {
+      title = s.status === 'finished' ? 'The AI reached the finish' : 'The AI ran out of lives';
+      lines.push(`It ${describe(main)}`);
+    } else if (rival) {
+      while (rival.state.status === 'riding') rival.step(pilot(rival));   // let the AI finish
+      const a = rival.state;
+      const done = s.status === 'finished';
+      const aiDone = a.status === 'finished';
+      const won = done !== aiDone ? done : done ? s.time < a.time : s.d > a.d;
+      title = won ? 'You beat the AI!' : 'The AI wins';
+      lines.push(`You ${describe(player)}`, `The AI ${describe(rival)}`);
+    } else {
+      lines.push(`You ${describe(player)}`);
     }
-    lines.push(`Score: ${state.score}`);
-    showPanel(finished ? 'You reached the finish!' : 'No lives left',
-      lines.join('\n'), 'Ride again', false);
+    lines.push(`Collisions: ${s.collisions}`);
+    if (!watching()) {
+      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}   Trick points: ${s.trickPoints}`);
+    }
+    if (s.status === 'finished') lines.push(`Finish bonus: ${s.finishBonus}   Time bonus: ${s.timeBonus}`);
+    lines.push(`Score: ${s.score}`);
+    if (!watching() && s.score > readBest()) {
+      saveBest(s.score);
+      lines.push('New best score!');
+    }
+    byId('popup').hidden = true;
+    showPanel(title, lines.join('\n'), 'Ride again', { back: true });
   }
 
   button.addEventListener('click', () => {
     if (screen === 'over') restart();
-    else if (screen === 'start' || screen === 'paused') startPlaying();
+    else if (screen === 'start') restart();
+    else if (screen === 'paused') startPlaying();
   });
+  menuButton.addEventListener('click', mainMenu);
 
   const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-    'KeyA', 'KeyD', 'KeyW', 'KeyS'];
+    'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'];
 
   window.addEventListener('keydown', (event) => {
     if (screen === 'error' || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (GAME_KEYS.includes(event.code)) {
+    if (screen === 'playing' && GAME_KEYS.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
+      if (event.code === 'Space' && !event.repeat) jumpWanted = true;
     } else if (event.code === 'KeyP' || event.code === 'Escape') {
       if (screen === 'playing') pause();
       else if (screen === 'paused') startPlaying();
@@ -109,42 +239,87 @@
     return {
       steer: (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0),
       tuck: pressed('ArrowUp', 'KeyW'),
-      brake: pressed('ArrowDown', 'KeyS')
+      brake: pressed('ArrowDown', 'KeyS'),
+      jump: jumpWanted
     };
   }
 
-  function updateHud(state) {
-    byId('hud-distance').textContent = `${Math.floor(state.d)} m`;
-    byId('hud-speed').textContent = `${Math.round(state.speed * 3.6)} km/h`;
-    byId('hud-time').textContent = `${state.time.toFixed(1)} s`;
-    byId('hud-lives').textContent = state.lives;
-    byId('hud-score').textContent = state.score;
+  // ---------- on-screen information ----------
+  let shownEvent = 0;
+  let popupLeft = 0;
+  const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
+
+  function updateHud(dt) {
+    const sim = followed();
+    const s = sim.state;
+    const length = sim.config.courseLength;
+    byId('hud-distance').textContent = `${Math.floor(s.d)} / ${length} m`;
+    byId('hud-speed').textContent = `${Math.round(s.speed * 3.6)} km/h`;
+    byId('hud-time').textContent = `${s.time.toFixed(1)} s`;
+    byId('hud-lives').textContent = s.lives;
+    byId('hud-stars').textContent = s.stars;
+    byId('hud-score').textContent = s.score;
+    if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
+    if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
+
+    if (s.event && s.event.id !== shownEvent) {
+      shownEvent = s.event.id;
+      popupLeft = 1.6;
+      byId('popup').textContent = s.event.text;
+    }
+    popupLeft -= dt;
+    byId('popup').hidden = popupLeft <= 0;
+
+    if (watching()) {
+      const lanes = byId('brain-lanes').children;
+      WH.ai.seeLanes(rival).forEach((value, i) => { lanes[i].dataset.value = value; });
+      byId('brain-action').textContent = `Action: ${ACTION_NAMES[pilot.choice]}`;
+    }
   }
 
   // The rules always advance in fixed steps, whatever the screen refresh rate is.
   let previous = null;
   let waiting = 0;
+  let actions = [null, null];      // [yours, the AI's], used to animate the riders
   function frame(now) {
     if (screen === 'error') return;
     const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, 0.1);
     previous = now;
-    const action = screen === 'playing' ? readAction() : null;
     if (screen === 'playing') {
       waiting += elapsed;
-      while (waiting >= config.timeStep) {
-        simulation.step(action);
-        waiting -= config.timeStep;
+      while (waiting >= WH.CONFIG.timeStep) {
+        if (player) {
+          actions[0] = readAction();
+          player.step(actions[0]);
+          jumpWanted = false;
+        }
+        if (rival) {
+          actions[1] = pilot(rival);
+          rival.step(actions[1]);
+        }
+        waiting -= WH.CONFIG.timeStep;
       }
-      updateHud(simulation.state);
-      if (simulation.state.status !== 'riding') showResult(simulation.state);
+      updateHud(elapsed);
+      if (followed().state.status !== 'riding') showResult();
     } else {
       waiting = 0;
+      actions = [null, null];
     }
-    // The rider keeps moving on screen except while paused.
-    renderer.render(simulation.state, action, screen === 'paused' ? 0 : elapsed);
+    const dt = screen === 'paused' ? 0 : elapsed;
+    clock += dt;
+    const riders = [];
+    if (player) riders.push({ state: player.state, action: actions[0], style: 'player' });
+    if (rival) riders.push({ state: rival.state, action: actions[1], style: 'robot' });
+    renderer.render({ riders, dt, time: clock });
     requestAnimationFrame(frame);
   }
 
-  WH.app = { simulation, get screen() { return screen; } };  // used by automated checks
+  WH.app = {                       // used by automated checks
+    get simulation() { return followed(); },
+    get rival() { return rival; },
+    get screen() { return screen; }
+  };
+  loadLevel();
+  mainMenu();
   requestAnimationFrame(frame);
 })();

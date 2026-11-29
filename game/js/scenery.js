@@ -283,6 +283,66 @@
     return { solid, shade };
   };
 
+  // A snow ramp rising towards its lip. Local coordinates: lip at z = 0, uphill is +Z.
+  WH.rampShape = function (config) {
+    const v = [];
+    const w = config.rampHalfWidth;
+    const L = config.rampLength;
+    const h = config.rampHeight;
+    const flare = 0.55;                    // how far the sides spread at the bottom
+    const SIDE = [0.52, 0.66, 0.92];
+    const parts = 6;
+    for (let i = 0; i < parts; i++) {
+      const z0 = L - (L * i) / parts;
+      const z1 = L - (L * (i + 1)) / parts;
+      const y0 = (h * i) / parts;
+      const y1 = (h * (i + 1)) / parts;
+      const color = i % 2 ? [0.68, 0.80, 0.98] : [0.82, 0.90, 1.0];
+      quad(v, [-w, y0 + 0.02, z0], [w, y0 + 0.02, z0], [w, y1 + 0.02, z1], [-w, y1 + 0.02, z1], color);
+    }
+    // orange arrows painted on the slope, pointing up to the lip
+    const on = (x, t) => [x, h * t + 0.04, L * (1 - t)];
+    for (const t of [0.16, 0.44, 0.72]) {
+      for (const side of [-1, 1]) {
+        const outer = side * w * 0.55;
+        const corners = [on(outer, t), on(0, t + 0.13), on(0, t + 0.22), on(outer, t + 0.09)];
+        if (side > 0) corners.reverse();
+        quad(v, ...corners, [1.0, 0.50, 0.08]);
+      }
+    }
+    // front face, sloping sides and a bright orange lip
+    quad(v, [w, 0, 0], [-w, 0, 0], [-w, h, 0], [w, h, 0], SNOW_SHADE);
+    for (const side of [-1, 1]) {
+      const foot = [side * w, 0.02, L];
+      const top = [side * w, h, 0];
+      const base = [side * (w + flare), 0, 0];
+      if (side < 0) triangle(v, foot, top, base, SIDE);
+      else triangle(v, foot, base, top, SIDE);
+      triangle(v, [side * w, 0, 0], side < 0 ? base : top, side < 0 ? top : base, SNOW_SHADE);
+    }
+    box(v, 0, h + 0.05, 0.1, w * 2, 0.12, 0.24, [1.0, 0.45, 0.05]);
+    for (const side of [-1, 1]) {
+      const x = side * (w + flare + 0.1);
+      box(v, x, 0.8, 0.1, 0.12, 1.6, 0.12, [0.15, 0.2, 0.35]);
+      box(v, x - side * 0.28, 1.45, 0.1, 0.5, 0.3, 0.06, [1.0, 0.45, 0.05]);
+    }
+    return v;
+  };
+
+  // A golden six-sided star crystal, centred on the origin.
+  WH.starShape = function () {
+    const v = [];
+    const rim = ring(12, 0, (i) => (i % 2 ? 0.17 : 0.42));
+    const upright = rim.map((p) => [p[0], p[2], 0]);
+    for (let i = 0; i < upright.length; i++) {
+      const a = upright[i];
+      const b = upright[(i + 1) % upright.length];
+      triangle(v, a, b, [0, 0, 0.13], [1.0, i % 2 ? 0.72 : 0.84, 0.10]);
+      triangle(v, b, a, [0, 0, -0.13], [1.0, i % 2 ? 0.80 : 0.66, 0.06]);
+    }
+    return v;
+  };
+
   // Edge poles and the finish gate.
   WH.markerShape = function (config) {
     const v = [];

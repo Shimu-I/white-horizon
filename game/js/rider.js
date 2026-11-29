@@ -33,6 +33,7 @@
         brake: 0,      // 0 riding ... 1 board across the slope
         fall: 0,       // 0 standing ... 1 lying on the snow
         cheer: 0,      // 0 ... 1 arms up after finishing
+        air: 0,        // 0 ... 1 knees pulled up, hand reaching for the board
         time: 0,
         speed: 0
       };
@@ -46,7 +47,8 @@
       const down = state.status === 'crashed' || state.downTimer > 0;
       const moving = riding && !down;
       const braking = moving && Boolean(a.brake);
-      const steer = moving ? clamp(a.steer || 0, -1, 1) : 0;
+      const flying = moving && Boolean(state.airborne);
+      const steer = moving && !flying ? clamp(a.steer || 0, -1, 1) : 0;
       const speed = clamp((state.speed - c.minSpeed) / 22, 0, 1);
 
       const approach = (key, target, rate) => {
@@ -59,7 +61,9 @@
       else if (braking) crouch = 0.6;
       else if (steer !== 0) crouch = 0.5;
       else if (state.status === 'finished') crouch = 0.05;
+      if (flying) crouch = 0.85;
       approach('crouch', crouch, 6);
+      approach('air', flying ? 1 : 0, flying ? 9 : 14);
       approach('fall', down ? 1 : 0, down ? 9 : 5);
       approach('cheer', state.status === 'finished' ? 1 : 0, 4);
       pose.time += dt;
@@ -85,7 +89,7 @@
   }
 
   WH.riderSkeleton = function (pose) {
-    const { lean, crouch, brake, cheer, time, speed } = pose;
+    const { lean, crouch, brake, cheer, time, speed, air = 0 } = pose;
     const toe = Math.max(lean, 0);
     const heel = Math.max(-lean, 0);
     const bounce = Math.sin(time * 11) * 0.012 * speed + Math.sin(time * 2.2) * 0.008;
@@ -125,6 +129,11 @@
       // Tuck position: hands together in front of the knees.
       const tuck = clamp((crouch - 0.6) / 0.4, 0, 1);
       hand = lerp(hand, add(chest, [0.34, -0.2, -0.16 - 0.07 * s]), tuck);
+      // In the air: the back hand grabs the toe edge, the front arm reaches out.
+      const grab = front
+        ? add(shoulder, add(mul(across, 0.45), [0.05, 0.22, 0]))
+        : [0.2, 0.32, 0.02];
+      hand = lerp(hand, grab, air);
       // Celebration: hands in the air.
       const wave = Math.sin(time * 8) * 0.07;
       hand = lerp(hand, add(shoulder, add(mul(across, 0.22 * s), [0.05, 0.5 + wave * s, 0])), cheer);
@@ -185,37 +194,64 @@
     ball(list, b, rb, color);
   }
 
-  // A snowboard with a narrow waist, round ends and lifted nose and tail.
-  function board(list) {
-    const half = 0.9;
-    const steps = 30;
+  // ---------- snowboard ----------
+  const BOARD = {
+    rim: [0.82, 0.85, 0.90], base: [0.05, 0.06, 0.12], navy: [0.05, 0.09, 0.26],
+    teal: [0.03, 0.58, 0.66], orange: [1.0, 0.47, 0.08], gold: [1.0, 0.80, 0.16],
+    white: [0.97, 0.98, 1.0]
+  };
+
+  // The picture on top: a sunrise behind a white mountain ("white horizon").
+  // u = across (-1 heel ... +1 toe), v = along (0 nose ... 1 tail)
+  function artwork(u, v) {
+    const peak = 0.30 + 0.13 * Math.max(0, 1 - Math.abs(u + 0.15) / 0.75) +
+      0.07 * Math.max(0, 1 - Math.abs(u - 0.5) / 0.45);
+    if (v < 0.07) return BOARD.teal;
+    if (v < 0.24) return v < 0.155 ? BOARD.gold : BOARD.orange;       // sky
+    if (v < 0.50) return v > 0.50 - (peak - 0.20) ? BOARD.white : BOARD.orange;
+    if (v < 0.53) return BOARD.white;                                  // snow line
+    const stripe = (v - 0.53) * 18 + u * 0.9;
+    if (v > 0.70 && v < 0.88 && Math.floor(stripe) % 2 === 0) return BOARD.teal;
+    return v > 0.92 ? BOARD.gold : BOARD.navy;
+  }
+
+  function board(list, colors) {
+    const half = 0.98;
+    const along = 64;
+    const across = 12;
     const section = (i) => {
-      const z = -half + (2 * half * i) / steps;
+      const v = i / along;                       // 0 at the nose (-Z)
+      const z = -half + 2 * half * v;
       const edge = Math.abs(z) / half;
-      const round = edge > 0.78 ? Math.sqrt(Math.max(0, 1 - ((edge - 0.78) / 0.22) ** 2)) : 1;
-      const width = (0.15 + 0.04 * Math.min(1, edge / 0.78) ** 2) * Math.max(round, 0.12);
-      const lift = edge > 0.72 ? ((edge - 0.72) / 0.28) ** 2 * (z < 0 ? 0.15 : 0.12) : 0;
-      return { z, width, y: 0.05 + lift };
+      const nose = z < 0;
+      const start = nose ? 0.70 : 0.76;          // where the rounded end begins
+      const t = Math.max(0, (edge - start) / (1 - start));
+      const round = Math.max(Math.sqrt(Math.max(0, 1 - Math.pow(t, nose ? 1.7 : 2.4))), 0.06);
+      const width = (0.172 + 0.048 * Math.min(1, edge / start) ** 2) * round;
+      const y = 0.055 + t * t * (nose ? 0.23 : 0.15);
+      return { v, z, width, y };
     };
     const face = (a, b, c, d, color) => {
       const n = unit(cross(sub(b, a), sub(c, a)));
       for (const p of [a, b, c, a, c, d]) vertex(list, p, n, color);
     };
-    const yellow = [1.0, 0.76, 0.07];
-    const teal = [0.05, 0.62, 0.66];
-    const dark = [0.08, 0.09, 0.14];
-    for (let i = 0; i < steps; i++) {
+    for (let i = 0; i < along; i++) {
       const a = section(i);
       const b = section(i + 1);
-      const mid = (i + 0.5) / steps;
-      const stripe = Math.abs(mid - 0.2) < 0.05 || Math.abs(mid - 0.8) < 0.05;
-      const top = (s, x) => [x, s.y, s.z];
-      const low = (s, x) => [x, s.y - 0.035, s.z];
-      face(top(a, -a.width), top(b, -b.width), top(b, b.width), top(a, a.width),
-        stripe ? teal : yellow);
-      face(low(a, a.width), low(b, b.width), low(b, -b.width), low(a, -a.width), dark);
-      face(top(a, a.width), top(b, b.width), low(b, b.width), low(a, a.width), dark);
-      face(low(a, -a.width), low(b, -b.width), top(b, -b.width), top(a, -a.width), dark);
+      // the top bulges a little in the middle, which catches the light
+      const top = (s, u) => [u * s.width, s.y + 0.014 * (1 - u * u), s.z];
+      const low = (s, u) => [u * s.width, s.y - 0.03, s.z];
+      for (let k = 0; k < across; k++) {
+        const u0 = -1 + (2 * k) / across;
+        const u1 = -1 + (2 * (k + 1)) / across;
+        const rim = k === 0 || k === across - 1;
+        const v = (a.v + b.v) / 2;
+        const color = rim ? colors.rim : colors.art((u0 + u1) / 2, v);
+        face(top(a, u0), top(b, u0), top(b, u1), top(a, u1), color);
+      }
+      face(low(a, 1), low(b, 1), low(b, -1), low(a, -1), BOARD.base);
+      face(top(a, 1), top(b, 1), low(b, 1), low(a, 1), colors.rim);
+      face(low(a, -1), low(b, -1), top(b, -1), top(a, -1), colors.rim);
     }
   }
 
@@ -223,21 +259,36 @@
     jacket: [0.92, 0.22, 0.14], jacketDark: [0.62, 0.10, 0.10], trim: [0.97, 0.97, 0.95],
     pants: [0.13, 0.19, 0.33], boot: [0.09, 0.09, 0.12], binding: [0.22, 0.24, 0.30],
     glove: [0.12, 0.12, 0.16], skin: [0.96, 0.76, 0.60], helmet: [0.10, 0.13, 0.22],
-    lens: [1.0, 0.55, 0.05], scarf: [0.05, 0.66, 0.70], pack: [0.16, 0.18, 0.24]
+    lens: [1.0, 0.55, 0.05], scarf: [0.05, 0.66, 0.70], pack: [0.16, 0.18, 0.24],
+    strap: [0.95, 0.52, 0.08]
   };
+  const ROBOT = {
+    jacket: [0.10, 0.34, 0.86], jacketDark: [0.05, 0.18, 0.52], pants: [0.28, 0.30, 0.36],
+    helmet: [0.92, 0.72, 0.12], lens: [0.20, 0.95, 0.95], scarf: [0.95, 0.75, 0.10],
+    skin: [0.74, 0.79, 0.86], strap: [0.20, 0.85, 0.90]
+  };
+  const robotArt = (u, v) => (Math.floor(v * 12 + Math.abs(u) * 2) % 2 === 0
+    ? [0.10, 0.30, 0.75] : [0.93, 0.74, 0.14]);
 
-  WH.buildRider = function (pose) {
+  // style: 'player' (red) or 'robot' (the AI rider, blue and gold)
+  WH.buildRider = function (pose, style) {
     const list = [];
     const k = WH.riderSkeleton(pose);
-    const C = COLORS;
-    board(list);
+    const robot = style === 'robot';
+    const C = robot ? Object.assign({}, COLORS, ROBOT) : COLORS;
+    board(list, { rim: BOARD.rim, art: robot ? robotArt : artwork });
 
     k.legs.forEach((leg) => {
       const a = leg.ankle;
-      // binding, boot and high back
-      blob(list, [0, 0.075, a[2]], [0.16, 0, 0], [0, 0.035, 0], [0, 0, 0.1], C.binding);
-      blob(list, [0.035, 0.13, a[2]], [0.17, 0, 0], [0, 0.085, 0], [0, 0, 0.095], C.boot);
-      limb(list, [-0.03, 0.14, a[2]], [-0.07, 0.3, a[2]], 0.055, 0.045, C.binding, 8);
+      // binding plate, boot, high back and two straps
+      blob(list, [0, 0.082, a[2]], [0.17, 0, 0], [0, 0.028, 0], [0, 0, 0.115], C.binding);
+      blob(list, [0.03, 0.14, a[2]], [0.165, 0, 0], [0, 0.085, 0], [0, 0, 0.095], C.boot);
+      blob(list, [-0.12, 0.25, a[2]], [0.025, 0.008, 0], [-0.04, 0.13, 0], [0, 0, 0.085], C.binding);
+      for (const [x, y] of [[0.11, 0.17], [-0.02, 0.215]]) {
+        limb(list, [x, 0.09, a[2] - 0.1], [x, y, a[2] - 0.055], 0.018, 0.018, C.strap, 6);
+        limb(list, [x, y, a[2] - 0.055], [x, y, a[2] + 0.055], 0.02, 0.02, C.strap, 6);
+        limb(list, [x, y, a[2] + 0.055], [x, 0.09, a[2] + 0.1], 0.018, 0.018, C.strap, 6);
+      }
       // baggy snow trousers
       limb(list, leg.hip, leg.knee, 0.13, 0.1, C.pants);
       limb(list, leg.knee, lerp(leg.knee, a, 0.88), 0.1, 0.092, C.pants);

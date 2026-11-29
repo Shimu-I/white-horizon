@@ -14,20 +14,41 @@
     <div class="stat"><span>Speed</span><strong id="hud-speed">0 km/h</strong></div>
     <div class="stat"><span>Time</span><strong id="hud-time">0.0 s</strong></div>
     <div class="stat"><span>Lives</span><strong id="hud-lives">3</strong></div>
+    <div class="stat"><span>Stars</span><strong id="hud-stars">0</strong></div>
     <div class="stat"><span>Score</span><strong id="hud-score">0</strong></div>
+  </div>
+
+  <div id="progress" hidden aria-hidden="true">
+    <i id="progress-ai" hidden></i>
+    <i id="progress-you"></i>
+  </div>
+
+  <div id="popup" role="status" hidden></div>
+
+  <div id="brain" hidden>
+    <strong id="brain-title">What the AI sees</strong>
+    <div id="brain-lanes"><b></b><b></b><b></b><b></b><b></b></div>
+    <span id="brain-action">straight</span>
   </div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
-    <p id="panel-text">Ride down the mountain, avoid trees and rocks, and reach the finish line.</p>
+    <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
+    <div id="menu">
+      <fieldset><legend>Mountain</legend><div id="menu-levels" class="choices"></div></fieldset>
+      <fieldset><legend>Mode</legend><div id="menu-modes" class="choices"></div></fieldset>
+      <fieldset id="menu-ai-box" hidden><legend>AI rider</legend><div id="menu-ai" class="choices"></div></fieldset>
+      <p id="menu-note"></p>
+    </div>
     <dl id="panel-controls">
-      <dt>Left / Right or A / D</dt><dd>Steer</dd>
+      <dt>Left / Right or A / D</dt><dd>Steer (spin while in the air)</dd>
+      <dt>Space</dt><dd>Jump</dd>
       <dt>Up or W</dt><dd>Tuck (faster)</dd>
       <dt>Down or S</dt><dd>Brake</dd>
-      <dt>P or Esc</dt><dd>Pause</dd>
-      <dt>R</dt><dd>Restart</dd>
+      <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
     <button id="panel-button" type="button">Start</button>
+    <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -37,6 +58,8 @@
   <script src="js/random.js"></script>
   <script src="js/world.js"></script>
   <script src="js/simulation.js"></script>
+  <script src="js/agent.js"></script>
+  <script src="js/ai-model.js"></script>
   <script src="js/math.js"></script>
   <script src="js/rider.js"></script>
   <script src="js/effects.js"></script>
@@ -48,8 +71,9 @@
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      document.getElementById('panel-button').hidden = true;
-      document.getElementById('panel-controls').hidden = true;
+      for (const id of ['panel-button', 'panel-controls', 'menu']) {
+        document.getElementById(id).hidden = true;
+      }
     }
   </script>
 </body>

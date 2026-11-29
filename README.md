@@ -1,31 +1,34 @@
 # White Horizon
 
 White Horizon is a 3D snowboarding game that is also a small machine learning project.
-You ride down a snowy mountain, avoid obstacles and reach the finish line. Later, AI riders will learn to do the same.
+Ride down a snowy mountain, jump ramps, collect stars, and race an AI rider that learned by practising.
 
-> **Status:** First playable version, waiting to be tested on Ubuntu. No AI rider yet.
+> **Status:** Playable with the first AI rider (Q-learning). The newest version is waiting to be tested on Ubuntu.
 
-![The White Horizon snowboarder carving, braking and falling](docs/images/rider.webp)
+![Carving, braking and a spin off a ramp](docs/images/gameplay.webp)
+
+*Demonstration clip: obstacles were removed and the rider was placed before the ramp.*
 
 ## Play
 
 Open `play.html` in a web browser. Nothing needs to be installed.
-Steer with the arrow keys or A / D. Full steps are in [How to run](docs/HOW_TO_RUN.md).
+Steer with the arrow keys or A / D and jump with Space. Full steps are in [How to run](docs/HOW_TO_RUN.md).
 
 ## Working now
 
-- 3D snowboarding with steering, tuck and brake
-- Animated rider with carving, snow spray and falls
-- Snowy mountain with pine forest, snow banks and soft shadows
-- Trees, rocks, collisions and 3 lives
-- Score, finish line, pause and restart
+- Three mountains: easy, medium and hard (900 m to 2000 m)
+- Steering, tuck, brake, jumps, spins, ramps and stars
+- Ride alone, race the AI or watch it
+- Q-learning AI rider with three learning stages ([results](docs/ML.md))
+- Snow groove, powder spray, falling snow, pine forest
+- Score, 3 lives and best scores
 
 ## Planned features
 
-- Ramps
-- AI riders trained with Q-learning and PPO
-- Newly generated mountain layouts
+- AI riders trained with PPO, compared with Q-learning
+- Randomized slopes, widths and snow conditions
 - Optional adaptive difficulty
+- Player style groups and an ML dashboard
 
 ## Documentation
 
@@ -34,6 +37,7 @@ Steer with the arrow keys or A / D. Full steps are in [How to run](docs/HOW_TO_R
 | [Work log](docs/WORKLOG.md) | What was done last and what is planned next |
 | [Progress tracker](docs/PROGRESS.md) | What is done, what is next, what is tested |
 | [How to run](docs/HOW_TO_RUN.md) | Setup and run steps for Ubuntu |
+| [Machine learning](docs/ML.md) | What the AI learns and how well it does |
 | [All documents](docs/README.md) | Requirements, testing, collaboration and updates |
 
 ## Team

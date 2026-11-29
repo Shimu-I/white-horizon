@@ -1,10 +1,19 @@
 # Character: the snowboarder
 
+![The current board, spray, jumps and the AI rider](images/bigger-game.jpg)
+
+Older picture of the movements (earlier board and snow):
+
 ![The rider's movements](images/rider-poses.png)
 
 ## Look
 Red jacket, dark blue snow trousers, dark helmet, orange goggles, teal scarf, black gloves and boots,
-backpack, and a yellow board with teal stripes. The model is built in code, so no image or model files are needed.
+backpack. The model is built in code, so no image or model files are needed.
+
+**Board:** a longer upturned nose, metal edges, a painting of a sunrise over white mountains,
+and bindings with a back support and orange straps.
+
+**AI rider:** the same model in blue and gold.
 
 ## Movements
 | When | What the rider does |
@@ -15,10 +24,13 @@ backpack, and a yellow board with teal stripes. The model is built in code, so n
 | Up / W | Deep tuck, hands forward |
 | Down / S | Turns the board across the slope and sprays snow |
 | Collision | Falls, lies on the snow, gets up |
+| Jump | Pulls up the legs and reaches for the board |
+| Spin | Rider and board turn together in the air |
 | Finish | Raises both arms |
 
-The board leaves a track in the snow and throws spray when turning or braking.
-These are visual only. Speed, steering and collision rules did not change.
+The board presses a soft groove into the snow and throws grains and powder clouds when turning,
+braking, landing or falling. The groove stops while the rider is in the air.
+These effects are visual only.
 
 ## Files
 - `game/js/rider.js`: shape and movement
@@ -26,7 +38,7 @@ These are visual only. Speed, steering and collision rules did not change.
 - `game/js/renderer.js`: places the rider on the slope
 
 ## Current limits
-The style is simple and rounded, not realistic. There is no face detail, cloth movement, jumps or tricks.
+The style is simple and rounded, not realistic. There is no face detail or cloth movement. There is one grab pose for jumps.
 
 ## Optional: reference pictures
 To change the look, make reference pictures with an image generator and send them to Claude.

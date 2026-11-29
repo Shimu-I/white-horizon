@@ -20,6 +20,8 @@ Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`.
 - The game must open from the single file `play.html` without Python, a server or internet.
 - After changing `game/`, run `node tools/build.js` and commit `play.html`.
 - Keep game rules (`simulation.js`) separate from drawing and keyboard code.
+- After changing rules, obstacles or `agent.js`, run `node training/train.js`, then update `docs/ML.md`.
+- Report AI results only from measurements, with baselines and seeds.
 
 ## Checks
 ```bash

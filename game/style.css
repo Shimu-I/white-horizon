@@ -34,10 +34,10 @@ html, body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(420px, calc(100% - 32px));
+  width: min(480px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   overflow: auto;
-  padding: 24px;
+  padding: 18px 24px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 12px 40px rgba(10, 30, 60, 0.25);
@@ -67,4 +67,77 @@ html, body {
   cursor: pointer;
 }
 #panel button:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+#panel h1 + p { margin-top: 0; }
+fieldset { margin: 0 0 8px; padding: 0; border: 0; }
+legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#panel .choices button {
+  flex: 1 1 0;
+  min-width: 108px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 2px solid #c8d8ea;
+  background: #fff;
+  color: #12263a;
+  font-size: 14px;
+}
+#panel .choices button small { display: block; font-weight: 400; color: #46617a; }
+#panel .choices button[aria-pressed="true"] { border-color: #1565c0; background: #e3f0ff; }
+#menu-note { min-height: 1.5em; margin: 0 0 8px; font-size: 13px; }
+#panel button.quiet { margin-left: 8px; background: #5d768f; }
+
+#progress {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  width: min(420px, calc(100% - 48px));
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: rgba(18, 38, 58, 0.22);
+  pointer-events: none;
+}
+#progress i {
+  position: absolute;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+#progress-you { background: #e5391f; }
+#progress-ai { background: #1d5bd8; }
+
+#popup {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: #12263a;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#brain {
+  position: fixed;
+  right: 12px;
+  bottom: 40px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+#brain-lanes { display: flex; gap: 4px; margin: 6px 0; }
+#brain-lanes b { width: 30px; height: 30px; border-radius: 5px; background: #7ac48f; }
+#brain-lanes b[data-value="1"] { background: #ffc53d; }
+#brain-lanes b[data-value="0"] { background: #e5533d; }
+
 .noscript { position: fixed; top: 8px; left: 8px; }

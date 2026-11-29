@@ -42,10 +42,10 @@ html, body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(420px, calc(100% - 32px));
+  width: min(480px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   overflow: auto;
-  padding: 24px;
+  padding: 18px 24px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 12px 40px rgba(10, 30, 60, 0.25);
@@ -75,6 +75,79 @@ html, body {
   cursor: pointer;
 }
 #panel button:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
+#panel h1 + p { margin-top: 0; }
+fieldset { margin: 0 0 8px; padding: 0; border: 0; }
+legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#panel .choices button {
+  flex: 1 1 0;
+  min-width: 108px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 2px solid #c8d8ea;
+  background: #fff;
+  color: #12263a;
+  font-size: 14px;
+}
+#panel .choices button small { display: block; font-weight: 400; color: #46617a; }
+#panel .choices button[aria-pressed="true"] { border-color: #1565c0; background: #e3f0ff; }
+#menu-note { min-height: 1.5em; margin: 0 0 8px; font-size: 13px; }
+#panel button.quiet { margin-left: 8px; background: #5d768f; }
+
+#progress {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  width: min(420px, calc(100% - 48px));
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: rgba(18, 38, 58, 0.22);
+  pointer-events: none;
+}
+#progress i {
+  position: absolute;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+#progress-you { background: #e5391f; }
+#progress-ai { background: #1d5bd8; }
+
+#popup {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: #12263a;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#brain {
+  position: fixed;
+  right: 12px;
+  bottom: 40px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  font-size: 13px;
+  pointer-events: none;
+}
+#brain-lanes { display: flex; gap: 4px; margin: 6px 0; }
+#brain-lanes b { width: 30px; height: 30px; border-radius: 5px; background: #7ac48f; }
+#brain-lanes b[data-value="1"] { background: #ffc53d; }
+#brain-lanes b[data-value="0"] { background: #e5533d; }
+
 .noscript { position: fixed; top: 8px; left: 8px; }
 </style>
 </head>
@@ -86,20 +159,41 @@ html, body {
     <div class="stat"><span>Speed</span><strong id="hud-speed">0 km/h</strong></div>
     <div class="stat"><span>Time</span><strong id="hud-time">0.0 s</strong></div>
     <div class="stat"><span>Lives</span><strong id="hud-lives">3</strong></div>
+    <div class="stat"><span>Stars</span><strong id="hud-stars">0</strong></div>
     <div class="stat"><span>Score</span><strong id="hud-score">0</strong></div>
+  </div>
+
+  <div id="progress" hidden aria-hidden="true">
+    <i id="progress-ai" hidden></i>
+    <i id="progress-you"></i>
+  </div>
+
+  <div id="popup" role="status" hidden></div>
+
+  <div id="brain" hidden>
+    <strong id="brain-title">What the AI sees</strong>
+    <div id="brain-lanes"><b></b><b></b><b></b><b></b><b></b></div>
+    <span id="brain-action">straight</span>
   </div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
-    <p id="panel-text">Ride down the mountain, avoid trees and rocks, and reach the finish line.</p>
+    <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
+    <div id="menu">
+      <fieldset><legend>Mountain</legend><div id="menu-levels" class="choices"></div></fieldset>
+      <fieldset><legend>Mode</legend><div id="menu-modes" class="choices"></div></fieldset>
+      <fieldset id="menu-ai-box" hidden><legend>AI rider</legend><div id="menu-ai" class="choices"></div></fieldset>
+      <p id="menu-note"></p>
+    </div>
     <dl id="panel-controls">
-      <dt>Left / Right or A / D</dt><dd>Steer</dd>
+      <dt>Left / Right or A / D</dt><dd>Steer (spin while in the air)</dd>
+      <dt>Space</dt><dd>Jump</dd>
       <dt>Up or W</dt><dd>Tuck (faster)</dd>
       <dt>Down or S</dt><dd>Brake</dd>
-      <dt>P or Esc</dt><dd>Pause</dd>
-      <dt>R</dt><dd>Restart</dd>
+      <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
     <button id="panel-button" type="button">Start</button>
+    <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -110,11 +204,11 @@ html, body {
 (function (root) {
   const WH = root.WH || (root.WH = {});
 
-  WH.CONFIG = Object.freeze({
-    seed: 1,               // same seed = same mountain
+  const BASE = {
+    seed: 14,              // same seed = same mountain
     timeStep: 1 / 60,
 
-    courseLength: 600,
+    courseLength: 900,
     halfWidth: 20,         // the track goes from x = -20 to x = +20
     slope: 0.27,           // slope angle (about 15 degrees)
 
@@ -129,20 +223,50 @@ html, body {
     centerRate: 0.9,       // how fast the board straightens with no input
     maxHeading: 1.0,
 
+    jumpSpeed: 5.0,        // upward speed of a hop (Space)
+    rampLift: 4.0,         // upward speed from a ramp ...
+    rampSpeedLift: 0.15,   // ... plus this much of the riding speed
+    rampHeight: 0.85,
+    rampLength: 3.2,
+    rampHalfWidth: 1.8,
+    spinRate: 7.0,         // rad/s while steering in the air
+    landingTolerance: 0.7, // how crooked a landing may be
+
     riderRadius: 0.5,
     lives: 3,
-    crashStopTime: 1.0,    // seconds the rider is down after a crash
+    crashStopTime: 1.0,    // seconds the rider is down after a fall
     safeTime: 1.5,         // seconds without collisions after getting up
 
     firstRow: 35,          // distance of the first obstacle row
-    rowSpacing: 9,
+    rowSpacing: 11,
+    minPerRow: 1,
+    maxPerRow: 3,
+    rockShare: 0.35,
     clearHalfWidth: 3,     // a route at least this wide on each side stays free
+    rampSpacing: 110,
+    starSpacing: 70,
 
+    starPoints: 25,
+    halfTurnPoints: 150,
+    rampPoints: 50,
     finishBonus: 500,
     crashPenalty: 50,
     parTime: 60,           // finishing faster than this earns a time bonus
     timeBonusPerSecond: 10
-  });
+  };
+
+  WH.CONFIG = Object.freeze(BASE);
+
+  // Each mountain changes some of the settings above.
+  WH.LEVELS = Object.freeze([
+    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy' },
+    { id: 'ridge', name: 'Rock Ridge', difficulty: 'Medium', seed: 22, courseLength: 1400,
+      rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85 },
+    { id: 'peak', name: 'Horizon Peak', difficulty: 'Hard', seed: 33, courseLength: 2000,
+      rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115 }
+  ].map(Object.freeze));
+
+  WH.levelConfig = (index) => Object.freeze(Object.assign({}, BASE, WH.LEVELS[index]));
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -167,7 +291,7 @@ html, body {
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
-// Builds a mountain: obstacle positions plus a route that is guaranteed to be free.
+// Builds a mountain: obstacles, ramps, stars and a route that is guaranteed to be free.
 (function (root) {
   const WH = root.WH || (root.WH = {});
   if (typeof require !== 'undefined') { require('./config.js'); require('./random.js'); }
@@ -177,49 +301,75 @@ html, body {
     const random = WH.createRandom(seed);
     const between = (lo, hi) => lo + random() * (hi - lo);
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const edge = c.halfWidth - 4;
 
     // Safe route: points that drift left and right as the mountain goes down.
     const route = [{ d: 0, x: 0 }];
     for (let d = c.firstRow; d < c.courseLength + c.rowSpacing; d += c.rowSpacing) {
-      const last = route[route.length - 1];
-      const x = clamp(last.x + between(-3, 3), -c.halfWidth + 4, c.halfWidth - 4);
+      const x = clamp(route[route.length - 1].x + between(-3, 3), -edge, edge);
       route.push({ d, x });
     }
 
     function safeX(d) {
       if (d <= 0) return route[0].x;
-      for (let i = 1; i < route.length; i++) {
-        if (d <= route[i].d) {
-          const a = route[i - 1];
-          const b = route[i];
-          return a.x + (b.x - a.x) * (d - a.d) / (b.d - a.d);
-        }
-      }
-      return route[route.length - 1].x;
+      // points after the first are evenly spaced, so the right pair is found directly
+      let i = d <= c.firstRow ? 1 : 2 + Math.floor((d - c.firstRow) / c.rowSpacing);
+      if (i >= route.length) return route[route.length - 1].x;
+      if (d <= route[i - 1].d) i--;
+      const a = route[i - 1];
+      const b = route[i];
+      return a.x + (b.x - a.x) * (d - a.d) / (b.d - a.d);
     }
 
+    // Ramps stand beside the free route, so jumping is a choice.
+    const ramps = [];
+    for (let d = c.firstRow + 45; d < c.courseLength - 60; d += c.rampSpacing + between(-20, 20)) {
+      const route0 = safeX(d);
+      let side = random() < 0.5 ? -1 : 1;
+      const gap = between(5.5, 8);
+      if (Math.abs(route0 + side * gap) > c.halfWidth - 3) side = -side;
+      ramps.push({ x: route0 + side * gap, d });
+    }
+    // Obstacles stay away from the run-up and the landing of every ramp.
+    const onRamp = (x, d, radius) => ramps.some(
+      (r) => d > r.d - 12 && d < r.d + 24 && Math.abs(x - r.x) < c.rampHalfWidth + radius + 1.5);
+
     const obstacles = [];
-    for (let rowD = c.firstRow; rowD < c.courseLength - 20; rowD += c.rowSpacing) {
-      const wanted = 2 + Math.floor(random() * 3); // 2 to 4 per row
+    for (let rowD = c.firstRow; rowD < c.courseLength - 25; rowD += c.rowSpacing) {
+      // rows get a little busier in the last third of the mountain
+      const extra = rowD > c.courseLength * 0.66 && random() < 0.5 ? 1 : 0;
+      const wanted = c.minPerRow + extra +
+        Math.floor(random() * (c.maxPerRow - c.minPerRow + 1));
       let placed = 0;
-      for (let attempt = 0; attempt < 20 && placed < wanted; attempt++) {
-        const type = random() < 0.65 ? 'tree' : 'rock';
+      for (let attempt = 0; attempt < 30 && placed < wanted; attempt++) {
+        const type = random() < c.rockShare ? 'rock' : 'tree';
         const size = between(0.8, 1.3);
         const radius = (type === 'tree' ? 0.6 : 0.8) * size;
         const x = between(-c.halfWidth + 1, c.halfWidth - 1);
         const d = rowD + between(-2, 2);
         const blocksRoute = Math.abs(x - safeX(d)) < c.clearHalfWidth + radius;
         const overlaps = obstacles.some(
-          (o) => Math.hypot(o.x - x, o.d - d) < o.radius + radius + 0.5);
-        if (!blocksRoute && !overlaps) {
-          obstacles.push({ type, x, d, radius, size });
+          (o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + radius + 0.5);
+        if (!blocksRoute && !overlaps && !onRamp(x, d, radius)) {
+          const height = (type === 'tree' ? 3.5 : 0.85) * size;
+          obstacles.push({ type, x, d, radius, size, height });
           placed++;
         }
       }
     }
     obstacles.sort((a, b) => a.d - b.d);
 
-    return { seed, obstacles, safeX };
+    // Stars: short lines along the route, and one high above the landing of each ramp.
+    const stars = [];
+    for (let d = c.firstRow + 15; d < c.courseLength - 40; d += c.starSpacing + between(-15, 15)) {
+      for (let i = 0; i < 4; i++) {
+        stars.push({ x: safeX(d + i * 4), d: d + i * 4, y: 0 });
+      }
+    }
+    for (const r of ramps) stars.push({ x: r.x, d: r.d + 8, y: 2.0 });
+    stars.sort((a, b) => a.d - b.d);
+
+    return { seed, obstacles, ramps, stars, safeX };
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
@@ -227,7 +377,7 @@ html, body {
 </script>
   <script>
 // Game rules and physics. No drawing and no keyboard code here, so the same
-// rules can later be used to train an AI rider without a screen.
+// rules are used to play the game and to train the AI rider without a screen.
 (function (root) {
   const WH = root.WH || (root.WH = {});
   if (typeof require !== 'undefined') require('./world.js');
@@ -243,30 +393,96 @@ html, body {
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
   }
 
+  // Index of the first item (sorted by distance) at or after "d".
+  WH.firstFrom = function (list, d) {
+    let low = 0;
+    let high = list.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (list[middle].d < d) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+
+  // Height of a ramp surface under the point (x, d); 0 away from ramps.
+  WH.rampHeightAt = function (world, config, x, d) {
+    for (const r of world.ramps) {
+      const along = d - (r.d - config.rampLength);
+      if (along >= 0 && along <= config.rampLength &&
+          Math.abs(x - r.x) <= config.rampHalfWidth) {
+        return config.rampHeight * along / config.rampLength;
+      }
+    }
+    return 0;
+  };
+
   WH.createSimulation = function (options) {
     const c = (options && options.config) || WH.CONFIG;
     const seed = options && options.seed !== undefined ? options.seed : c.seed;
-    const world = WH.createWorld(seed, c);
+    const world = (options && options.world) || WH.createWorld(seed, c);
     let state;
 
     function reset() {
       state = {
         status: 'riding',   // 'riding', 'finished' or 'crashed' (no lives left)
         x: 0, d: 0, heading: 0, speed: c.startSpeed,
-        time: 0, lives: c.lives, collisions: 0,
+        y: 0, vy: 0, airborne: false, spin: 0, offRamp: false,
+        time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
-        hit: new Set(),
+        hit: new Set(), taken: new Set(),
+        stars: 0, jumps: 0, trickPoints: 0,
+        event: null,        // last thing worth announcing: { id, text }
         score: 0, finishBonus: 0, timeBonus: 0
       };
       return state;
     }
 
-    function updateScore() {
-      state.score = Math.max(0, Math.floor(state.d) + state.finishBonus +
-        state.timeBonus - state.collisions * c.crashPenalty);
+    function announce(text) {
+      state.event = { id: (state.event ? state.event.id : 0) + 1, text };
     }
 
-    // action: { steer: -1 | 0 | 1, tuck: boolean, brake: boolean }
+    function updateScore() {
+      state.score = Math.max(0, Math.floor(state.d) + state.stars * c.starPoints +
+        state.trickPoints + state.finishBonus + state.timeBonus -
+        (state.collisions + state.badLandings) * c.crashPenalty);
+    }
+
+    function fall() {
+      state.lives--;
+      state.speed = 0;
+      state.heading = 0;
+      state.airborne = false;
+      state.y = 0;
+      state.vy = 0;
+      state.spin = 0;
+      if (state.lives <= 0) state.status = 'crashed';
+      else state.downTimer = c.crashStopTime;
+    }
+
+    function land() {
+      const halfTurns = Math.round(state.spin / Math.PI);
+      const crooked = Math.abs(state.spin - halfTurns * Math.PI);
+      if (crooked > c.landingTolerance) {
+        state.badLandings++;
+        announce('Crooked landing!');
+        fall();
+        return;
+      }
+      let points = state.offRamp ? c.rampPoints : 0;
+      const turns = Math.abs(halfTurns);
+      points += turns * c.halfTurnPoints;
+      if (points > 0) {
+        state.trickPoints += points;
+        announce(`${turns ? `${turns * 180} spin` : 'Ramp jump'} +${points}`);
+      }
+      state.airborne = false;
+      state.y = 0;
+      state.vy = 0;
+      state.spin = 0;
+    }
+
+    // action: { steer: -1 | 0 | 1, tuck: boolean, brake: boolean, jump: boolean }
     function step(action) {
       if (state.status !== 'riding') return state;
       const dt = c.timeStep;
@@ -282,21 +498,36 @@ html, body {
       }
       state.safeTimer = Math.max(0, state.safeTimer - dt);
 
-      const steer = clamp((action && action.steer) || 0, -1, 1);
-      if (steer !== 0) {
-        state.heading += steer * c.turnRate * dt;
-      } else {
-        const back = Math.min(Math.abs(state.heading), c.centerRate * dt);
-        state.heading -= Math.sign(state.heading) * back;
-      }
-      state.heading = clamp(state.heading, -c.maxHeading, c.maxHeading);
+      const a = action || {};
+      const steer = clamp(a.steer || 0, -1, 1);
 
-      const tuck = Boolean(action && action.tuck && !action.brake);
-      const drag = tuck ? c.tuckDrag : c.drag;
-      let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) -
-        c.friction - drag * state.speed * state.speed;
-      if (action && action.brake) acceleration -= c.brakeForce;
-      state.speed = Math.max(c.minSpeed, state.speed + acceleration * dt);
+      if (!state.airborne && a.jump) {
+        state.airborne = true;
+        state.offRamp = false;
+        state.vy = c.jumpSpeed;
+        state.jumps++;
+      }
+
+      if (state.airborne) {
+        // in the air, steering spins the board; the flight path does not change
+        state.spin += steer * c.spinRate * dt;
+        state.speed = Math.max(c.minSpeed, state.speed - c.drag * state.speed * state.speed * dt);
+      } else {
+        if (steer !== 0) {
+          state.heading += steer * c.turnRate * dt;
+        } else {
+          const back = Math.min(Math.abs(state.heading), c.centerRate * dt);
+          state.heading -= Math.sign(state.heading) * back;
+        }
+        state.heading = clamp(state.heading, -c.maxHeading, c.maxHeading);
+
+        const tuck = Boolean(a.tuck && !a.brake);
+        const drag = tuck ? c.tuckDrag : c.drag;
+        let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) -
+          c.friction - drag * state.speed * state.speed;
+        if (a.brake) acceleration -= c.brakeForce;
+        state.speed = Math.max(c.minSpeed, state.speed + acceleration * dt);
+      }
 
       const oldX = state.x;
       const oldD = state.d;
@@ -309,20 +540,49 @@ html, body {
         state.speed = Math.max(c.minSpeed, state.speed * 0.97);
       }
 
+      if (!state.airborne) {
+        for (const r of world.ramps) {       // reaching the lip of a ramp
+          if (oldD < r.d && state.d >= r.d && Math.abs(state.x - r.x) <= c.rampHalfWidth) {
+            state.airborne = true;
+            state.offRamp = true;
+            state.jumps++;
+            state.y = c.rampHeight;
+            state.vy = c.rampLift + c.rampSpeedLift * state.speed;
+          }
+        }
+      } else {
+        state.vy -= c.gravity * dt;
+        state.y += state.vy * dt;
+        if (state.y <= 0 && state.vy < 0) {
+          land();
+          if (state.status !== 'riding' || state.downTimer > 0) {
+            updateScore();
+            return state;
+          }
+        }
+      }
+
+      for (let i = WH.firstFrom(world.stars, oldD - 2); i < world.stars.length; i++) {
+        const s = world.stars[i];
+        if (s.d > state.d + 2) break;
+        if (state.taken.has(s) || Math.abs(state.y - s.y) > 1.3) continue;
+        if (distanceToSegment(s.x, s.d, oldX, oldD, state.x, state.d) < 1.3) {
+          state.taken.add(s);
+          state.stars++;
+        }
+      }
+
       if (state.safeTimer === 0) {
-        for (const o of world.obstacles) {
-          if (o.d < oldD - 3) continue;
-          if (o.d > state.d + 3) break;        // obstacles are sorted by distance
-          if (state.hit.has(o)) continue;
+        for (let i = WH.firstFrom(world.obstacles, oldD - 3); i < world.obstacles.length; i++) {
+          const o = world.obstacles[i];
+          if (o.d > state.d + 3) break;
+          // jumping clears an obstacle when high enough (their tops are narrow)
+          if (state.hit.has(o) || state.y > o.height * 0.75) continue;
           if (distanceToSegment(o.x, o.d, oldX, oldD, state.x, state.d) <
               o.radius + c.riderRadius) {
             state.hit.add(o);
             state.collisions++;
-            state.lives--;
-            state.speed = 0;
-            state.heading = 0;
-            if (state.lives <= 0) state.status = 'crashed';
-            else state.downTimer = c.crashStopTime;
+            fall();
             break;
           }
         }
@@ -331,6 +591,9 @@ html, body {
       if (state.status === 'riding' && state.d >= c.courseLength) {
         state.d = c.courseLength;
         state.status = 'finished';
+        state.airborne = false;
+        state.y = 0;
+        state.spin = 0;
         state.finishBonus = c.finishBonus;
         state.timeBonus = Math.max(0,
           Math.round((c.parTime - state.time) * c.timeBonusPerSecond));
@@ -349,6 +612,115 @@ html, body {
     };
   };
 
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// The AI rider: what it "sees" and how it chooses an action from a learned table.
+// The same file is used for training (in Node) and for playing (in the browser).
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+  if (typeof require !== 'undefined') require('./simulation.js');
+
+  const ACTIONS = Object.freeze([
+    Object.freeze({ steer: -1 }),     // turn left
+    Object.freeze({ steer: 0 }),      // straight
+    Object.freeze({ steer: 1 }),      // turn right
+    Object.freeze({ brake: true })    // slow down
+  ]);
+  const MIRROR_ACTION = [2, 1, 0, 3];
+
+  // Five lanes in front of the rider, in metres left (-) and right (+).
+  const LANES = [[-5.5, -2.5], [-2.5, -0.85], [-0.85, 0.85], [0.85, 2.5], [2.5, 5.5]];
+  const NEAR = 10;
+  const FAR = 24;
+  const DECIDE_EVERY = 6;   // game steps between two decisions (10 decisions per second)
+
+  // Parts of what the rider sees: 5 lanes (3 values each), direction (5), edge (3), speed (2).
+  const STATES = 3 ** 5 * 5 * 3 * 2;
+
+  // Which lanes ahead hold an obstacle: 0 = near, 1 = further away, 2 = free.
+  function seeLanes(sim) {
+    const s = sim.state;
+    const c = sim.config;
+    const lanes = [2, 2, 2, 2, 2];       // 0 = obstacle near, 1 = further away, 2 = free
+    const obstacles = sim.world.obstacles;
+    for (let i = WH.firstFrom(obstacles, s.d - 0.5); i < obstacles.length; i++) {
+      const o = obstacles[i];
+      const ahead = o.d - s.d;
+      if (ahead > FAR) break;
+      if (s.hit.has(o)) continue;
+      // where the obstacle is compared with the path the board is pointing along
+      const side = o.x - s.x - Math.tan(s.heading) * Math.max(0, ahead) * 0.5;
+      const reach = o.radius + c.riderRadius;
+      const value = ahead < NEAR ? 0 : 1;
+      for (let lane = 0; lane < 5; lane++) {
+        if (side + reach > LANES[lane][0] && side - reach < LANES[lane][1]) {
+          lanes[lane] = Math.min(lanes[lane], value);
+        }
+      }
+    }
+    return lanes;
+  }
+
+  function observe(sim) {
+    const s = sim.state;
+    const c = sim.config;
+    const lanes = seeLanes(sim);
+    const h = s.heading;
+    const direction = h < -0.45 ? 0 : h < -0.12 ? 1 : h <= 0.12 ? 2 : h <= 0.45 ? 3 : 4;
+    const edge = s.x < -c.halfWidth + 4 ? 0 : s.x > c.halfWidth - 4 ? 2 : 1;
+    const fast = s.speed < 13 ? 0 : 1;
+    return encode(lanes, direction, edge, fast);
+  }
+
+  function encode(lanes, direction, edge, fast) {
+    let id = 0;
+    for (const value of lanes) id = id * 3 + value;
+    return ((id * 5 + direction) * 3 + edge) * 2 + fast;
+  }
+
+  // The same situation seen in a mirror: left and right swap places.
+  function mirror(id) {
+    const fast = id % 2; let rest = (id - fast) / 2;
+    const edge = rest % 3; rest = (rest - edge) / 3;
+    const direction = rest % 5; rest = (rest - direction) / 5;
+    const lanes = [];
+    for (let i = 0; i < 5; i++) { lanes.unshift(rest % 3); rest = Math.floor(rest / 3); }
+    return encode(lanes.reverse(), 4 - direction, 2 - edge, fast);
+  }
+
+  // policy: one character per state: the action number, or "." if never practised.
+  function createPilot(policy) {
+    let wait = 0;
+    let choice = 1;
+    let seen = null;
+    function pilot(sim) {
+      if (seen !== sim.state) { seen = sim.state; wait = 0; }
+      if (wait <= 0) {
+        const letter = policy[observe(sim)];
+        choice = letter === undefined || letter === '.' ? 1 : Number(letter);
+        wait = DECIDE_EVERY;
+      }
+      wait--;
+      pilot.choice = sim.state.airborne ? 1 : choice;
+      // The AI does not do tricks: it keeps the board straight while in the air.
+      return ACTIONS[pilot.choice];
+    }
+    pilot.choice = 1;
+    return pilot;
+  }
+
+  WH.ai = { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, seeLanes, mirror, createPilot };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Generated by training/train.js. Do not edit.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+  WH.AI_MODEL = {"stages":[{"name":"Beginner","episodes":500,"finishShare":[0.18,0.07,0.08],"policy":"..312.3.2.0.0.302.2.0.3.0.31....102.1.0.3.3.2.1.0.3...0.0.....1.0...3.1.0.3.1.3.1.0.2.2.1...2.1.1.2.3.3.1...3.1...2.3.....101.1.1.0.1.111.2.20..1.2.....3.1...3.2.2.3.2.0.3.0.3.2.....30..3.3...2.2...3.1...1.0...1.223.1.3.1.3.22..0.20..1.0...2.2.3.1.220.2.130.1.1.313.2.0...3.1...1.2.1.1.1.0.1...1.3.................................................................202...1...1.2...2.0...0.11..0.231.0.1.0.1.2.3.1.3...3.30....3.3...300.3.1.0.3.311.2.2.....3.....2.....2...0.3...1.2.....3.3...1.0.2.2...1.0.....0.....1.2...230...3.0.0.2.3.3.2.3...3.....1.1...1...1.1.....3.................................................................300.1.2...1.0.....3...0.0.....233.2.130.0.3.0.0.12..3.0...................................1.....1...2.1.....0...3.2...3.133...1.3...30..0.13..3.3...1.330.0.333.2.230.2.210.1.3.1...3.0...1.3...1.3.3.0.1.1.0.....0.....3.0...1.0...1.....0.....3.1...3.3...0.0...0.1...2.........................................................................................................................................................................................112...2.0...0.1...1...0.02................................................................2.....1.....3.....1.....0.....2.2...300...1.0...1.....0.....233...1.0...0.3...3.3...2.....2.1...3.....3.....3.....2.....102...0.0...1.....0...2.3.....3.2...330...1.01..1.0.1.1.0...2.2...3.....2.1...0.1.2.32................................................................1.....2.....0.....0.....1.....2.0...1.2...3.....0.....1...................................1.....3.....2.....2.....3.....0.....3.....3.....0.....0.....1.3...100...310.2.3.2.1.3.0...2.1...1.3...0.0...3.3...32....1.2...2.2...0.0...3.....0.....1.....1.3...1.0...3.1.0.1.1.......................................................................................................................................................................................0.1...3.2...0.....0.....3.................................................................0.....3.....3.....3...1.0.....3.0...1.0...1.0...32..0.1.....2.....3.0...100...033...0...............................................................................................0.3...2.....1.0...1.....1.................................................................3.....0.....0.....3.....1.....202...110...0.1...1.....3...................................0.2...10....1.....12..0.2.....0.1...331...2.....31..0.1.....331...030...230...311.0.1.3...2.2...3.2.1.0.3.3.2.1.0.10....122...2.1.1.1.1.1.0...0.10....0.2...3.0.1.2.2.2.1.1.2.3.3...2.....1...2.1...0.3.....2.....2.1...201.2.1.1.1.3.....2.....2.3...2.0...2.0.2.2.....3.....2.....3...2.2...0.0...0.1.....2.2...2...1.2...2.2.....0.....2.1...1.3.2.2.2.2.2.2.2.2.1...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.1...020.1.111.2.1.1.1.12....0.....3.1.1.1.0.1.02..1.0.....1.3...0.1.2.211.2.332.1.0.........................................................................................................................................................................................323...3.1.3.0.1.2.1.2.1.032...............................................................2.....1...2.1...2.32..0.0.....1.0...3.1.3.3.3.1.3...2.1.....1.0...130.3.0.0.3.2.1.3.0.....1.2...30..2.1...2.1...2.3.....331...1.3.1.0...1.2...2.1.....302.0.330.2.111.2.1.0.2.3.3...2.3...102.2.3.2.2.130.3.03................................................................1.....2.....3...0.1...2.0.....1.3...1.1.2.3.0.1.1...3.1...................................3.....1...1.2...2.11..0.02....3.3...131.3.1...2.20..3.12....0.1...020.2.120.2.12012.131...2.1...022...003.1.3.1.3.001...2.....0.0...0.1...0...0.0.....2.1...1.0.2.3.0...2.0.3.2.0.......................................................................................................................................................................................2.....2.1...0.0.2.1...3.3.................................................................3.0...2.....1...2.2...0.12....1.0...0.1...2.1.3.1...1.33....3.2...3.0...1.0.2.1...2.2...............................................................................................3.3...132...32..3.1...3.133...............................................................2.....2.....3.....3.....2.....103...020...1.3.1.13..3.3...................................1.2...31....0...1.33..1.2.....3.0...032...30..0.23..2.3.....0.2...310.3.030.2.123.0.1.2.1.0.0.2.1.3.1.3.2.1.3...2.1...3.3.0.1.1.0.0.0.1.2.3...0.2...2.3.0.3.1.1.3.1.3.1.1.3.2.3.0...0...1.2...2.2...3.3...1.3.....2.1.0.330.1.010.1.2...3.1.....3.0.1.2.3.2.2.0.2.2.0.3.3...1.1.2.1.3...2.1...3.1.....1...2.0.3.2.0...2.3.0.2.1...1.0...1.323.3.1.1.2.3.0.1.332.2.1.3...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.3.2.3.2.0.3.0.0.3...1.3.....3.....0.0.2.0...2.0...3.0.....3.3.2.0.0.2.0.0.3.0.1.2.3.........................................................................................................................................................................................0.0.1.313.2.1.3.2.32..3.3.................................................................0...3.3...3.2...2.1...3.03....2.3.1.0.3.2.2.3.2.13..2.1.....3.0.2.111.3.1.3.1.110.2.3.....2...3.23..2.12..2.3.....0.....0.0...1.0.2.1...2.3...0.3.....1.0.2.1.0.2.0.0.2.1.0.0.323...............................................................................................................................................................................................................................................................................2.0.3.311.1.2.130.2.001.3.0.0.1.0.0.0.0.0.0.0.0.3.1...1.0...3.1.0.0.331.2.3.0.1.1.3.3.301.....................................................................................................................................................................................3.0.3.3.0.2.2.3...2.03..0.1...............................................................2.1.1.2.1...211...2.33..0.3...3.3.0.2.1.0.1.110.2.332.0.32..3.302.2.1.0.2.2.0.2.1.0.2.1.............................................................................................1.3.1.2.010.2.030.3.332.2.331.............................................................2.3.1.0.3.0.2.31..2.12..3.1...1.130.21100.2.100.2.20..1.2.................................3.1.2.1.31..2.03..2.23..1.33..0.1.2.3.100.2.233.2.31..0.2...3.130.2.032.1.131.0.230.2.133."},{"name":"Improving","episodes":5000,"finishShare":[0.765,0.475,0.29],"policy":"1.201.2.232.0.332.0.030.1.021.2.300.2.022123223.1.3.3.3.2...3.332.1.232.3.03213132212.310.3.312.3.1.3.2130..1.11..1.2...23222.30131.20332.3.213.2.3.....30012.131.2.23312.203.3.1...2.321.1.213.2.11..2.2...2.2...0202112.132.2.130.2.13..3.20..3.232030031232131333230130232...010.1.331.2.100.1.331.2.21................................................................333.3.20..2.2...3.33..0.31..0.121.2.133.2.133.1.233.1.11....120.2.330.2.231.3.230.3.20....2.0...32..2.23..1.23..1.22....322...231.0.21..2.3...2.2.....313.1.12002.131.2.110.1.203.3.311.2.333.1.331.3.330.1.313.............................................................1.210.2.312.2.13..2.31..1.13..2.230.2.130.21130.0.30..0.31................................0.333.2.333.2.21..2.12..0.12..3.333.3.130.23202.1.13..0.2...3.133.1.1300231123131311312310..0.1...111...32013.1.3.0.313...0.0...0.0...1.0...0.1...0.....0.3...2102..12322.1.011.3.0.......................................................................................................................................................................................312...333...0.0...023.3.33................................................................3.1...0.....00....2...1.3.....231...200...0302..332.1.10....231...320...130...23003.211...2.1...13....30....23..2.21....133...123...20..0.2...3.0.....330...0321..23031.22031.2.1...131...310...130.0.310.2.011...............................................................0.0...3.....1.....3...2.2.....303...111...3.0.2.2.....13..................................3.2...33....23....21..2.2.....331...101...20..3.23..1.1.....320...320...13212.13001.2.0...0.0...0.0...110.3.011.1.300...0.0...021...033...3.0.3.2.....0.0...031...010...003.0.0313......................................................................................................................................................................................001...031...030...30..2.0.................................................................010...03....32....13..1.0.....303...130...33111.331.3.13....1.0...330...220.1.231.1.01..............................................................................................102...100...010.3.330.3.332...............................................................0.0...01....03....33..0.3.....033...003...130...31..1.11..................................133...133...00..3.13..3.13....021...133...33..2.33..1.20....332...3332..13033.03130.3131..0.3.3.3.1.3.000301200.2.320...220...0.0.2.0.0.2.2...2.00....221...203.2.13012.22013.200...2...1.2...2.1...2.2...2.2.....102.1.130.2.1.3.2.2.1.2.23....2.1...1.2.2.232.2.2.3.2.2.....0.3.2.3...3.23..1.20..2.2.....1.2...3.0.3.3...2.22..3.31....2.2...33012.321.02212.2.102...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.0.3.013.0.33021.13320.0003..030.1.0.0.3.1.0.2.131.0.10....020...100.2.03011.11012.112.......................................................................................................................................................................................111.3.031.3.130.3.130.1.102...............................................................121.0.33..2023..2.02..1.03....120.3.020.1.131.2.203.2.10....120...13032.231.2.130030201...133.1.331.1133..2.13..3.32....122.3.233.2.13..2312..2.13....033.3.030.1302202323023.300...312...322.2.13012.130.2.030...............................................................13....0.0.2.3...1.11..3.32....101...323.2.030.3.30..1.12..................................111...31..2.13..3.22..3.23....112...330.0.330.3.20..3.02....031...030.2.33032.2323222311..023...130.2.130.0.130.112020..313...000...3.3.2.3...0.1.....0.0...0.012.00031.330.1.101.......................................................................................................................................................................................0.0...3.0...012.1.03..0.30................................................................2.3...0.2...02..3.10..3.13....130...1003..130.3.033.0.10....232...1.0...22012.2.0.2.0...............................................................................................0.2...131.0.02032.133.3.333...............................................................1.1...033...02..1.12..1.33....203...023.2.332.2.33..0.11..................................021...330...33..3.13..1.20....032...131...33..1.13..0.23....032...112.3.12021.21031.23022.310.01303101233.0.031.0.333.2.023.21000.21130.3.02..1.00..0.2.0.0.012.0103210.212.2.0.2.2.3.1.211.0.3010..2001..3.2...0.110.21111.21230.2.10..2.20....230.0.30312.001.2.3.0.2.0.3.13232.3.22..2.21..1.23..2.2...1.121.2.331.23220.212...2.2...2.330.32110.2312012.232.2.2221..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................1.3.3.020.31030.1.130.2132....0.0.3.0.0.0.030.0.1...1.0...3.2.0.2.3.0.1.220.31322.2.03........................................................................................................................................................................................023.2.033.1.030.2.330.2.10..............................................................1.013.2203..2.13..2.30..1.03..1.023222130.1.030.2313..2.10..1.321.1.220.2301032.001.1.301...211.1.031.2.00..2.33..2.1.....2.0.2.0.0.2100..2.1...0.03....110.3.010.20120021120.2.310...............................................................................................................................................................................................................................................................................0.033221033313133010233202033.0.120.0.01201.300.2133..0.0...01000.0.030.2110032.11302.330.....................................................................................................................................................................................3.021.2.110.1.130.22101.3.31..............................................................1.0.1.23001.2303..0123..2.33..2.323.2003030220132.233.3.23..2.310.2.10012210022.213.2.11............................................................................................12033111131303110322131.3.133.............................................................2.0.1.22130.0113..2.30..2.30..11030003030.23330.2.23..1.23................................31312.13233.2313..3033..0.33..20031.23011.20103.0.11..0.23..230302131103201102231113202303"},{"name":"Trained","episodes":30000,"finishShare":[1,0.96,0.865],"policy":"2032111101102200001221111130023003132100202200000222232222..3.20010213000000003202232220201021201132133222..2212..2322..2122222223322022222022122122..3.220320220132220223222233323.2122231223302222..0222..1321..1232323111210222012222..3123..231212322130222202122222212222011311033303230003233323111321..............................................................22322122112222..3123..2222..3.33102032230222002221302212..1.2221212230222220212222212230..323111321.2322..2322..2122....22232.21312222..2122..2120....2222113202232202112222212232012121211131013321311101010121............................................................11123131112.3031..1111..3133..3133303323012311102101..3111................................02311121113.1211..2211..1113..3113213321210131211111..0110..212321312223221111313122210121..0003..1000..0030133011020110..0120..0030..22120.221.3213....2330..0000..00003.0330101001......................................................................................................................................................................................0000..0331..00001100013000................................................................0211..2320..00..0203..1120....2100..2202..00120001312120....2333..2100..220011222201222...1121..1201..22..2.22..2122....3333..2232..213.2.22..2323....2211..2300..22001.2222212212..3331..1111..31320.1131311011..............................................................3101..331...13..1.33..2131....2213..2213..11132.31..2.33..................................3221..2121..22..2122..2121....3131..2210..111.3122..2133....1132..2202..1202211102313212..0113..0020..0000300310030001..0032..0001..02000.321.2302....0011..1300..02001.2003023212......................................................................................................................................................................................0001..0003..00031.30113130................................................................0001..000...00..2110..0111....0001..0001..00310130110100....1210..1121..10001.20311213..............................................................................................1311..1100..11103.1101113120..............................................................0101..0001..00..0101..0130....1330..3001..10023.00..1111..................................1131..3231..11..3130..3111....1211..3333..10212131..3110....3132..1202..1100313031121011..0000030020222200022201132330..00321.000020000222221.3022....31023.0103200202223222222133..13301.002.1000..3222..0221....12300.100222220023220.0223....030...31002122022222232223....20031.300.2220..2122..3022....3033..323222220.3222..2203....0200..1202222202220222212220..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0001100002000002300300000001..03202.000322000020120.3210....10001.0100220000031230222020......................................................................................................................................................................................100032010022002003300212333...............................................................02013121221022..2000..2201....01013011002200002211322121....320311220022220012223023023...22211132213122..2122..2122....211131133123221.2322..2122....1302211300222200222231212202..1131..2101121103210333323331..............................................................330...310.1311..1300..1300....1211..32102211001230..1110..................................1111..223.2012..2132..3213....1110..121332120.2322..3331....3102..1102211201221132123130..0331..0000210020011131303010..2300..00302.00003030..3332....2210..00002.0000321133030203......................................................................................................................................................................................0201..0001..000031010.0300................................................................0303..000.3.01..3000..3333....0001..00031.00033113311101....3303..3001..00032002012131..............................................................................................1221..1111013121010133011331..............................................................3301..00311.11..1200..3131....3133..00032.10301310..1211..................................1231..31010112..3333..1110....0110..31211110110131..1221....3121..220231120012301312110102020003203022222222132021023.33010000300020200223213.2031..20013201300022000022322130210221121032233.2222..2222..3203..00020032102322220022211.2212..1.213.31130022202012220101223.10302023021.2220..2213..1122..23202333113022220.2222..1200..233202233300222202222221322132............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.303300000320003021000223003...03000300002000012231..2.23..3.00212100100202002213313.011.....................................................................................................................................................................................30000100000102000032000101001.............................................................0.00210000112200..2201..3303..3.20033200102200002200112330..1.000111200022000022021121221...131031021.2212..0111..1210....31012120022322..2132..2333....130321130022220022220122203...............................................................................................................................................................................................................................................................................0000010000102000003201301010030200010020002000002010..2220..300130010000200000223303203003....................................................................................................................................................................................3000010000112000032030110000..............................................................10000100001.2200..2203..1100..2000013100002200002213012013..3.02002100002200002213012313............................................................................................012101003131111100030031010301............................................................1030312011012010..2000..3011..3231103011002110012011..2031................................1112103132312211..2010..3031..2111101332102210312000..0131..121100121200220100221010221110"}]};
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -473,6 +845,7 @@ html, body {
         brake: 0,      // 0 riding ... 1 board across the slope
         fall: 0,       // 0 standing ... 1 lying on the snow
         cheer: 0,      // 0 ... 1 arms up after finishing
+        air: 0,        // 0 ... 1 knees pulled up, hand reaching for the board
         time: 0,
         speed: 0
       };
@@ -486,7 +859,8 @@ html, body {
       const down = state.status === 'crashed' || state.downTimer > 0;
       const moving = riding && !down;
       const braking = moving && Boolean(a.brake);
-      const steer = moving ? clamp(a.steer || 0, -1, 1) : 0;
+      const flying = moving && Boolean(state.airborne);
+      const steer = moving && !flying ? clamp(a.steer || 0, -1, 1) : 0;
       const speed = clamp((state.speed - c.minSpeed) / 22, 0, 1);
 
       const approach = (key, target, rate) => {
@@ -499,7 +873,9 @@ html, body {
       else if (braking) crouch = 0.6;
       else if (steer !== 0) crouch = 0.5;
       else if (state.status === 'finished') crouch = 0.05;
+      if (flying) crouch = 0.85;
       approach('crouch', crouch, 6);
+      approach('air', flying ? 1 : 0, flying ? 9 : 14);
       approach('fall', down ? 1 : 0, down ? 9 : 5);
       approach('cheer', state.status === 'finished' ? 1 : 0, 4);
       pose.time += dt;
@@ -525,7 +901,7 @@ html, body {
   }
 
   WH.riderSkeleton = function (pose) {
-    const { lean, crouch, brake, cheer, time, speed } = pose;
+    const { lean, crouch, brake, cheer, time, speed, air = 0 } = pose;
     const toe = Math.max(lean, 0);
     const heel = Math.max(-lean, 0);
     const bounce = Math.sin(time * 11) * 0.012 * speed + Math.sin(time * 2.2) * 0.008;
@@ -565,6 +941,11 @@ html, body {
       // Tuck position: hands together in front of the knees.
       const tuck = clamp((crouch - 0.6) / 0.4, 0, 1);
       hand = lerp(hand, add(chest, [0.34, -0.2, -0.16 - 0.07 * s]), tuck);
+      // In the air: the back hand grabs the toe edge, the front arm reaches out.
+      const grab = front
+        ? add(shoulder, add(mul(across, 0.45), [0.05, 0.22, 0]))
+        : [0.2, 0.32, 0.02];
+      hand = lerp(hand, grab, air);
       // Celebration: hands in the air.
       const wave = Math.sin(time * 8) * 0.07;
       hand = lerp(hand, add(shoulder, add(mul(across, 0.22 * s), [0.05, 0.5 + wave * s, 0])), cheer);
@@ -625,37 +1006,64 @@ html, body {
     ball(list, b, rb, color);
   }
 
-  // A snowboard with a narrow waist, round ends and lifted nose and tail.
-  function board(list) {
-    const half = 0.9;
-    const steps = 30;
+  // ---------- snowboard ----------
+  const BOARD = {
+    rim: [0.82, 0.85, 0.90], base: [0.05, 0.06, 0.12], navy: [0.05, 0.09, 0.26],
+    teal: [0.03, 0.58, 0.66], orange: [1.0, 0.47, 0.08], gold: [1.0, 0.80, 0.16],
+    white: [0.97, 0.98, 1.0]
+  };
+
+  // The picture on top: a sunrise behind a white mountain ("white horizon").
+  // u = across (-1 heel ... +1 toe), v = along (0 nose ... 1 tail)
+  function artwork(u, v) {
+    const peak = 0.30 + 0.13 * Math.max(0, 1 - Math.abs(u + 0.15) / 0.75) +
+      0.07 * Math.max(0, 1 - Math.abs(u - 0.5) / 0.45);
+    if (v < 0.07) return BOARD.teal;
+    if (v < 0.24) return v < 0.155 ? BOARD.gold : BOARD.orange;       // sky
+    if (v < 0.50) return v > 0.50 - (peak - 0.20) ? BOARD.white : BOARD.orange;
+    if (v < 0.53) return BOARD.white;                                  // snow line
+    const stripe = (v - 0.53) * 18 + u * 0.9;
+    if (v > 0.70 && v < 0.88 && Math.floor(stripe) % 2 === 0) return BOARD.teal;
+    return v > 0.92 ? BOARD.gold : BOARD.navy;
+  }
+
+  function board(list, colors) {
+    const half = 0.98;
+    const along = 64;
+    const across = 12;
     const section = (i) => {
-      const z = -half + (2 * half * i) / steps;
+      const v = i / along;                       // 0 at the nose (-Z)
+      const z = -half + 2 * half * v;
       const edge = Math.abs(z) / half;
-      const round = edge > 0.78 ? Math.sqrt(Math.max(0, 1 - ((edge - 0.78) / 0.22) ** 2)) : 1;
-      const width = (0.15 + 0.04 * Math.min(1, edge / 0.78) ** 2) * Math.max(round, 0.12);
-      const lift = edge > 0.72 ? ((edge - 0.72) / 0.28) ** 2 * (z < 0 ? 0.15 : 0.12) : 0;
-      return { z, width, y: 0.05 + lift };
+      const nose = z < 0;
+      const start = nose ? 0.70 : 0.76;          // where the rounded end begins
+      const t = Math.max(0, (edge - start) / (1 - start));
+      const round = Math.max(Math.sqrt(Math.max(0, 1 - Math.pow(t, nose ? 1.7 : 2.4))), 0.06);
+      const width = (0.172 + 0.048 * Math.min(1, edge / start) ** 2) * round;
+      const y = 0.055 + t * t * (nose ? 0.23 : 0.15);
+      return { v, z, width, y };
     };
     const face = (a, b, c, d, color) => {
       const n = unit(cross(sub(b, a), sub(c, a)));
       for (const p of [a, b, c, a, c, d]) vertex(list, p, n, color);
     };
-    const yellow = [1.0, 0.76, 0.07];
-    const teal = [0.05, 0.62, 0.66];
-    const dark = [0.08, 0.09, 0.14];
-    for (let i = 0; i < steps; i++) {
+    for (let i = 0; i < along; i++) {
       const a = section(i);
       const b = section(i + 1);
-      const mid = (i + 0.5) / steps;
-      const stripe = Math.abs(mid - 0.2) < 0.05 || Math.abs(mid - 0.8) < 0.05;
-      const top = (s, x) => [x, s.y, s.z];
-      const low = (s, x) => [x, s.y - 0.035, s.z];
-      face(top(a, -a.width), top(b, -b.width), top(b, b.width), top(a, a.width),
-        stripe ? teal : yellow);
-      face(low(a, a.width), low(b, b.width), low(b, -b.width), low(a, -a.width), dark);
-      face(top(a, a.width), top(b, b.width), low(b, b.width), low(a, a.width), dark);
-      face(low(a, -a.width), low(b, -b.width), top(b, -b.width), top(a, -a.width), dark);
+      // the top bulges a little in the middle, which catches the light
+      const top = (s, u) => [u * s.width, s.y + 0.014 * (1 - u * u), s.z];
+      const low = (s, u) => [u * s.width, s.y - 0.03, s.z];
+      for (let k = 0; k < across; k++) {
+        const u0 = -1 + (2 * k) / across;
+        const u1 = -1 + (2 * (k + 1)) / across;
+        const rim = k === 0 || k === across - 1;
+        const v = (a.v + b.v) / 2;
+        const color = rim ? colors.rim : colors.art((u0 + u1) / 2, v);
+        face(top(a, u0), top(b, u0), top(b, u1), top(a, u1), color);
+      }
+      face(low(a, 1), low(b, 1), low(b, -1), low(a, -1), BOARD.base);
+      face(top(a, 1), top(b, 1), low(b, 1), low(a, 1), colors.rim);
+      face(low(a, -1), low(b, -1), top(b, -1), top(a, -1), colors.rim);
     }
   }
 
@@ -663,21 +1071,36 @@ html, body {
     jacket: [0.92, 0.22, 0.14], jacketDark: [0.62, 0.10, 0.10], trim: [0.97, 0.97, 0.95],
     pants: [0.13, 0.19, 0.33], boot: [0.09, 0.09, 0.12], binding: [0.22, 0.24, 0.30],
     glove: [0.12, 0.12, 0.16], skin: [0.96, 0.76, 0.60], helmet: [0.10, 0.13, 0.22],
-    lens: [1.0, 0.55, 0.05], scarf: [0.05, 0.66, 0.70], pack: [0.16, 0.18, 0.24]
+    lens: [1.0, 0.55, 0.05], scarf: [0.05, 0.66, 0.70], pack: [0.16, 0.18, 0.24],
+    strap: [0.95, 0.52, 0.08]
   };
+  const ROBOT = {
+    jacket: [0.10, 0.34, 0.86], jacketDark: [0.05, 0.18, 0.52], pants: [0.28, 0.30, 0.36],
+    helmet: [0.92, 0.72, 0.12], lens: [0.20, 0.95, 0.95], scarf: [0.95, 0.75, 0.10],
+    skin: [0.74, 0.79, 0.86], strap: [0.20, 0.85, 0.90]
+  };
+  const robotArt = (u, v) => (Math.floor(v * 12 + Math.abs(u) * 2) % 2 === 0
+    ? [0.10, 0.30, 0.75] : [0.93, 0.74, 0.14]);
 
-  WH.buildRider = function (pose) {
+  // style: 'player' (red) or 'robot' (the AI rider, blue and gold)
+  WH.buildRider = function (pose, style) {
     const list = [];
     const k = WH.riderSkeleton(pose);
-    const C = COLORS;
-    board(list);
+    const robot = style === 'robot';
+    const C = robot ? Object.assign({}, COLORS, ROBOT) : COLORS;
+    board(list, { rim: BOARD.rim, art: robot ? robotArt : artwork });
 
     k.legs.forEach((leg) => {
       const a = leg.ankle;
-      // binding, boot and high back
-      blob(list, [0, 0.075, a[2]], [0.16, 0, 0], [0, 0.035, 0], [0, 0, 0.1], C.binding);
-      blob(list, [0.035, 0.13, a[2]], [0.17, 0, 0], [0, 0.085, 0], [0, 0, 0.095], C.boot);
-      limb(list, [-0.03, 0.14, a[2]], [-0.07, 0.3, a[2]], 0.055, 0.045, C.binding, 8);
+      // binding plate, boot, high back and two straps
+      blob(list, [0, 0.082, a[2]], [0.17, 0, 0], [0, 0.028, 0], [0, 0, 0.115], C.binding);
+      blob(list, [0.03, 0.14, a[2]], [0.165, 0, 0], [0, 0.085, 0], [0, 0, 0.095], C.boot);
+      blob(list, [-0.12, 0.25, a[2]], [0.025, 0.008, 0], [-0.04, 0.13, 0], [0, 0, 0.085], C.binding);
+      for (const [x, y] of [[0.11, 0.17], [-0.02, 0.215]]) {
+        limb(list, [x, 0.09, a[2] - 0.1], [x, y, a[2] - 0.055], 0.018, 0.018, C.strap, 6);
+        limb(list, [x, y, a[2] - 0.055], [x, y, a[2] + 0.055], 0.02, 0.02, C.strap, 6);
+        limb(list, [x, y, a[2] + 0.055], [x, 0.09, a[2] + 0.1], 0.018, 0.018, C.strap, 6);
+      }
       // baggy snow trousers
       limb(list, leg.hip, leg.knee, 0.13, 0.1, C.pants);
       limb(list, leg.knee, lerp(leg.knee, a, 0.88), 0.1, 0.092, C.pants);
@@ -735,115 +1158,194 @@ html, body {
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
-// Snow spray and the track left behind the board. Visual only: no effect on the rules.
+// Flying powder snow, the groove carved by the board, and falling snow.
+// Visual only: nothing here changes the rules.
+//
+// Particles are lists of [x, y, z, size, opacity, seed]; the groove is a list of
+// triangles [x, y, z, red, green, blue, opacity]. Z = -distance down the mountain.
 (function (root) {
   const WH = root.WH || (root.WH = {});
   if (typeof require !== 'undefined') require('./random.js');
+
+  const LIMIT = 1400;       // most particles from one rider
+  const TRACK = 150;        // groove points that are kept
 
   WH.createEffects = function (config) {
     const c = config || WH.CONFIG;
     const drop = Math.tan(c.slope);
     const random = WH.createRandom(99);
-    const spray = [];   // flying snow
-    const track = [];   // points of the groove in the snow
+    const spray = [];
+    const track = [];
     let owed = 0;
+    let wasAirborne = false;
+    let wasDown = false;
 
-    function reset() { spray.length = 0; track.length = 0; owed = 0; }
+    function reset() {
+      spray.length = 0;
+      track.length = 0;
+      owed = 0;
+      wasAirborne = false;
+      wasDown = false;
+    }
+
+    // Two kinds: "grain" = small heavy snow, "puff" = soft cloud of powder.
+    function add(puff, x, d, y, vx, vd, vy) {
+      if (spray.length >= LIMIT) spray.shift();
+      const life = puff ? 0.5 + random() * 0.6 : 0.35 + random() * 0.45;
+      spray.push({
+        puff, x, d, y, vx, vd, vy, life, total: life, seed: random(),
+        size: puff ? 0.22 + random() * 0.32 : 0.04 + random() * random() * 0.13
+      });
+    }
+
+    function burst(state, count, spread) {
+      for (let i = 0; i < count; i++) {
+        const angle = random() * Math.PI * 2;
+        const power = random() * spread;
+        add(i % 3 === 0, state.x + Math.cos(angle) * 0.3, state.d + Math.sin(angle) * 0.3, 0.1,
+          Math.cos(angle) * power, Math.sin(angle) * power + state.speed * 0.4,
+          0.5 + random() * 2.5);
+      }
+    }
 
     function update(state, pose, dt) {
-      if (dt <= 0) return;
-      const moving = state.status === 'riding' && state.downTimer <= 0;
+      if (!(dt > 0)) return;
+      const down = state.downTimer > 0 || state.status === 'crashed';
+      const moving = state.status === 'riding' && !down;
+      const grounded = moving && !state.airborne;
       const forwardX = Math.sin(state.heading);
       const forwardD = Math.cos(state.heading);
 
-      const last = track[track.length - 1];
-      if (moving && (!last || Math.hypot(state.x - last.x, state.d - last.d) > 0.5)) {
-        track.push({ x: state.x, d: state.d,
-          width: 0.12 + 0.18 * Math.abs(pose.lean) + 0.7 * pose.brake });
-        if (track.length > 60) track.shift();
-      }
+      if (wasAirborne && grounded) burst(state, 90, 4);      // landing
+      if (down && !wasDown) burst(state, 130, 4.5);          // falling
+      wasAirborne = Boolean(state.airborne);
+      wasDown = down;
 
-      const strength = moving ? Math.max(0, Math.abs(pose.lean) - 0.15) + pose.brake : 0;
-      owed += strength * (30 + state.speed * 9) * dt;
-      // Snow flies away from the edge that is digging in.
-      const away = pose.lean > 0 ? -1 : 1;
-      while (owed >= 1 && spray.length < 260) {
-        owed -= 1;
-        const along = (random() - 0.5) * 1.3;
-        const push = away * (1.2 + random() * 3);
-        const flake = {
-          x: state.x + forwardX * along + away * 0.2,
-          d: state.d + forwardD * along - 0.3,
-          y: 0.05,
-          vx: push * forwardD + forwardX * state.speed * 0.45,
-          vd: -push * forwardX + forwardD * state.speed * (0.4 + random() * 0.3),
-          vy: 1 + random() * 2.6,
-          life: 0.3 + random() * 0.4,
-          size: 0.025 + random() * 0.055
-        };
-        if (pose.brake > 0.5) {   // board across the slope: snow is pushed downhill
-          flake.x = state.x + along * 1.2;
-          flake.d = state.d + 0.35;
-          flake.vx = (random() - 0.5) * 3;
-          flake.vd = state.speed * 0.6 + 1.5 + random() * 3;
+      const last = track[track.length - 1];
+      if (grounded) {
+        if (!last || last.gap || Math.hypot(state.x - last.x, state.d - last.d) > 0.45) {
+          track.push({ x: state.x, d: state.d,
+            width: 0.2 + 0.22 * Math.abs(pose.lean) + 0.85 * pose.brake });
         }
-        spray.push(flake);
+      } else if (last && !last.gap) {
+        track.push({ x: state.x, d: state.d, width: 0, gap: true });  // no groove in the air
       }
-      owed = Math.min(owed, 5);
+      while (track.length > TRACK) track.shift();
+
+      // How hard the edge digs in decides how much snow flies.
+      const edge = grounded ? Math.max(0, Math.abs(pose.lean) - 0.12) + pose.brake * 1.3 : 0;
+      const fast = Math.min(1, state.speed / 25);
+      owed += (grounded ? 22 * fast + edge * (110 + state.speed * 24) : 0) * dt;
+      const away = pose.lean > 0 ? -1 : 1;      // snow leaves from the digging edge
+      while (owed >= 1) {
+        owed -= 1;
+        const puff = random() < 0.28;
+        const along = (random() - 0.5) * 1.3;
+        const carve = edge > 0.05;
+        const push = carve ? away * (0.8 + random() * 3.6) : (random() - 0.5) * 1.2;
+        const x = state.x + forwardX * along + (carve ? away * 0.18 : 0);
+        const d = state.d + forwardD * along - (carve ? 0.3 : 0.9);
+        if (pose.brake > 0.5) {   // board across the slope: snow is pushed downhill
+          add(puff, state.x + along * 1.3, state.d + 0.3, 0.06, (random() - 0.5) * 3,
+            state.speed * 0.6 + 1 + random() * 3.5, 0.6 + random() * 2.4);
+        } else {
+          add(puff, x, d, 0.06,
+            push * forwardD + forwardX * state.speed * 0.5,
+            -push * forwardX + forwardD * state.speed * (0.45 + random() * 0.35),
+            (carve ? 0.8 : 0.3) + random() * (carve ? 2.8 : 0.9));
+        }
+      }
 
       for (let i = spray.length - 1; i >= 0; i--) {
         const p = spray[i];
         p.life -= dt;
-        p.vy -= 9.81 * dt;
+        const air = Math.exp(-(p.puff ? 3.2 : 0.8) * dt);   // powder is slowed by the air
+        p.vx *= air;
+        p.vd *= air;
+        p.vy = p.vy * air - (p.puff ? 1.4 : 9.81) * dt;
         p.x += p.vx * dt;
         p.d += p.vd * dt;
         p.y += p.vy * dt;
-        if (p.life <= 0 || p.y < 0) spray.splice(i, 1);
+        if (p.puff) p.size += 1.1 * dt;
+        if (p.y < 0.02) { p.y = 0.02; p.vy = 0; }
+        if (p.life <= 0) spray.splice(i, 1);
       }
     }
 
-    // World coordinates: X = across, Y = up, Z = -distance.
-    function build(state) {
-      const list = [];
-      const point = (x, d, up) => [x, -d * drop + up, -d];
-      const push = (p, n, color) => list.push(...p, ...n, ...color);
-
-      const points = track.concat([{ x: state.x, d: state.d,
-        width: track.length ? track[track.length - 1].width : 0.12 }]);
-      for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1];
-        const b = points[i];
-        const span = Math.hypot(b.x - a.x, b.d - a.d);
-        if (span < 0.001 || span > 2) continue;
-        const sx = (b.d - a.d) / span / 2;
-        const sd = -(b.x - a.x) / span / 2;
-        const color = [0.77, 0.85, 0.97];
-        const corners = [
-          point(a.x - sx * a.width, a.d - sd * a.width, 0.012),
-          point(a.x + sx * a.width, a.d + sd * a.width, 0.012),
-          point(b.x + sx * b.width, b.d + sd * b.width, 0.012),
-          point(b.x - sx * b.width, b.d - sd * b.width, 0.012)];
-        for (const j of [0, 1, 2, 0, 2, 3]) push(corners[j], [0, 1, 0.27], color);
-      }
-
+    function particles(list) {
+      const out = list || [];
       for (const p of spray) {
-        const r = p.size * Math.min(1, p.life * 4);
-        // two tones, so the flakes stay visible against white snow
-        const tone = p.size > 0.05 ? [0.68, 0.79, 0.97] : [0.90, 0.95, 1.0];
-        const o = point(p.x, p.d, p.y);
-        const tips = [[r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r]];
-        for (let i = 0; i < 4; i++) {
-          for (const up of [r, -r]) {
-            for (const t of [tips[i], tips[(i + 1) % 4], [0, up, 0]]) {
-              push([o[0] + t[0], o[1] + t[1], o[2] + t[2]], [-0.3, 0.9, 0.4], tone);
-            }
+        const age = p.life / p.total;       // 1 = new, 0 = gone
+        const opacity = p.puff ? 0.5 * age : Math.min(0.95, age * 1.8);
+        out.push(p.x, -p.d * drop + p.y, -p.d, p.size, opacity, p.seed);
+      }
+      return out;
+    }
+
+    // The groove: a shaded trough with soft edges and a bright ridge on one side.
+    const SECTION = [          // [position across, colour, opacity]
+      [-0.75, [0.70, 0.80, 0.96], 0.0],
+      [-0.45, [0.60, 0.72, 0.93], 0.62],
+      [0.05, [0.72, 0.82, 0.97], 0.45],
+      [0.48, [1.0, 1.0, 1.0], 0.85],
+      [0.80, [1.0, 1.0, 1.0], 0.0]
+    ];
+
+    function groove(state, list) {
+      const out = list || [];
+      const points = track.slice();
+      if (state.status === 'riding' && !state.airborne && state.downTimer <= 0 && points.length) {
+        points.push({ x: state.x, d: state.d, width: points[points.length - 1].width });
+      }
+      let before = null;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        if (p.gap) { before = null; continue; }
+        const a = points[i - 1] && !points[i - 1].gap ? points[i - 1] : p;
+        const b = points[i + 1] && !points[i + 1].gap ? points[i + 1] : p;
+        const span = Math.hypot(b.x - a.x, b.d - a.d) || 1;
+        const sx = (b.d - a.d) / span;
+        const sd = -(b.x - a.x) / span;
+        const fade = Math.min(1, i / 40);   // the oldest part disappears softly
+        const row = SECTION.map(([across, color, opacity]) => {
+          const x = p.x + sx * across * p.width;
+          const d = p.d + sd * across * p.width;
+          return [x, -d * drop + 0.015, -d, color[0], color[1], color[2], opacity * fade];
+        });
+        if (before) {
+          for (let k = 0; k + 1 < row.length; k++) {
+            out.push(...before[k], ...before[k + 1], ...row[k + 1],
+              ...before[k], ...row[k + 1], ...row[k]);
           }
         }
+        before = row;
       }
-      return list;
+      return out;
     }
 
-    return { update, build, reset, spray, track };
+    return { update, particles, groove, reset, spray, track };
+  };
+
+  // Snow falling around the rider. "time" in seconds; the same inputs give the same picture.
+  WH.createSnowfall = function (count) {
+    const random = WH.createRandom(321);
+    const flakes = Array.from({ length: count }, () => ({
+      x: random() * 44, d: random() * 48, y: random() * 14,
+      fall: 0.7 + random() * 1.0, sway: random() * 6.28, size: 0.025 + random() * 0.05
+    }));
+    const wrap = (v, length) => ((v % length) + length) % length;
+
+    return function (state, time, config, list) {
+      const out = list || [];
+      const drop = Math.tan(config.slope);
+      for (const f of flakes) {
+        const x = state.x - 22 + wrap(f.x + Math.sin(time * 0.8 + f.sway) * 0.8 - state.x, 44);
+        const d = state.d - 6 + wrap(f.d - state.d, 48);
+        const y = wrap(f.y - time * f.fall, 14);
+        out.push(x, -d * drop + y, -d, f.size, 0.85, f.sway / 6.28);
+      }
+      return out;
+    };
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
@@ -1135,6 +1637,66 @@ html, body {
     return { solid, shade };
   };
 
+  // A snow ramp rising towards its lip. Local coordinates: lip at z = 0, uphill is +Z.
+  WH.rampShape = function (config) {
+    const v = [];
+    const w = config.rampHalfWidth;
+    const L = config.rampLength;
+    const h = config.rampHeight;
+    const flare = 0.55;                    // how far the sides spread at the bottom
+    const SIDE = [0.52, 0.66, 0.92];
+    const parts = 6;
+    for (let i = 0; i < parts; i++) {
+      const z0 = L - (L * i) / parts;
+      const z1 = L - (L * (i + 1)) / parts;
+      const y0 = (h * i) / parts;
+      const y1 = (h * (i + 1)) / parts;
+      const color = i % 2 ? [0.68, 0.80, 0.98] : [0.82, 0.90, 1.0];
+      quad(v, [-w, y0 + 0.02, z0], [w, y0 + 0.02, z0], [w, y1 + 0.02, z1], [-w, y1 + 0.02, z1], color);
+    }
+    // orange arrows painted on the slope, pointing up to the lip
+    const on = (x, t) => [x, h * t + 0.04, L * (1 - t)];
+    for (const t of [0.16, 0.44, 0.72]) {
+      for (const side of [-1, 1]) {
+        const outer = side * w * 0.55;
+        const corners = [on(outer, t), on(0, t + 0.13), on(0, t + 0.22), on(outer, t + 0.09)];
+        if (side > 0) corners.reverse();
+        quad(v, ...corners, [1.0, 0.50, 0.08]);
+      }
+    }
+    // front face, sloping sides and a bright orange lip
+    quad(v, [w, 0, 0], [-w, 0, 0], [-w, h, 0], [w, h, 0], SNOW_SHADE);
+    for (const side of [-1, 1]) {
+      const foot = [side * w, 0.02, L];
+      const top = [side * w, h, 0];
+      const base = [side * (w + flare), 0, 0];
+      if (side < 0) triangle(v, foot, top, base, SIDE);
+      else triangle(v, foot, base, top, SIDE);
+      triangle(v, [side * w, 0, 0], side < 0 ? base : top, side < 0 ? top : base, SNOW_SHADE);
+    }
+    box(v, 0, h + 0.05, 0.1, w * 2, 0.12, 0.24, [1.0, 0.45, 0.05]);
+    for (const side of [-1, 1]) {
+      const x = side * (w + flare + 0.1);
+      box(v, x, 0.8, 0.1, 0.12, 1.6, 0.12, [0.15, 0.2, 0.35]);
+      box(v, x - side * 0.28, 1.45, 0.1, 0.5, 0.3, 0.06, [1.0, 0.45, 0.05]);
+    }
+    return v;
+  };
+
+  // A golden six-sided star crystal, centred on the origin.
+  WH.starShape = function () {
+    const v = [];
+    const rim = ring(12, 0, (i) => (i % 2 ? 0.17 : 0.42));
+    const upright = rim.map((p) => [p[0], p[2], 0]);
+    for (let i = 0; i < upright.length; i++) {
+      const a = upright[i];
+      const b = upright[(i + 1) % upright.length];
+      triangle(v, a, b, [0, 0, 0.13], [1.0, i % 2 ? 0.72 : 0.84, 0.10]);
+      triangle(v, b, a, [0, 0, -0.13], [1.0, i % 2 ? 0.80 : 0.66, 0.06]);
+    }
+    return v;
+  };
+
   // Edge poles and the finish gate.
   WH.markerShape = function (config) {
     const v = [];
@@ -1199,7 +1761,8 @@ html, body {
       gl_Position = viewProjection * world;
     }`;
 
-  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects.
+  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects;
+  // -1 draws glowing objects (stars).
   const FRAGMENT = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -1243,12 +1806,14 @@ html, body {
           if (abs(vWorld.x) < trackHalf) {   // faint lines left by the snow groomer
             result += sin(vWorld.x * 9.0) * 0.006 * near * near;
           }
-          vec2 cell = vWorld.xz * 14.0;
+          vec2 cell = vWorld.xz * 38.0;   // tiny ice crystals
           float spark = hash(floor(cell));
           float glint = 1.0 - smoothstep(0.15, 0.45, length(fract(cell) - 0.5));
           float twinkle = fract(spark * 57.0 + eye.z * 0.35 + eye.x * 0.5);
-          result += step(0.992, spark) * step(0.6, twinkle) * glint * 0.3 * near;
+          result += step(0.996, spark) * step(0.75, twinkle) * glint * 0.2 * near * near;
         }
+      } else if (surface < -0.5) {
+        result = vColor * (0.95 + 0.2 * facing) + vec3(0.06, 0.04, 0.0);
       } else {
         result = vColor * (0.64 + 0.44 * facing);
         // a little cool light from the sky on shaded sides
@@ -1257,11 +1822,70 @@ html, body {
       gl_FragColor = vec4(mix(result, sky, vFog), alpha);
     }`;
 
-  WH.createRenderer = function (canvas, world, config) {
+  // Snow in the air, drawn as points that shrink with distance. Each one gets a
+  // ragged edge from noise, so powder looks like clumps and not like round balls.
+  const FLAKE_VERTEX = `
+    attribute vec3 position;
+    attribute float size;
+    attribute float opacity;
+    attribute float seed;
+    uniform mat4 viewProjection;
+    uniform float pixels;
+    varying float vOpacity;
+    varying float vSeed;
+    void main() {
+      gl_Position = viewProjection * vec4(position, 1.0);
+      gl_PointSize = min(size * pixels / gl_Position.w, 140.0);
+      vOpacity = opacity;
+      vSeed = seed;
+    }`;
+  const FLAKE_FRAGMENT = `
+    precision mediump float;
+    varying float vOpacity;
+    varying float vSeed;
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+      vec2 at = p * 2.6 + vSeed * 37.0;
+      float clump = noise(at) * 0.65 + noise(at * 2.7) * 0.35;
+      float body = (1.0 - smoothstep(0.15, 1.0, r)) * smoothstep(0.15, 0.75, clump + (1.0 - r) * 0.35);
+      // mostly white, a little blue below, so powder shows against white snow
+      vec3 color = mix(vec3(1.0), vec3(0.74, 0.83, 0.96),
+        clamp(p.y * 0.45 + 0.25 + (0.5 - clump) * 0.7, 0.0, 1.0));
+      gl_FragColor = vec4(color, min(1.0, vOpacity * body * 1.5));
+    }`;
+  // Flat see-through colours for the groove in the snow.
+  const GROOVE_VERTEX = `
+    attribute vec3 position;
+    attribute vec4 color;
+    uniform mat4 viewProjection;
+    uniform vec3 eye;
+    varying vec4 vColor;
+    void main() {
+      gl_Position = viewProjection * vec4(position, 1.0);
+      float fog = clamp((distance(position, eye) - 45.0) / 140.0, 0.0, 1.0);
+      vColor = vec4(color.rgb, color.a * (1.0 - fog));
+    }`;
+  const GROOVE_FRAGMENT = `
+    precision mediump float;
+    varying vec4 vColor;
+    void main() { gl_FragColor = vColor; }`;
+
+  WH.createRenderer = function (canvas) {
     const gl = canvas.getContext('webgl', { antialias: true });
     if (!gl) return null;
     const m = WH.math;
-    const drop = Math.tan(config.slope);
 
     function compile(type, source) {
       const shader = gl.createShader(type);
@@ -1272,19 +1896,50 @@ html, body {
       }
       return shader;
     }
-    const program = gl.createProgram();
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(program));
+    // A program plus the places of its inputs. attributes = [[name, how many numbers]]
+    function createProgram(vertexSource, fragmentSource, attributes, uniforms) {
+      const handle = gl.createProgram();
+      gl.attachShader(handle, compile(gl.VERTEX_SHADER, vertexSource));
+      gl.attachShader(handle, compile(gl.FRAGMENT_SHADER, fragmentSource));
+      gl.linkProgram(handle);
+      if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(handle));
+      }
+      const uniform = {};
+      for (const name of uniforms) uniform[name] = gl.getUniformLocation(handle, name);
+      return {
+        handle, uniform,
+        stride: attributes.reduce((sum, [, n]) => sum + n, 0),
+        attributes: attributes.map(([name, n]) => [gl.getAttribLocation(handle, name), n])
+      };
     }
-    gl.useProgram(program);
+    const solid = createProgram(VERTEX, FRAGMENT,
+      [['position', 3], ['normal', 3], ['color', 3]],
+      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']);
+    const flakes = createProgram(FLAKE_VERTEX, FLAKE_FRAGMENT,
+      [['position', 3], ['size', 1], ['opacity', 1], ['seed', 1]], ['viewProjection', 'pixels']);
+    const grooves = createProgram(GROOVE_VERTEX, GROOVE_FRAGMENT,
+      [['position', 3], ['color', 4]], ['viewProjection', 'eye']);
 
-    const attributes = ['position', 'normal', 'color'].map((n) => gl.getAttribLocation(program, n));
-    const uniform = {};
-    for (const name of ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']) {
-      uniform[name] = gl.getUniformLocation(program, name);
+    let current = null;
+    let enabled = 0;
+    function use(program) {
+      current = program;
+      gl.useProgram(program.handle);
+      for (let i = 0; i < enabled; i++) gl.disableVertexAttribArray(i);
+      enabled = 0;
+      for (const [location] of program.attributes) {
+        gl.enableVertexAttribArray(location);
+        enabled = Math.max(enabled, location + 1);
+      }
+    }
+    function bind(mesh) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+      let offset = 0;
+      for (const [location, n] of current.attributes) {
+        gl.vertexAttribPointer(location, n, gl.FLOAT, false, current.stride * 4, offset * 4);
+        offset += n;
+      }
     }
 
     function upload(vertices) {
@@ -1293,53 +1948,80 @@ html, body {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
       return { buffer, count: vertices.length / 9 };
     }
-    const variants = (count, shape) =>
-      Array.from({ length: count }, (_, i) => upload(shape(i)));
-    const meshes = {
-      markers: upload(WH.markerShape(config)),
-      trees: variants(WH.TREE_VARIANTS, WH.treeShape),
-      rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
-      shadow: upload(WH.shadowShape())
-    };
-    // The ground is cut into pieces so that only the visible ones are drawn.
-    const PIECE = 40;
-    const ground = [];
-    const trees = WH.createForest(world.seed, config);
-    for (let d = -60; d < config.courseLength + 220; d += PIECE) {
-      const forest = WH.forestShape(trees, d, d + PIECE, config);
-      ground.push({
-        from: d,
-        snow: upload(WH.groundShape(d, d + PIECE, config)),
-        forest: upload(forest.solid),
-        shade: forest.shade.map(upload)
-      });
-    }
-
-    // These two change every frame.
-    const rider = { buffer: gl.createBuffer(), count: 0 };
-    const snow = { buffer: gl.createBuffer(), count: 0 };
-    function refill(mesh, vertices) {
+    const dynamic = () => ({ buffer: gl.createBuffer(), count: 0 });
+    function refill(mesh, vertices, stride) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
-      mesh.count = vertices.length / 9;
+      mesh.count = vertices.length / stride;
     }
-    const animator = WH.createAnimator(config);
-    const effects = WH.createEffects(config);
-    let shownState = null;
+    const variants = (count, shape) =>
+      Array.from({ length: count }, (_, i) => upload(shape(i)));
+    const shared = {
+      trees: variants(WH.TREE_VARIANTS, WH.treeShape),
+      rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
+      shadow: upload(WH.shadowShape()),
+      star: upload(WH.starShape())
+    };
+    const body = dynamic();
+    const powder = dynamic();
+    const furrow = dynamic();
+    const snowfall = WH.createSnowfall(320);
+
+    // ---------- the mountain currently shown ----------
+    const PIECE = 40;
+    const KEEP = 2;         // spare pieces kept before and after the visible ones
+    let world = null;
+    let config = null;
+    let drop = 0;
+    let level = null;       // meshes that belong to this mountain
+    let actors = [];        // movement and snow effects for each rider
+
+    function free(mesh) { gl.deleteBuffer(mesh.buffer); }
+    function freePiece(p) { [p.snow, p.forest, ...p.shade].forEach(free); }
+
+    function setWorld(newWorld, newConfig) {
+      if (level) {
+        [level.markers, level.ramp].forEach(free);
+        for (const old of level.pieces.values()) freePiece(old);
+      }
+      world = newWorld;
+      config = newConfig;
+      drop = Math.tan(config.slope);
+      level = {
+        markers: upload(WH.markerShape(config)),
+        ramp: upload(WH.rampShape(config)),
+        trees: WH.createForest(world.seed, config),
+        pieces: new Map()
+      };
+      actors = [];
+    }
+
+    // The ground is cut into pieces that are built shortly before they are seen.
+    function piece(index) {
+      let found = level.pieces.get(index);
+      if (!found) {
+        const from = index * PIECE;
+        const forest = WH.forestShape(level.trees, from, from + PIECE, config);
+        found = {
+          snow: upload(WH.groundShape(from, from + PIECE, config)),
+          forest: upload(forest.solid),
+          shade: forest.shade.map(upload)
+        };
+        level.pieces.set(index, found);
+      }
+      return found;
+    }
 
     function draw(mesh, matrix, surface, alpha) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
-      attributes.forEach((location, i) => {
-        gl.enableVertexAttribArray(location);
-        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 36, i * 12);
-      });
-      gl.uniformMatrix4fv(uniform.model, false, matrix);
-      gl.uniform1f(uniform.surface, surface || 0);
-      gl.uniform1f(uniform.alpha, alpha === undefined ? 1 : alpha);
+      if (!mesh.count) return;
+      bind(mesh);
+      gl.uniformMatrix4fv(solid.uniform.model, false, matrix);
+      gl.uniform1f(solid.uniform.surface, surface || 0);
+      gl.uniform1f(solid.uniform.alpha, alpha === undefined ? 1 : alpha);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
 
-    // Shadows are see-through and must not hide anything drawn after them.
+    // Shadows and snow are see-through and must not hide anything drawn after them.
     const SHADOWS = [[1, 0.14], [0.65, 0.18]];   // size and strength of each layer
     function seeThrough(on) {
       if (on) {
@@ -1353,26 +2035,64 @@ html, body {
     }
 
     // An oval shadow lying on the slope.
-    function drawShadow(x, d, up, across, along, turn) {
+    function drawShadow(x, d, up, across, along, turn, strength) {
       const base = m.chain(m.translate(x, -d * drop + up, -d), m.rotateX(-config.slope),
         m.rotateY(turn));
       seeThrough(true);
-      for (const [size, strength] of SHADOWS) {
+      for (const [size, dark] of SHADOWS) {
         const stretch = new Float32Array([
           across * size, 0, 0, 0, 0, 1, 0, 0, 0, 0, along * size, 0, 0, 0, 0, 1]);
-        draw(meshes.shadow, m.multiply(base, stretch), 0, strength);
+        draw(shared.shadow, m.multiply(base, stretch), 0, dark * (strength || 1));
       }
       seeThrough(false);
     }
 
-    function render(state, action, dt) {
-      if (state !== shownState) {      // a new run started
-        shownState = state;
-        animator.reset();
-        effects.reset();
+    function actorFor(index, state) {
+      let actor = actors[index];
+      if (!actor) {
+        actor = actors[index] = {
+          animator: WH.createAnimator(config), effects: WH.createEffects(config), state: null
+        };
       }
-      const pose = animator.update(state, action, dt || 0);
-      effects.update(state, pose, dt || 0);
+      if (actor.state !== state) {      // a new run started
+        actor.state = state;
+        actor.animator.reset();
+        actor.effects.reset();
+      }
+      return actor;
+    }
+
+    function drawRider(state, pose, style) {
+      // A rider on a ramp follows its surface; a fallen one lies slightly back.
+      const lifted = state.airborne ? state.y
+        : WH.rampHeightAt(world, config, state.x, state.d);
+      const groundY = -state.d * drop;
+      const onSlope = m.chain(m.translate(state.x, groundY + lifted, -state.d),
+        m.rotateX(-config.slope), m.translate(0, 0, pose.fall * 0.9));
+      const yaw = -state.heading + pose.brake * 1.25 - (state.spin || 0);
+      const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
+      if (blink) return;
+      const high = 1 / (1 + lifted * 0.35);       // the shadow shrinks as the rider rises
+      drawShadow(state.x + 0.12, state.d - pose.fall * 0.9, 0.04,
+        0.55 * high, 1.1 * high, yaw, high);
+      const standing = 1 - pose.fall;
+      const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
+      const lift = Math.abs(Math.sin(roll)) * 0.18 + pose.fall * 0.2;
+      refill(body, WH.buildRider(pose, style), 9);
+      draw(body, m.chain(onSlope, m.translate(0, lift, 0),
+        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll)));
+    }
+
+    // view: { riders: [{ state, action, style }], dt, time }; the camera follows riders[0]
+    function render(view) {
+      const dt = view.dt || 0;
+      const riders = view.riders.map((rider, i) => {
+        const actor = actorFor(i, rider.state);
+        const pose = actor.animator.update(rider.state, rider.action, dt);
+        actor.effects.update(rider.state, pose, dt);
+        return { state: rider.state, style: rider.style, pose, effects: actor.effects };
+      });
+      const state = riders[0].state;
 
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(canvas.clientWidth * ratio);
@@ -1387,31 +2107,48 @@ html, body {
       gl.enable(gl.DEPTH_TEST);
 
       const groundY = -state.d * drop;
-      const eye = [state.x * 0.85, groundY + 5.2, -state.d + 7.6];
-      const target = [state.x * 0.93, groundY - 11 * drop + 0.5, -state.d - 11];
+      const up = state.airborne ? state.y : 0;
+      const eye = [state.x * 0.85, groundY + 5.2 + up * 0.5, -state.d + 7.6];
+      const target = [state.x * 0.93, groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
       const aspect = width / Math.max(height, 1);
       const fov = aspect < 1 ? 1.25 : 0.95;
       const viewProjection = m.multiply(
         m.perspective(fov, aspect, 0.5, 400), m.lookAt(eye, target));
-      gl.uniformMatrix4fv(uniform.viewProjection, false, viewProjection);
-      gl.uniform3fv(uniform.eye, eye);
-      gl.uniform3fv(uniform.sky, SKY);
 
-      gl.uniform1f(uniform.trackHalf, config.halfWidth + 0.6);
+      use(solid);
+      gl.uniformMatrix4fv(solid.uniform.viewProjection, false, viewProjection);
+      gl.uniform3fv(solid.uniform.eye, eye);
+      gl.uniform3fv(solid.uniform.sky, SKY);
+      gl.uniform1f(solid.uniform.trackHalf, config.halfWidth + 0.6);
 
       const still = m.model(0, 0, 0);
-      const near = ground.filter(
-        (piece) => piece.from + PIECE > state.d - 25 && piece.from < state.d + 185);
-      for (const piece of near) draw(piece.snow, still, 1);
-      draw(meshes.markers, still);
+      const first = Math.floor((state.d - 30) / PIECE);
+      const last = Math.floor((state.d + 185) / PIECE);
+      const near = [];
+      for (let i = first; i <= last; i++) near.push(piece(i));
+      for (const [index, old] of level.pieces) {     // free what was left behind
+        if (index < first - KEEP || index > last + KEEP) {
+          freePiece(old);
+          level.pieces.delete(index);
+        }
+      }
+      for (const p of near) draw(p.snow, still, 1);
+      draw(level.markers, still);
 
-      const obstacles = world.obstacles.filter(
-        (o) => o.d > state.d - 15 && o.d < state.d + 170);
+      const seen = (list, ahead) => {
+        const out = [];
+        for (let i = WH.firstFrom(list, state.d - 15); i < list.length; i++) {
+          if (list[i].d > state.d + ahead) break;
+          out.push(list[i]);
+        }
+        return out;
+      };
+      const obstacles = seen(world.obstacles, 170);
 
       // shadows first, falling away from the sun
       seeThrough(true);
-      for (const piece of near) {
-        piece.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
+      for (const p of near) {
+        p.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
       }
       seeThrough(false);
       for (const o of obstacles) {
@@ -1419,46 +2156,63 @@ html, body {
         drawShadow(o.x + 0.35 * o.size, o.d + 0.25 * o.size, 0.03, wide, wide * 0.8, 0);
       }
 
-      // The track and flying snow lie on top of the shadows.
-      refill(snow, effects.build(state));
-      draw(snow, still);
-
-      for (const piece of near) draw(piece.forest, still);
+      for (const p of near) draw(p.forest, still);
       for (const o of obstacles) {
         const pick = Math.floor(o.d * 7);
         if (o.type === 'tree') {
-          draw(meshes.trees[pick % 3],
-            m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+          draw(shared.trees[pick % 3], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
         } else {   // rocks lie flat on the slope
-          draw(meshes.rocks[pick % meshes.rocks.length], m.chain(
+          draw(shared.rocks[pick % shared.rocks.length], m.chain(
             m.translate(o.x, -o.d * drop, -o.d), m.rotateX(-config.slope),
             m.model(0, 0, 0, o.d, o.size)));
         }
       }
-
-      // The rider stands on the slope, turns with the heading and leans on an edge.
-      // A fallen rider is drawn slightly back so the body does not sink into the obstacle.
-      const onSlope = m.chain(m.translate(state.x, groundY, -state.d),
-        m.rotateX(-config.slope), m.translate(0, 0, pose.fall * 0.9));
-      const yaw = -state.heading + pose.brake * 1.25;
-      const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
-      if (!blink) {
-        drawShadow(state.x + 0.12, state.d - pose.fall * 0.9, 0.03, 0.55, 1.05, yaw);
-        const standing = 1 - pose.fall;
-        const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
-        const lift = Math.abs(Math.sin(roll)) * 0.17 + pose.fall * 0.2;
-        refill(rider, WH.buildRider(pose));
-        draw(rider, m.chain(onSlope, m.translate(0, lift, 0),
-          m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll)));
+      for (const r of seen(world.ramps, 170)) {
+        draw(level.ramp, m.chain(m.translate(r.x, -r.d * drop, -r.d), m.rotateX(-config.slope)));
       }
+      const time = view.time || 0;
+      for (const s of seen(world.stars, 140)) {
+        if (state.taken.has(s)) continue;
+        const bob = 0.8 + s.y + Math.sin(time * 3 + s.d) * 0.08;
+        draw(shared.star, m.model(s.x, -s.d * drop + bob, -s.d, time * 2.5 + s.d, 1), -1);
+      }
+
+      // The groove lies on the snow, under the riders.
+      use(grooves);
+      gl.uniformMatrix4fv(grooves.uniform.viewProjection, false, viewProjection);
+      gl.uniform3fv(grooves.uniform.eye, eye);
+      const lines = [];
+      for (const r of riders) r.effects.groove(r.state, lines);
+      refill(furrow, lines, 7);
+      if (furrow.count) {
+        seeThrough(true);
+        bind(furrow);
+        gl.drawArrays(gl.TRIANGLES, 0, furrow.count);
+        seeThrough(false);
+      }
+
+      use(solid);
+      for (const r of riders) drawRider(r.state, r.pose, r.style);
+
+      // Powder and falling snow come last, so they can be seen through.
+      use(flakes);
+      gl.uniformMatrix4fv(flakes.uniform.viewProjection, false, viewProjection);
+      gl.uniform1f(flakes.uniform.pixels, height / (2 * Math.tan(fov / 2)));
+      const dots = snowfall(state, time, config);
+      for (const r of riders) r.effects.particles(dots);
+      refill(powder, dots, 6);
+      seeThrough(true);
+      bind(powder);
+      gl.drawArrays(gl.POINTS, 0, powder.count);
+      seeThrough(false);
     }
 
-    return { render };
+    return { render, setWorld };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
-// Connects the game rules, the keyboard, the screen text and the renderer.
+// Connects the game rules, the AI rider, the keyboard, the menus and the renderer.
 (function () {
   const WH = window.WH;
   const byId = (id) => document.getElementById(id);
@@ -1466,31 +2220,46 @@ html, body {
   const panel = byId('panel');
   const hud = byId('hud');
   const button = byId('panel-button');
+  const menuButton = byId('menu-button');
 
-  const simulation = WH.createSimulation();
-  const config = simulation.config;
+  const MODES = [
+    { id: 'ride', name: 'Ride', note: 'on your own' },
+    { id: 'race', name: 'Race the AI', note: 'you against it' },
+    { id: 'watch', name: 'Watch the AI', note: 'see it ride' }
+  ];
+  const stages = WH.AI_MODEL.stages;
+  const choice = { level: 0, mode: 'ride', stage: stages.length - 1 };
+
   let screen = 'start';       // 'start', 'playing', 'paused', 'over', 'error'
+  let player = null;          // the simulation you steer (not used when watching)
+  let rival = null;           // the simulation the AI steers
+  let pilot = null;
+  let clock = 0;
   const keys = new Set();
+  let jumpWanted = false;
 
-  function showPanel(title, text, buttonText, showControls) {
+  function showPanel(title, text, buttonText, parts = {}) {
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
-    byId('panel-controls').hidden = !showControls;
+    byId('menu').hidden = !parts.menu;
+    byId('panel-controls').hidden = !parts.controls;
     button.textContent = buttonText;
     button.hidden = !buttonText;
+    menuButton.hidden = !parts.back;
     panel.hidden = false;
-    if (buttonText) button.focus();
+    if (buttonText) button.focus({ preventScroll: true });
+    panel.scrollTop = 0;
   }
 
   function fail(message) {
     screen = 'error';
     hud.hidden = true;
-    showPanel('White Horizon', message, '', false);
+    showPanel('White Horizon', message, '');
   }
 
   let renderer;
   try {
-    renderer = WH.createRenderer(canvas, simulation.world, config);
+    renderer = WH.createRenderer(canvas);
   } catch (error) {
     console.error(error);
   }
@@ -1502,16 +2271,104 @@ html, body {
   canvas.addEventListener('webglcontextlost', () =>
     fail('The 3D graphics stopped. Reload the page to continue.'));
 
+  // ---------- best scores, remembered by this browser only ----------
+  const bestKey = () => `white-horizon-best-${WH.LEVELS[choice.level].id}`;
+  function readBest() {
+    try { return Number(localStorage.getItem(bestKey())) || 0; } catch (error) { return 0; }
+  }
+  function saveBest(score) {
+    try { localStorage.setItem(bestKey(), String(score)); } catch (error) { /* not saved */ }
+  }
+
+  // ---------- setting up a run ----------
+  const watching = () => choice.mode === 'watch';
+  const followed = () => (watching() ? rival : player);
+
+  let world = null;
+  function loadLevel() {
+    const config = WH.levelConfig(choice.level);
+    world = WH.createWorld(config.seed, config);
+    renderer.setWorld(world, config);
+    newRun();
+  }
+
+  function newRun() {
+    const config = WH.levelConfig(choice.level);
+    player = watching() ? null : WH.createSimulation({ config, world });
+    rival = choice.mode === 'ride' ? null : WH.createSimulation({ config, world });
+    pilot = rival ? WH.ai.createPilot(stages[choice.stage].policy) : null;
+    if (rival && player) rival.state.x = 2.5;       // start side by side
+  }
+
+  // ---------- menu ----------
+  function choices(container, items, selected, onPick) {
+    container.textContent = '';
+    items.forEach((item, index) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = item.name;
+      const small = document.createElement('small');
+      small.textContent = item.note;
+      b.append(small);
+      b.setAttribute('aria-pressed', String(index === selected));
+      b.addEventListener('click', () => {
+        onPick(index);
+        drawMenu();
+        container.children[index].focus({ preventScroll: true });
+      });
+      container.append(b);
+    });
+  }
+
+  function drawMenu() {
+    choices(byId('menu-levels'), WH.LEVELS.map((l, i) => ({
+      name: l.name, note: `${l.difficulty}, ${WH.levelConfig(i).courseLength} m`
+    })), choice.level, (i) => { if (i !== choice.level) { choice.level = i; loadLevel(); } });
+    choices(byId('menu-modes'), MODES, MODES.findIndex((m) => m.id === choice.mode),
+      (i) => { choice.mode = MODES[i].id; newRun(); });
+    byId('menu-ai-box').hidden = choice.mode === 'ride';
+    choices(byId('menu-ai'), stages.map((s) => ({
+      name: s.name, note: `${s.episodes.toLocaleString('en')} practice runs`
+    })), choice.stage, (i) => { choice.stage = i; newRun(); });
+    const note = byId('menu-note');
+    if (choice.mode === 'ride') {
+      const best = readBest();
+      note.textContent = best ? `Your best score here: ${best}` : 'No best score here yet.';
+    } else {
+      const share = stages[choice.stage].finishShare[choice.level];
+      note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
+        `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
+    }
+    byId('panel-controls').hidden = watching();
+  }
+
+  function mainMenu() {
+    screen = 'start';
+    newRun();
+    for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
+    showPanel('White Horizon',
+      'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
+      { menu: true, controls: !watching() });
+    drawMenu();
+  }
+
   function startPlaying() {
     keys.clear();
+    jumpWanted = false;
     screen = 'playing';
     panel.hidden = true;
     hud.hidden = false;
-    button.blur();
+    byId('progress').hidden = false;
+    byId('progress-ai').hidden = !rival;
+    byId('progress-you').hidden = !player;
+    byId('brain').hidden = !watching();
+    document.activeElement.blur();
   }
 
   function restart() {
-    simulation.reset();
+    newRun();
+    shownEvent = 0;
+    popupLeft = 0;
     startPlaying();
   }
 
@@ -1520,38 +2377,65 @@ html, body {
     screen = 'paused';
     keys.clear();
     showPanel('Paused', 'Press P, Esc or the button to continue. Press R to restart.',
-      'Continue', true);
+      'Continue', { controls: !watching(), back: true });
   }
 
-  function showResult(state) {
+  function describe(sim) {
+    const s = sim.state;
+    return s.status === 'finished' ? `finished in ${s.time.toFixed(1)} s`
+      : `reached ${Math.floor(s.d)} m of ${sim.config.courseLength} m`;
+  }
+
+  function showResult() {
     screen = 'over';
-    const finished = state.status === 'finished';
-    const lines = [
-      `Distance: ${Math.floor(state.d)} m of ${config.courseLength} m`,
-      `Time: ${state.time.toFixed(1)} s`,
-      `Collisions: ${state.collisions}`
-    ];
-    if (finished) {
-      lines.push(`Finish bonus: ${state.finishBonus}`, `Time bonus: ${state.timeBonus}`);
+    const main = followed();
+    const s = main.state;
+    let title = s.status === 'finished' ? 'You reached the finish!' : 'No lives left';
+    const lines = [];
+    if (watching()) {
+      title = s.status === 'finished' ? 'The AI reached the finish' : 'The AI ran out of lives';
+      lines.push(`It ${describe(main)}`);
+    } else if (rival) {
+      while (rival.state.status === 'riding') rival.step(pilot(rival));   // let the AI finish
+      const a = rival.state;
+      const done = s.status === 'finished';
+      const aiDone = a.status === 'finished';
+      const won = done !== aiDone ? done : done ? s.time < a.time : s.d > a.d;
+      title = won ? 'You beat the AI!' : 'The AI wins';
+      lines.push(`You ${describe(player)}`, `The AI ${describe(rival)}`);
+    } else {
+      lines.push(`You ${describe(player)}`);
     }
-    lines.push(`Score: ${state.score}`);
-    showPanel(finished ? 'You reached the finish!' : 'No lives left',
-      lines.join('\n'), 'Ride again', false);
+    lines.push(`Collisions: ${s.collisions}`);
+    if (!watching()) {
+      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}   Trick points: ${s.trickPoints}`);
+    }
+    if (s.status === 'finished') lines.push(`Finish bonus: ${s.finishBonus}   Time bonus: ${s.timeBonus}`);
+    lines.push(`Score: ${s.score}`);
+    if (!watching() && s.score > readBest()) {
+      saveBest(s.score);
+      lines.push('New best score!');
+    }
+    byId('popup').hidden = true;
+    showPanel(title, lines.join('\n'), 'Ride again', { back: true });
   }
 
   button.addEventListener('click', () => {
     if (screen === 'over') restart();
-    else if (screen === 'start' || screen === 'paused') startPlaying();
+    else if (screen === 'start') restart();
+    else if (screen === 'paused') startPlaying();
   });
+  menuButton.addEventListener('click', mainMenu);
 
   const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-    'KeyA', 'KeyD', 'KeyW', 'KeyS'];
+    'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Space'];
 
   window.addEventListener('keydown', (event) => {
     if (screen === 'error' || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (GAME_KEYS.includes(event.code)) {
+    if (screen === 'playing' && GAME_KEYS.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
+      if (event.code === 'Space' && !event.repeat) jumpWanted = true;
     } else if (event.code === 'KeyP' || event.code === 'Escape') {
       if (screen === 'playing') pause();
       else if (screen === 'paused') startPlaying();
@@ -1569,43 +2453,88 @@ html, body {
     return {
       steer: (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0),
       tuck: pressed('ArrowUp', 'KeyW'),
-      brake: pressed('ArrowDown', 'KeyS')
+      brake: pressed('ArrowDown', 'KeyS'),
+      jump: jumpWanted
     };
   }
 
-  function updateHud(state) {
-    byId('hud-distance').textContent = `${Math.floor(state.d)} m`;
-    byId('hud-speed').textContent = `${Math.round(state.speed * 3.6)} km/h`;
-    byId('hud-time').textContent = `${state.time.toFixed(1)} s`;
-    byId('hud-lives').textContent = state.lives;
-    byId('hud-score').textContent = state.score;
+  // ---------- on-screen information ----------
+  let shownEvent = 0;
+  let popupLeft = 0;
+  const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
+
+  function updateHud(dt) {
+    const sim = followed();
+    const s = sim.state;
+    const length = sim.config.courseLength;
+    byId('hud-distance').textContent = `${Math.floor(s.d)} / ${length} m`;
+    byId('hud-speed').textContent = `${Math.round(s.speed * 3.6)} km/h`;
+    byId('hud-time').textContent = `${s.time.toFixed(1)} s`;
+    byId('hud-lives').textContent = s.lives;
+    byId('hud-stars').textContent = s.stars;
+    byId('hud-score').textContent = s.score;
+    if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
+    if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
+
+    if (s.event && s.event.id !== shownEvent) {
+      shownEvent = s.event.id;
+      popupLeft = 1.6;
+      byId('popup').textContent = s.event.text;
+    }
+    popupLeft -= dt;
+    byId('popup').hidden = popupLeft <= 0;
+
+    if (watching()) {
+      const lanes = byId('brain-lanes').children;
+      WH.ai.seeLanes(rival).forEach((value, i) => { lanes[i].dataset.value = value; });
+      byId('brain-action').textContent = `Action: ${ACTION_NAMES[pilot.choice]}`;
+    }
   }
 
   // The rules always advance in fixed steps, whatever the screen refresh rate is.
   let previous = null;
   let waiting = 0;
+  let actions = [null, null];      // [yours, the AI's], used to animate the riders
   function frame(now) {
     if (screen === 'error') return;
     const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, 0.1);
     previous = now;
-    const action = screen === 'playing' ? readAction() : null;
     if (screen === 'playing') {
       waiting += elapsed;
-      while (waiting >= config.timeStep) {
-        simulation.step(action);
-        waiting -= config.timeStep;
+      while (waiting >= WH.CONFIG.timeStep) {
+        if (player) {
+          actions[0] = readAction();
+          player.step(actions[0]);
+          jumpWanted = false;
+        }
+        if (rival) {
+          actions[1] = pilot(rival);
+          rival.step(actions[1]);
+        }
+        waiting -= WH.CONFIG.timeStep;
       }
-      updateHud(simulation.state);
-      if (simulation.state.status !== 'riding') showResult(simulation.state);
+      updateHud(elapsed);
+      if (followed().state.status !== 'riding') showResult();
     } else {
       waiting = 0;
+      actions = [null, null];
     }
-    // The rider keeps moving on screen except while paused.
-    renderer.render(simulation.state, action, screen === 'paused' ? 0 : elapsed);
+    const dt = screen === 'paused' ? 0 : elapsed;
+    clock += dt;
+    const riders = [];
+    if (player) riders.push({ state: player.state, action: actions[0], style: 'player' });
+    if (rival) riders.push({ state: rival.state, action: actions[1], style: 'robot' });
+    renderer.render({ riders, dt, time: clock });
     requestAnimationFrame(frame);
   }
 
-  WH.app = { simulation, get screen() { return screen; } };  // used by automated checks
+  WH.app = {                       // used by automated checks
+    get simulation() { return followed(); },
+    get rival() { return rival; },
+    get screen() { return screen; }
+  };
+  loadLevel();
+  mainMenu();
   requestAnimationFrame(frame);
 })();
 </script>
@@ -1614,8 +2543,9 @@ html, body {
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      document.getElementById('panel-button').hidden = true;
-      document.getElementById('panel-controls').hidden = true;
+      for (const id of ['panel-button', 'panel-controls', 'menu']) {
+        document.getElementById(id).hidden = true;
+      }
     }
   </script>
 </body>

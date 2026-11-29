@@ -5,6 +5,7 @@
 | [REQUIREMENTS.md](REQUIREMENTS.md) | What are we building? | When the plan changes |
 | [WORKLOG.md](WORKLOG.md) | What was done last and what is next? | Every update |
 | [GAME.md](GAME.md) | How does the game work? | When the game changes |
+| [ML.md](ML.md) | What does the AI learn, and how well? | When a model changes |
 | [CHARACTER.md](CHARACTER.md) | How does the snowboarder look and move? | When the character changes |
 | [PROGRESS.md](PROGRESS.md) | How far are we? | Every update |
 | [HOW_TO_RUN.md](HOW_TO_RUN.md) | How do I set it up and run it? | When run steps change |
