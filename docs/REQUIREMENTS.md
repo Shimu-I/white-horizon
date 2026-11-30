@@ -76,7 +76,9 @@ Save model parameters, training settings, random seeds, episode counts and evalu
 ## Open decisions
 | # | Question | Claude's suggestion | Decided? |
 |---|---|---|---|
-| D1 | Game technology | Stage 1 uses JavaScript and built-in WebGL (Three.js was not available to Claude) | No, waiting for Shimu |
-| D2 | Order of stages 3 and 4 (stage 2, Q-learning, is built) | Mountain generator before PPO | No |
-| D3 | Does PPO also play inside the game? | Compare results first, decide later | No |
+| D1 | Game technology | TypeScript and Three.js | Yes, 2026-11-30 (not built yet) |
+| D2 | Order of mountain randomization and PPO | Build them together: PPO trains on randomized mountains | Proposed in the roadmap |
+| D3 | Does PPO also play inside the game? | Yes, in the browser | Yes, 2026-11-30, as part of the full upgrade |
 | D4 | Player style names | Aggressive, Careful, Trick-focused, Explorer | No |
+
+The later choices are in [ROADMAP.md](ROADMAP.md).

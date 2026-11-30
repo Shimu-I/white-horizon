@@ -1,7 +1,7 @@
 # Instructions for Claude: White Horizon
 
 ## Before any work
-Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`.
+Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`, then `docs/ROADMAP.md`.
 
 ## With every change, in the same commit
 1. `docs/WORKLOG.md`: rewrite "Right now" and add a history entry.

@@ -41,6 +41,8 @@ Fill this in during T-001.
 | C-015 | AI measured on unseen mountains ([ML.md](ML.md)) | Claude | 2026-11-30 | Done |
 | C-016 | Picture review of the new game, phone-size menu | Claude | 2026-11-30 | Passed after fixes |
 | C-017 | Frame time and long AI run in software graphics | Claude | 2026-11-30 | Partly checked |
+| C-018 | Package download from npm and PyPI | Claude | 2026-11-30 | Failed: blocked |
+| C-019 | Automatic tests with roadmap documents (45) | Claude | 2026-11-30 | Passed |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
