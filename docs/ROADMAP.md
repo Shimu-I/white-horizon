@@ -16,7 +16,7 @@ a public web game where visitors can play, race trained AI riders and inspect ho
 
 ## Planned technology
 Versions marked "found" were looked up on 2026-11-30. Check them again when installing.
-Nothing in this table is installed or built yet.
+Only GitHub Actions and the Pages workflow have been added so far.
 
 | Area | Choice |
 |---|---|
@@ -65,8 +65,22 @@ The current game keeps working on `main` until its replacement passes the same c
 | R2 | Keep the offline `play.html`? | Keep it if the new build still fits in one file; decide in U4 |
 | R3 | Where is player data kept? | In the player's own browser. A server is needed only to collect data from many players |
 
-## First step in a new chat
-Package downloads were blocked on 2026-11-30. After allowing them in the network settings,
-start a new chat with:
+## U1 progress (2026-12-01)
+| Part | State |
+|---|---|
+| Automatic tests on GitHub | Workflow added; its first results are not yet seen by Claude |
+| Public web link | Workflow added; GitHub Pages must be switched on ([how](HOW_TO_RUN.md)) |
+| Recorded rides to compare the TypeScript rules against | Done |
+| Touch controls (moved up from U5) | Done, not tested on a real phone |
+| Package installs | Blocked in Claude's chat |
+| TypeScript rules | Not started |
 
-> Read the docs folder of White Horizon, starting with docs/WORKLOG.md, then start roadmap stage U1.
+Shimu's devices: Android phone and an MSI consumer laptop.
+
+## First step in a new chat
+Package downloads were still blocked on 2026-12-01. On web or desktop, open **Settings > Capabilities**,
+turn on code execution and **Allow network egress**
+([help article](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)).
+Then start a new chat with:
+
+> Read the docs folder of White Horizon, starting with docs/WORKLOG.md, then continue roadmap stage U1.

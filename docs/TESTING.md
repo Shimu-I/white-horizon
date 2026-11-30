@@ -43,12 +43,18 @@ Fill this in during T-001.
 | C-017 | Frame time and long AI run in software graphics | Claude | 2026-11-30 | Partly checked |
 | C-018 | Package download from npm and PyPI | Claude | 2026-11-30 | Failed: blocked |
 | C-019 | Automatic tests with roadmap documents (45) | Claude | 2026-11-30 | Passed |
+| C-020 | Automatic tests with recorded rides (48) | Claude | 2026-12-01 | Passed |
+| C-021 | Browser check with simulated Android phone (30) | Claude | 2026-12-01 | Passed |
+| C-022 | Recorded rides notice a changed score rule | Claude | 2026-12-01 | Passed (test failed as intended) |
+| C-023 | Package download from npm and PyPI | Claude | 2026-12-01 | Failed: blocked |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
 | T-004 | New snow and trees | Shimu | 2026-11-29 | Partly checked: asked for more real snow |
 | T-005 | New board, snow, jumps and mountains | Shimu | | Not tested |
 | T-006 | AI rider | Shimu | | Not tested |
+| T-007 | Android phone controls | Shimu | | Not tested |
+| T-008 | Web link and GitHub tests | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -173,6 +179,36 @@ T-005 replaces the open lines of T-002 and T-003 (the course is now longer than 
 | 1 | Watch the AI: Trained rides much better than Beginner | |
 | 2 | The "What the AI sees" panel is understandable | |
 | 3 | Race the AI works and names a winner | |
+
+**Result:** Not tested
+**Date:**
+**Notes:**
+
+## T-007: Android phone
+Open the web link on the phone.
+
+| # | Check | Passed? |
+|---|---|---|
+| 1 | Menu fits the screen and Start can be tapped | |
+| 2 | Arrows steer, also when sliding the thumb | |
+| 3 | Jump works while steering | |
+| 4 | Tuck, Brake and pause work | |
+| 5 | Buttons do not cover the way ahead | |
+| 6 | Movement is smooth | |
+
+**Result:** Not tested
+**Date:**
+**Phone model and browser:**
+**Notes:**
+
+## T-008: web link and GitHub tests
+Switch on GitHub Pages as in [HOW_TO_RUN.md](HOW_TO_RUN.md).
+
+| # | Check | Passed? |
+|---|---|---|
+| 1 | The **Automatic tests** job is green | |
+| 2 | The **Browser check** job is green | |
+| 3 | The web link opens the game | |
 
 **Result:** Not tested
 **Date:**

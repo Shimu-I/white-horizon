@@ -141,3 +141,72 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
 #brain-lanes b[data-value="0"] { background: #e5533d; }
 
 .noscript { position: fixed; top: 8px; left: 8px; }
+
+/* ---------- phones and other touch screens ---------- */
+#touch .pad {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+  touch-action: none;
+}
+#touch .left { left: max(16px, env(safe-area-inset-left)); }
+#touch .right {
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto auto;
+}
+#touch .jump { grid-column: 1 / -1; }
+#touch button, #pause-button {
+  min-width: 68px;
+  height: 64px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(18, 38, 58, 0.45);
+  color: #fff;
+  font: 600 16px system-ui, Ubuntu, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touch .left button { width: 76px; height: 76px; font-size: 26px; }
+#touch button.held { background: #1565c0; }
+#pause-button {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  min-width: 48px;
+  height: 44px;
+}
+#view { touch-action: none; }
+#panel-touch { margin: 0 0 4px; font-size: 14px; }
+
+body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
+body.touch .stat { min-width: 0; padding: 3px 8px; }
+body.touch .stat span { font-size: 10px; }
+body.touch .stat strong { font-size: 14px; }
+/* the progress bar and the AI panel move away from the thumbs */
+body.touch #progress { bottom: auto; top: 62px; width: min(300px, calc(100% - 48px)); }
+body.touch #brain { bottom: 12px; }
+
+@media (orientation: portrait) {
+  body.touch #progress { top: 108px; }
+  #touch .pad { gap: 8px; }
+  #touch button { min-width: 60px; }
+  #touch .left button { width: 66px; height: 72px; }
+}
+
+/* a phone held sideways is wide but not tall */
+@media (max-height: 520px) {
+  #panel { width: min(640px, calc(100% - 16px)); max-height: calc(100% - 12px); padding: 8px 14px; }
+  #panel h1 { margin: 0 0 4px; font-size: 20px; }
+  #panel p { margin: 4px 0; font-size: 13px; line-height: 1.35; }
+  #panel button { margin-top: 4px; padding: 8px 28px; }
+  #panel .choices button { padding: 3px 6px; font-size: 13px; }
+  #panel .choices button small { font-size: 11px; }
+  fieldset { margin-bottom: 4px; }
+  legend { margin-bottom: 2px; font-size: 11px; }
+  #menu-note { margin: 0; }
+  #panel-controls { display: none !important; }
+}

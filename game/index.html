@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>White Horizon</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -31,6 +31,20 @@
     <span id="brain-action">straight</span>
   </div>
 
+  <!-- Buttons for phones. Each data-key acts like holding that keyboard key. -->
+  <div id="touch" hidden>
+    <div class="pad left">
+      <button type="button" data-key="ArrowLeft" aria-label="Steer left">&#9664;</button>
+      <button type="button" data-key="ArrowRight" aria-label="Steer right">&#9654;</button>
+    </div>
+    <div class="pad right">
+      <button type="button" data-key="Space" class="jump">Jump</button>
+      <button type="button" data-key="ArrowUp">Tuck</button>
+      <button type="button" data-key="ArrowDown">Brake</button>
+    </div>
+  </div>
+  <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
+
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
     <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
@@ -47,6 +61,8 @@
       <dt>Down or S</dt><dd>Brake</dd>
       <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
+    <p id="panel-touch" hidden>Hold the arrows to steer (spin in the air). Jump, Tuck and Brake are on the right.
+Turn the phone sideways for a wider view.</p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
   </div>
@@ -71,7 +87,7 @@
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'menu']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-touch', 'menu']) {
         document.getElementById(id).hidden = true;
       }
     }

@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>White Horizon</title>
   <style>
 * { box-sizing: border-box; }
@@ -149,6 +149,75 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
 #brain-lanes b[data-value="0"] { background: #e5533d; }
 
 .noscript { position: fixed; top: 8px; left: 8px; }
+
+/* ---------- phones and other touch screens ---------- */
+#touch .pad {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 12px;
+  touch-action: none;
+}
+#touch .left { left: max(16px, env(safe-area-inset-left)); }
+#touch .right {
+  right: max(16px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto auto;
+}
+#touch .jump { grid-column: 1 / -1; }
+#touch button, #pause-button {
+  min-width: 68px;
+  height: 64px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(18, 38, 58, 0.45);
+  color: #fff;
+  font: 600 16px system-ui, Ubuntu, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touch .left button { width: 76px; height: 76px; font-size: 26px; }
+#touch button.held { background: #1565c0; }
+#pause-button {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  min-width: 48px;
+  height: 44px;
+}
+#view { touch-action: none; }
+#panel-touch { margin: 0 0 4px; font-size: 14px; }
+
+body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
+body.touch .stat { min-width: 0; padding: 3px 8px; }
+body.touch .stat span { font-size: 10px; }
+body.touch .stat strong { font-size: 14px; }
+/* the progress bar and the AI panel move away from the thumbs */
+body.touch #progress { bottom: auto; top: 62px; width: min(300px, calc(100% - 48px)); }
+body.touch #brain { bottom: 12px; }
+
+@media (orientation: portrait) {
+  body.touch #progress { top: 108px; }
+  #touch .pad { gap: 8px; }
+  #touch button { min-width: 60px; }
+  #touch .left button { width: 66px; height: 72px; }
+}
+
+/* a phone held sideways is wide but not tall */
+@media (max-height: 520px) {
+  #panel { width: min(640px, calc(100% - 16px)); max-height: calc(100% - 12px); padding: 8px 14px; }
+  #panel h1 { margin: 0 0 4px; font-size: 20px; }
+  #panel p { margin: 4px 0; font-size: 13px; line-height: 1.35; }
+  #panel button { margin-top: 4px; padding: 8px 28px; }
+  #panel .choices button { padding: 3px 6px; font-size: 13px; }
+  #panel .choices button small { font-size: 11px; }
+  fieldset { margin-bottom: 4px; }
+  legend { margin-bottom: 2px; font-size: 11px; }
+  #menu-note { margin: 0; }
+  #panel-controls { display: none !important; }
+}
 </style>
 </head>
 <body>
@@ -176,6 +245,20 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
     <span id="brain-action">straight</span>
   </div>
 
+  <!-- Buttons for phones. Each data-key acts like holding that keyboard key. -->
+  <div id="touch" hidden>
+    <div class="pad left">
+      <button type="button" data-key="ArrowLeft" aria-label="Steer left">&#9664;</button>
+      <button type="button" data-key="ArrowRight" aria-label="Steer right">&#9654;</button>
+    </div>
+    <div class="pad right">
+      <button type="button" data-key="Space" class="jump">Jump</button>
+      <button type="button" data-key="ArrowUp">Tuck</button>
+      <button type="button" data-key="ArrowDown">Brake</button>
+    </div>
+  </div>
+  <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
+
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
     <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
@@ -192,6 +275,8 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
       <dt>Down or S</dt><dd>Brake</dd>
       <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
+    <p id="panel-touch" hidden>Hold the arrows to steer (spin in the air). Jump, Tuck and Brake are on the right.
+Turn the phone sideways for a wider view.</p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
   </div>
@@ -2094,7 +2179,9 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
       });
       const state = riders[0].state;
 
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // phones have very dense screens: drawing fewer pixels keeps the game smooth
+      const most = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+      const ratio = Math.min(window.devicePixelRatio || 1, most);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {
@@ -2235,20 +2322,40 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   let rival = null;           // the simulation the AI steers
   let pilot = null;
   let clock = 0;
-  const keys = new Set();
+  const keys = new Set();     // keyboard keys being held
+  const fingers = new Map();  // touch: finger -> the key it is holding
   let jumpWanted = false;
+  // Show the phone buttons on touch screens (also as soon as a screen is touched).
+  let touchScreen = window.matchMedia('(pointer: coarse)').matches;
 
   function showPanel(title, text, buttonText, parts = {}) {
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
     byId('menu').hidden = !parts.menu;
-    byId('panel-controls').hidden = !parts.controls;
+    showControls(parts.controls);
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
     panel.hidden = false;
+    byId('touch').hidden = true;
+    byId('pause-button').hidden = true;
+    byId('popup').hidden = true;
+    releaseTouch();
     if (buttonText) button.focus({ preventScroll: true });
     panel.scrollTop = 0;
+  }
+
+  // Keyboard help or touch help, whichever fits the device.
+  function showControls(wanted) {
+    byId('panel-controls').hidden = !wanted || touchScreen;
+    byId('panel-touch').hidden = !wanted || !touchScreen;
+  }
+
+  function showTouchButtons() {
+    const playing = screen === 'playing';
+    byId('touch').hidden = !playing || !touchScreen || watching();
+    byId('pause-button').hidden = !playing || !touchScreen;
+    document.body.classList.toggle('touch', touchScreen);
   }
 
   function fail(message) {
@@ -2339,7 +2446,7 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
       note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
-    byId('panel-controls').hidden = watching();
+    showControls(!watching());
   }
 
   function mainMenu() {
@@ -2354,6 +2461,7 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
 
   function startPlaying() {
     keys.clear();
+    releaseTouch();
     jumpWanted = false;
     screen = 'playing';
     panel.hidden = true;
@@ -2362,6 +2470,7 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
     byId('progress-ai').hidden = !rival;
     byId('progress-you').hidden = !player;
     byId('brain').hidden = !watching();
+    showTouchButtons();
     document.activeElement.blur();
   }
 
@@ -2376,8 +2485,9 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
     if (screen !== 'playing') return;
     screen = 'paused';
     keys.clear();
-    showPanel('Paused', 'Press P, Esc or the button to continue. Press R to restart.',
-      'Continue', { controls: !watching(), back: true });
+    showPanel('Paused', touchScreen ? 'Tap Continue to ride on.'
+      : 'Press P, Esc or the button to continue. Press R to restart.',
+    'Continue', { controls: !watching(), back: true });
   }
 
   function describe(sim) {
@@ -2447,7 +2557,51 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
-  const pressed = (...codes) => codes.some((code) => keys.has(code));
+  // ---------- touch buttons ----------
+  const touchBox = byId('touch');
+  const touchButtons = Array.from(touchBox.querySelectorAll('button'));
+
+  function lightButtons() {
+    const held = new Set(fingers.values());
+    for (const b of touchButtons) b.classList.toggle('held', held.has(b.dataset.key));
+  }
+  function releaseTouch() {
+    fingers.clear();
+    lightButtons();
+  }
+  // A finger may slide from one button to another, so the button under it is looked up.
+  function moveFinger(event) {
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const key = under && touchBox.contains(under) ? under.dataset.key || null : null;
+    if (key === fingers.get(event.pointerId)) return;
+    fingers.set(event.pointerId, key);
+    if (key === 'Space') jumpWanted = true;
+    lightButtons();
+  }
+  touchBox.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    moveFinger(event);
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (fingers.has(event.pointerId)) moveFinger(event);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (event) => {
+      if (fingers.delete(event.pointerId)) lightButtons();
+    });
+  }
+  touchBox.addEventListener('contextmenu', (event) => event.preventDefault());
+  byId('pause-button').addEventListener('click', pause);
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || touchScreen) return;
+    touchScreen = true;
+    showTouchButtons();
+  }, true);
+
+  const pressed = (...codes) => {
+    const held = Array.from(fingers.values());
+    return codes.some((code) => keys.has(code) || held.includes(code));
+  };
 
   function readAction() {
     return {
@@ -2543,7 +2697,7 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'menu']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-touch', 'menu']) {
         document.getElementById(id).hidden = true;
       }
     }

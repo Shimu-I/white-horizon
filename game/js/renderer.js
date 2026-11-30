@@ -357,7 +357,9 @@
       });
       const state = riders[0].state;
 
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // phones have very dense screens: drawing fewer pixels keeps the game smooth
+      const most = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+      const ratio = Math.min(window.devicePixelRatio || 1, most);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {

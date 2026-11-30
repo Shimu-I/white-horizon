@@ -21,20 +21,40 @@
   let rival = null;           // the simulation the AI steers
   let pilot = null;
   let clock = 0;
-  const keys = new Set();
+  const keys = new Set();     // keyboard keys being held
+  const fingers = new Map();  // touch: finger -> the key it is holding
   let jumpWanted = false;
+  // Show the phone buttons on touch screens (also as soon as a screen is touched).
+  let touchScreen = window.matchMedia('(pointer: coarse)').matches;
 
   function showPanel(title, text, buttonText, parts = {}) {
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
     byId('menu').hidden = !parts.menu;
-    byId('panel-controls').hidden = !parts.controls;
+    showControls(parts.controls);
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
     panel.hidden = false;
+    byId('touch').hidden = true;
+    byId('pause-button').hidden = true;
+    byId('popup').hidden = true;
+    releaseTouch();
     if (buttonText) button.focus({ preventScroll: true });
     panel.scrollTop = 0;
+  }
+
+  // Keyboard help or touch help, whichever fits the device.
+  function showControls(wanted) {
+    byId('panel-controls').hidden = !wanted || touchScreen;
+    byId('panel-touch').hidden = !wanted || !touchScreen;
+  }
+
+  function showTouchButtons() {
+    const playing = screen === 'playing';
+    byId('touch').hidden = !playing || !touchScreen || watching();
+    byId('pause-button').hidden = !playing || !touchScreen;
+    document.body.classList.toggle('touch', touchScreen);
   }
 
   function fail(message) {
@@ -125,7 +145,7 @@
       note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
-    byId('panel-controls').hidden = watching();
+    showControls(!watching());
   }
 
   function mainMenu() {
@@ -140,6 +160,7 @@
 
   function startPlaying() {
     keys.clear();
+    releaseTouch();
     jumpWanted = false;
     screen = 'playing';
     panel.hidden = true;
@@ -148,6 +169,7 @@
     byId('progress-ai').hidden = !rival;
     byId('progress-you').hidden = !player;
     byId('brain').hidden = !watching();
+    showTouchButtons();
     document.activeElement.blur();
   }
 
@@ -162,8 +184,9 @@
     if (screen !== 'playing') return;
     screen = 'paused';
     keys.clear();
-    showPanel('Paused', 'Press P, Esc or the button to continue. Press R to restart.',
-      'Continue', { controls: !watching(), back: true });
+    showPanel('Paused', touchScreen ? 'Tap Continue to ride on.'
+      : 'Press P, Esc or the button to continue. Press R to restart.',
+    'Continue', { controls: !watching(), back: true });
   }
 
   function describe(sim) {
@@ -233,7 +256,51 @@
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
-  const pressed = (...codes) => codes.some((code) => keys.has(code));
+  // ---------- touch buttons ----------
+  const touchBox = byId('touch');
+  const touchButtons = Array.from(touchBox.querySelectorAll('button'));
+
+  function lightButtons() {
+    const held = new Set(fingers.values());
+    for (const b of touchButtons) b.classList.toggle('held', held.has(b.dataset.key));
+  }
+  function releaseTouch() {
+    fingers.clear();
+    lightButtons();
+  }
+  // A finger may slide from one button to another, so the button under it is looked up.
+  function moveFinger(event) {
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const key = under && touchBox.contains(under) ? under.dataset.key || null : null;
+    if (key === fingers.get(event.pointerId)) return;
+    fingers.set(event.pointerId, key);
+    if (key === 'Space') jumpWanted = true;
+    lightButtons();
+  }
+  touchBox.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    moveFinger(event);
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (fingers.has(event.pointerId)) moveFinger(event);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (event) => {
+      if (fingers.delete(event.pointerId)) lightButtons();
+    });
+  }
+  touchBox.addEventListener('contextmenu', (event) => event.preventDefault());
+  byId('pause-button').addEventListener('click', pause);
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'touch' || touchScreen) return;
+    touchScreen = true;
+    showTouchButtons();
+  }, true);
+
+  const pressed = (...codes) => {
+    const held = Array.from(fingers.values());
+    return codes.some((code) => keys.has(code) || held.includes(code));
+  };
 
   function readAction() {
     return {
