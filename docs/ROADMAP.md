@@ -68,8 +68,8 @@ The current game keeps working on `main` until its replacement passes the same c
 ## U1 progress (2026-12-01)
 | Part | State |
 |---|---|
-| Automatic tests on GitHub | Workflow added; its first results are not yet seen by Claude |
-| Public web link | Workflow added; GitHub Pages must be switched on ([how](HOW_TO_RUN.md)) |
+| Automatic tests on GitHub | Working (green run on 2026-12-01) |
+| Public web link | Published; opening it is not yet confirmed |
 | Recorded rides to compare the TypeScript rules against | Done |
 | Touch controls (moved up from U5) | Done, not tested on a real phone |
 | Package installs | Blocked in Claude's chat |

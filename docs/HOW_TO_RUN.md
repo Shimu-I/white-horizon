@@ -8,14 +8,9 @@ The game has three mountains, jumps and an AI rider. The newest version is on `m
 ## Play on the web (laptop or Android phone)
 Web link: **https://shimu-i.github.io/white-horizon/**
 
-This link works only after GitHub Pages is switched on once:
-
-1. On GitHub open the repository, then **Settings**, then **Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. Open the **Actions** tab, choose **Tests and web link**, then **Run workflow** on `main`.
-4. Wait until the run is green, then open the link.
-
-After that, every change merged into `main` is published automatically.
+GitHub Pages was switched on and the game was published on 2026-12-01. Every change merged into
+`main` is published automatically. A green run in the **Actions** tab means it succeeded.
+To publish again by hand: **Actions**, **Tests and web link**, **Run workflow** on `main`.
 
 **On the phone:** turn it sideways for a wider view. Hold the left and right arrows to steer
 (slide your thumb between them). **Jump**, **Tuck** and **Brake** are on the right, pause is at the top right.

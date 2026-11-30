@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01
 **Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu switches on GitHub Pages and runs T-007 on the Android phone. Package downloads are needed for the rest of U1. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu opens the web link on the laptop and phone (T-008, T-007). Package downloads are needed for the rest of U1. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -63,8 +63,8 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 |---|---|---|---|---|
 | U1.1 | Touch controls and phone layout | Done | Passed (simulated Pixel 7) | Not tested |
 | U1.2 | Recorded rides to protect the rules | Done | Passed | Not needed |
-| U1.3 | Automatic tests on GitHub | Done | Not seen running | Not tested |
-| U1.4 | Public web link (GitHub Pages) | Workflow done; Pages not switched on | Not checked | Not tested |
+| U1.3 | Automatic tests on GitHub | Done | Passed (Shimu's screenshot) | Passed |
+| U1.4 | Public web link (GitHub Pages) | Done (published) | Cannot open it from here | Not tested |
 | U1.5 | Package installs | Blocked | Failed | Not needed |
 | U1.6 | Game rules in TypeScript | Not started | | |
 
