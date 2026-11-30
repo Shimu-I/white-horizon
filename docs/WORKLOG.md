@@ -6,19 +6,27 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-01
 
-**Last done:** GitHub Pages was switched on and the publishing run succeeded.
+**Last done:** swipe controls and a faster game for phones.
 
 **Planned next:**
-1. Shimu opens the web link on the laptop and the Android phone and reports (T-008, T-007).
-2. Claude fixes what Shimu reports.
+1. A path that bends and splits, with a map in a bottom corner; retrain and measure the AI on it.
+2. Fix what Shimu reports from T-009.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- T-007 and T-008 line 3; phone model and browser.
+- T-009 on the phone, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
-- T-005, T-006 on the laptop; T-001.
+- Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 012: swipe controls and phone speed (2026-12-01)
+- **Reported by Shimu:** web link works on laptop and phone; smooth on the laptop, not on the Huawei Y6 Pro;
+  buttons unpleasant; new snowboard and snow look good; wants gestures, a different path and a corner map.
+- **Did:** swipe controls, graphics settings, much faster rider drawing, higher finish banner.
+- **Checked by Claude:** 63 tests, 40 browser checks, speed comparison on a slowed processor.
+- **Not checked:** the real phone.
+- **Details:** [update 012](updates/012-swipe-and-speed.md)
 
 ### 011: web link published (2026-12-01)
 - **Shimu:** switched on GitHub Pages, ran the workflow and sent a screenshot.

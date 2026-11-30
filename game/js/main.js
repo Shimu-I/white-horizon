@@ -24,17 +24,33 @@
   const keys = new Set();     // keyboard keys being held
   const fingers = new Map();  // touch: finger -> the key it is holding
   let jumpWanted = false;
-  // Show the phone buttons on touch screens (also as soon as a screen is touched).
+  // Show the phone controls on touch screens (also as soon as a screen is touched).
   let touchScreen = window.matchMedia('(pointer: coarse)').matches;
 
+  // ---------- settings, remembered by this browser only ----------
+  function read(key) {
+    try { return localStorage.getItem(key); } catch (error) { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch (error) { /* not saved */ }
+  }
+  const gestures = WH.createGestures();
+  let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
+  const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
+  const swiping = () => controls === 'swipe';
+
+  let panelParts = {};
+  let settingsOpen = false;
+
   function showPanel(title, text, buttonText, parts = {}) {
+    panelParts = parts;
+    settingsOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
-    byId('menu').hidden = !parts.menu;
-    showControls(parts.controls);
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
+    arrangePanel();
     panel.hidden = false;
     byId('touch').hidden = true;
     byId('pause-button').hidden = true;
@@ -44,17 +60,33 @@
     panel.scrollTop = 0;
   }
 
+  // The settings page takes the place of the menu and the control help.
+  function arrangePanel() {
+    byId('settings').hidden = !settingsOpen;
+    byId('menu').hidden = !panelParts.menu || settingsOpen;
+    byId('panel-text').hidden = settingsOpen;
+    byId('settings-button').hidden = !panelParts.settings;
+    byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
+    showControls(panelParts.controls && !settingsOpen);
+    const speed = byId('panel-speed');
+    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen);
+    speed.textContent = `Drawing speed: ${quality.fps} pictures per second ` +
+      `(graphics: ${quality.settings.id})`;
+  }
+
   // Keyboard help or touch help, whichever fits the device.
   function showControls(wanted) {
     byId('panel-controls').hidden = !wanted || touchScreen;
-    byId('panel-touch').hidden = !wanted || !touchScreen;
+    byId('panel-swipe').hidden = !wanted || !touchScreen || !swiping();
+    byId('panel-touch').hidden = !wanted || !touchScreen || swiping();
   }
 
   function showTouchButtons() {
     const playing = screen === 'playing';
-    byId('touch').hidden = !playing || !touchScreen || watching();
+    byId('touch').hidden = !playing || !touchScreen || swiping() || watching();
     byId('pause-button').hidden = !playing || !touchScreen;
     document.body.classList.toggle('touch', touchScreen);
+    document.body.classList.toggle('swipe', swiping());
   }
 
   function fail(message) {
@@ -65,7 +97,7 @@
 
   let renderer;
   try {
-    renderer = WH.createRenderer(canvas);
+    renderer = WH.createRenderer(canvas, { antialias: !touchScreen });
   } catch (error) {
     console.error(error);
   }
@@ -79,12 +111,8 @@
 
   // ---------- best scores, remembered by this browser only ----------
   const bestKey = () => `white-horizon-best-${WH.LEVELS[choice.level].id}`;
-  function readBest() {
-    try { return Number(localStorage.getItem(bestKey())) || 0; } catch (error) { return 0; }
-  }
-  function saveBest(score) {
-    try { localStorage.setItem(bestKey(), String(score)); } catch (error) { /* not saved */ }
-  }
+  const readBest = () => Number(read(bestKey())) || 0;
+  const saveBest = (score) => save(bestKey(), String(score));
 
   // ---------- setting up a run ----------
   const watching = () => choice.mode === 'watch';
@@ -119,7 +147,7 @@
       b.setAttribute('aria-pressed', String(index === selected));
       b.addEventListener('click', () => {
         onPick(index);
-        drawMenu();
+        if (container.closest('#menu')) drawMenu();
         container.children[index].focus({ preventScroll: true });
       });
       container.append(b);
@@ -145,7 +173,29 @@
       note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
-    showControls(!watching());
+    panelParts.controls = !watching();
+    arrangePanel();
+  }
+
+  function drawSettings() {
+    byId('settings-controls-box').hidden = !touchScreen;
+    const kinds = [{ id: 'swipe', name: 'Swipe', note: 'slide and tap' },
+      { id: 'buttons', name: 'Buttons', note: 'hold and press' }];
+    choices(byId('settings-controls'), kinds, kinds.findIndex((k) => k.id === controls), (i) => {
+      controls = kinds[i].id;
+      save('white-horizon-controls', controls);
+      releaseTouch();
+      drawSettings();
+    });
+    const looks = [{ id: 'auto', name: 'Auto', note: 'adjusts itself' },
+      { id: 'smooth', name: 'Smooth', note: 'for slower devices' },
+      { id: 'sharp', name: 'Sharp', note: 'most detail' }];
+    choices(byId('settings-graphics'), looks, looks.findIndex((l) => l.id === quality.choice), (i) => {
+      quality.choose(looks[i].id);
+      save('white-horizon-graphics', quality.choice);
+      renderer.setQuality(quality.settings);
+      drawSettings();
+    });
   }
 
   function mainMenu() {
@@ -154,7 +204,7 @@
     for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
     showPanel('White Horizon',
       'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
-      { menu: true, controls: !watching() });
+      { menu: true, controls: !watching(), settings: true });
     drawMenu();
   }
 
@@ -170,6 +220,7 @@
     byId('progress-you').hidden = !player;
     byId('brain').hidden = !watching();
     showTouchButtons();
+    quality.restart();
     document.activeElement.blur();
   }
 
@@ -178,6 +229,10 @@
     shownEvent = 0;
     popupLeft = 0;
     startPlaying();
+    if (touchScreen && swiping() && !watching()) {
+      popupLeft = 2.5;
+      byId('popup').textContent = 'Slide to steer, tap to jump';
+    }
   }
 
   function pause() {
@@ -186,7 +241,7 @@
     keys.clear();
     showPanel('Paused', touchScreen ? 'Tap Continue to ride on.'
       : 'Press P, Esc or the button to continue. Press R to restart.',
-    'Continue', { controls: !watching(), back: true });
+    'Continue', { controls: !watching(), back: true, settings: true, speed: true });
   }
 
   function describe(sim) {
@@ -217,18 +272,27 @@
     }
     lines.push(`Collisions: ${s.collisions}`);
     if (!watching()) {
-      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}   Trick points: ${s.trickPoints}`);
+      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}`,
+        `Trick points: ${s.trickPoints}`);
     }
-    if (s.status === 'finished') lines.push(`Finish bonus: ${s.finishBonus}   Time bonus: ${s.timeBonus}`);
+    if (s.status === 'finished') {
+      lines.push(`Finish bonus: ${s.finishBonus}`, `Time bonus: ${s.timeBonus}`);
+    }
     lines.push(`Score: ${s.score}`);
     if (!watching() && s.score > readBest()) {
       saveBest(s.score);
       lines.push('New best score!');
     }
     byId('popup').hidden = true;
-    showPanel(title, lines.join('\n'), 'Ride again', { back: true });
+    showPanel(title, lines.join('\n'), 'Ride again', { back: true, speed: true });
   }
 
+  byId('settings-button').addEventListener('click', () => {
+    settingsOpen = !settingsOpen;
+    if (settingsOpen) drawSettings();
+    arrangePanel();
+    panel.scrollTop = 0;
+  });
   button.addEventListener('click', () => {
     if (screen === 'over') restart();
     else if (screen === 'start') restart();
@@ -266,7 +330,9 @@
   }
   function releaseTouch() {
     fingers.clear();
+    gestures.reset();
     lightButtons();
+    drawStick();
   }
   // A finger may slide from one button to another, so the button under it is looked up.
   function moveFinger(event) {
@@ -297,17 +363,49 @@
     showTouchButtons();
   }, true);
 
+  // ---------- swipe controls: anywhere on the mountain ----------
+  const ring = byId('stick');
+  function drawStick() {
+    const s = gestures.stick;
+    ring.hidden = !s;
+    if (!s) return;
+    ring.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    ring.firstElementChild.style.transform = `translate(${s.atX - s.x}px, ${s.atY - s.y}px)`;
+  }
+  canvas.addEventListener('pointerdown', (event) => {
+    if (screen !== 'playing' || !swiping() || watching() || event.pointerType === 'mouse') return;
+    event.preventDefault();
+    gestures.down(event.pointerId, event.clientX, event.clientY, event.timeStamp / 1000);
+    drawStick();
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!gestures.stick) return;
+    gestures.move(event.pointerId, event.clientX, event.clientY);
+    drawStick();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (event) => {
+      gestures.up(event.pointerId, event.timeStamp / 1000, type === 'pointercancel');
+      drawStick();
+    });
+  }
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
   const pressed = (...codes) => {
     const held = Array.from(fingers.values());
     return codes.some((code) => keys.has(code) || held.includes(code));
   };
 
+  // Keys and buttons, joined with swiping. Keys win when both are used.
   function readAction() {
+    const swipe = gestures.action(player.state, player.config);
+    const keyed = (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0);
     return {
-      steer: (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0),
-      tuck: pressed('ArrowUp', 'KeyW'),
-      brake: pressed('ArrowDown', 'KeyS'),
-      jump: jumpWanted
+      steer: keyed || swipe.steer,
+      lean: keyed || (player.state.airborne ? 0 : swipe.lean),
+      tuck: pressed('ArrowUp', 'KeyW') || swipe.tuck,
+      brake: pressed('ArrowDown', 'KeyS') || swipe.brake,
+      jump: jumpWanted || swipe.jump
     };
   }
 
@@ -316,16 +414,23 @@
   let popupLeft = 0;
   const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
 
+  // Changing text makes the browser lay the page out again, so only real changes are written.
+  function put(id, value) {
+    const element = byId(id);
+    const text = String(value);
+    if (element.textContent !== text) element.textContent = text;
+  }
+
   function updateHud(dt) {
     const sim = followed();
     const s = sim.state;
     const length = sim.config.courseLength;
-    byId('hud-distance').textContent = `${Math.floor(s.d)} / ${length} m`;
-    byId('hud-speed').textContent = `${Math.round(s.speed * 3.6)} km/h`;
-    byId('hud-time').textContent = `${s.time.toFixed(1)} s`;
-    byId('hud-lives').textContent = s.lives;
-    byId('hud-stars').textContent = s.stars;
-    byId('hud-score').textContent = s.score;
+    put('hud-distance', `${Math.floor(s.d)} / ${length} m`);
+    put('hud-speed', `${Math.round(s.speed * 3.6)} km/h`);
+    put('hud-time', `${s.time.toFixed(1)} s`);
+    put('hud-lives', s.lives);
+    put('hud-stars', s.stars);
+    put('hud-score', s.score);
     if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
     if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
 
@@ -340,7 +445,7 @@
     if (watching()) {
       const lanes = byId('brain-lanes').children;
       WH.ai.seeLanes(rival).forEach((value, i) => { lanes[i].dataset.value = value; });
-      byId('brain-action').textContent = `Action: ${ACTION_NAMES[pilot.choice]}`;
+      put('brain-action', `Action: ${ACTION_NAMES[pilot.choice]}`);
     }
   }
 
@@ -350,9 +455,11 @@
   let actions = [null, null];      // [yours, the AI's], used to animate the riders
   function frame(now) {
     if (screen === 'error') return;
-    const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, 0.1);
+    const passed = previous === null ? 0 : (now - previous) / 1000;
+    const elapsed = Math.min(passed, 0.1);
     previous = now;
     if (screen === 'playing') {
+      if (quality.frame(passed)) renderer.setQuality(quality.settings);
       waiting += elapsed;
       while (waiting >= WH.CONFIG.timeStep) {
         if (player) {
@@ -384,8 +491,10 @@
   WH.app = {                       // used by automated checks
     get simulation() { return followed(); },
     get rival() { return rival; },
-    get screen() { return screen; }
+    get screen() { return screen; },
+    get graphics() { return quality.settings.id; }
   };
+  renderer.setQuality(quality.settings);
   loadLevel();
   mainMenu();
   requestAnimationFrame(frame);

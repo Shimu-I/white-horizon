@@ -21,13 +21,33 @@ The riders do not bump into each other. In Ride and Race, the browser remembers 
 for each mountain, if it allows it.
 
 ## Controls on a phone
+Swipe controls are the default:
+
+| Gesture | Action |
+|---|---|
+| Slide left or right | Steer towards that side; the board holds the direction while you hold still |
+| Tap, or a second finger | Jump |
+| Slide up / down | Tuck / brake |
+| Slide while in the air | Spin (holding still does not spin) |
+
+**Settings** can change to buttons:
+
 | Button | Action |
 |---|---|
 | Left and right arrows | Steer; spin in the air. The thumb can slide between them |
 | Jump, Tuck, Brake | Right side of the screen |
 | II (top right) | Pause |
 
-Phone buttons appear on touch screens. Watching the AI shows only the pause button.
+Touch controls appear on touch screens. Watching the AI shows only the pause button.
+
+## Graphics
+| Setting | What happens |
+|---|---|
+| Auto | Starts sharp on computers and medium on phones; turns down if drawing is slow |
+| Smooth | Fewer pixels, plainer snow, shorter view, less flying and falling snow |
+| Sharp | Most detail |
+
+The settings change only the picture, never the rules.
 
 ## Rules
 - The track is 40 m wide. The edge stops you and slows you slightly.
@@ -69,7 +89,9 @@ The score never goes below 0.
 | `game/js/effects.js` | Powder spray, groove and falling snow |
 | `game/js/scenery.js` | Snow ground, trees, rocks, ramps, stars and gate shapes |
 | `game/js/renderer.js` | Drawing with WebGL |
-| `game/js/main.js` | Keyboard, menu, modes and game loop |
+| `game/js/gestures.js` | Swipe controls |
+| `game/js/quality.js` | Graphics settings and automatic adjustment |
+| `game/js/main.js` | Keyboard, touch, menu, modes and game loop |
 | `training/` | AI training and its results |
 | `tools/rides.js`, `tools/record-rides.js` | Record fixed rides that rule changes must not alter by accident |
 | `.github/workflows/ci.yml` | Tests on GitHub and publishing the web link |
@@ -78,6 +100,6 @@ The score never goes below 0.
 ## Current limits
 - Three fixed mountains.
 - No sound.
-- Phone controls are not yet tested on a real phone.
+- Swipe controls and phone speed are not yet tested on a real phone.
 - The AI does not jump or collect stars on purpose.
 - The sky is one flat colour.

@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01
 **Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu opens the web link on the laptop and phone (T-008, T-007). Package downloads are needed for the rest of U1. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu tries swipe controls on the phone (T-009). Claude builds the winding path and corner map. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -31,9 +31,9 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checke
 | 1.6 | Single-file `play.html` fix | Done | Passed | Passed |
 | 1.7 | Animated snowboarder, spray and track | Done | Passed | Partly checked (rider appears) |
 | 1.8 | Better snow, trees and rocks | Done | Passed | Partly checked (snow effects reported as not real) |
-| 1.9 | New snowboard and more real snow effects | Done | Passed | Not tested |
-| 1.10 | Jumps, spins, ramps and stars | Done | Passed | Not tested |
-| 1.11 | Three longer mountains, menu and best scores | Done | Passed | Not tested |
+| 1.9 | New snowboard and more real snow effects | Done | Passed | Passed (laptop) |
+| 1.10 | Jumps, spins, ramps and stars | Done | Passed | Partly checked (stars and trick points) |
+| 1.11 | Three longer mountains, menu and best scores | Done | Passed | Partly checked (finish and best score) |
 
 ## Stage 2: Q-learning rider
 | ID | Task | Built | Claude check | Ubuntu test |
@@ -61,12 +61,15 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 ## Stage U1 tasks
 | ID | Task | Built | Claude check | Shimu test |
 |---|---|---|---|---|
-| U1.1 | Touch controls and phone layout | Done | Passed (simulated Pixel 7) | Not tested |
+| U1.1 | Touch controls and phone layout | Done | Passed (simulated Pixel 7) | Partly checked (work, but unpleasant) |
 | U1.2 | Recorded rides to protect the rules | Done | Passed | Not needed |
 | U1.3 | Automatic tests on GitHub | Done | Passed (Shimu's screenshot) | Passed |
-| U1.4 | Public web link (GitHub Pages) | Done (published) | Cannot open it from here | Not tested |
+| U1.4 | Public web link (GitHub Pages) | Done (published) | Cannot open it from here | Passed (laptop and phone) |
 | U1.5 | Package installs | Blocked | Failed | Not needed |
 | U1.6 | Game rules in TypeScript | Not started | | |
+| U1.7 | Swipe controls for phones | Done | Passed (simulated phone) | Not tested |
+| U1.8 | Faster drawing and graphics settings | Done | Passed (slowed test computer) | Not tested |
+| U1.9 | Path that bends and splits, with a corner map | Not started | | |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

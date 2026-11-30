@@ -215,17 +215,20 @@
 
     const v = [];
     const stepD = 2;
+    const add = (p) => { for (let k = 0; k < 9; k++) v.push(p[k]); };
+    // Each row of corners is shared by the strip before it and the strip after it.
+    let row = columns.map((x) => corner(x, from));
     for (let d = from; d < to; d += stepD) {
       const next = Math.min(d + stepD, to);
-      let a = corner(columns[0], d);
-      let b = corner(columns[0], next);
+      const after = columns.map((x) => corner(x, next));
       for (let i = 1; i < columns.length; i++) {
-        const c = corner(columns[i], d);
-        const e = corner(columns[i], next);
-        v.push(...a, ...c, ...e, ...a, ...e, ...b);
-        a = c;
-        b = e;
+        const a = row[i - 1];
+        const b = after[i - 1];
+        const c = row[i];
+        const e = after[i];
+        add(a); add(c); add(e); add(a); add(e); add(b);
       }
+      row = after;
     }
     return v;
   };
@@ -251,9 +254,10 @@
 
   // Joins all forest trees between "from" and "to" into one shape, with their shadows.
   // Drawing a few big shapes is much faster than drawing every tree separately.
+  let simpleShapes = null;      // made once, then copied for every tree
   WH.forestShape = function (trees, from, to, config) {
     const drop = Math.tan(config.slope);
-    const shapes = TREES.map((_, i) => WH.treeShape(i, true));
+    if (!simpleShapes) simpleShapes = TREES.map((_, i) => WH.treeShape(i, true));
     const circle = WH.shadowShape();
     const solid = [];
     const shade = [[], []];     // wide faint shadow, small darker middle
@@ -262,9 +266,14 @@
       const y = -t.d * drop + WH.snowHeight(t.x, t.d, config);
       const cos = Math.cos(t.turn);
       const sin = Math.sin(t.turn);
-      const shape = shapes[t.variant];
+      const shape = simpleShapes[t.variant];
       for (let i = 0; i < shape.length; i += 9) {
-        const [px, py, pz, nx, ny, nz] = shape.slice(i, i + 6);
+        const px = shape[i];
+        const py = shape[i + 1];
+        const pz = shape[i + 2];
+        const nx = shape[i + 3];
+        const ny = shape[i + 4];
+        const nz = shape[i + 5];
         solid.push(
           t.x + (px * cos + pz * sin) * t.size, y + py * t.size,
           -t.d + (pz * cos - px * sin) * t.size,
@@ -360,7 +369,7 @@
     const L = config.courseLength;
     for (const side of [-1, 1]) {
       const p = at(side * half, L);
-      box(v, p[0], p[1] + 2.5, p[2], 0.6, 5.6, 0.6, [0.12, 0.16, 0.28]);
+      box(v, p[0], p[1] + 3.9, p[2], 0.6, 8.4, 0.6, [0.12, 0.16, 0.28]);
     }
     const squares = 28;
     const width = (half * 2) / squares;
@@ -368,7 +377,8 @@
       for (let row = 0; row < 2; row++) {
         const color = (i + row) % 2 ? [0.08, 0.08, 0.10] : [0.98, 0.98, 0.98];
         const p = at(-half + width * (i + 0.5), L);
-        box(v, p[0], p[1] + 4.3 + row * 0.6, p[2], width, 0.6, 0.2, color);
+        // high above the camera, so the banner never fills the screen
+        box(v, p[0], p[1] + 7.0 + row * 0.6, p[2], width, 0.6, 0.2, color);
         const x0 = -half + width * i;
         quad(v, at(x0, L + row, 0.03), at(x0 + width, L + row, 0.03),
           at(x0 + width, L + row + 1, 0.03), at(x0, L + row + 1, 0.03), color);

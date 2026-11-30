@@ -3,7 +3,7 @@
 White Horizon is a 3D snowboarding game that is also a small machine learning project.
 Ride down a snowy mountain, jump ramps, collect stars, and race an AI rider that learned by practising.
 
-> **Status:** Playable with the first AI rider (Q-learning). Waiting to be tested on Ubuntu and Android.
+> **Status:** Playable on laptop and phone with the first AI rider (Q-learning).
 
 ![Carving, braking and a spin off a ramp](docs/images/gameplay.webp)
 
@@ -14,7 +14,7 @@ Ride down a snowy mountain, jump ramps, collect stars, and race an AI rider that
 Web link: **https://shimu-i.github.io/white-horizon/**
 
 Or open `play.html` in a web browser. Nothing needs to be installed.
-Steer with the arrow keys or A / D and jump with Space. Phones get on-screen buttons.
+Steer with the arrow keys or A / D and jump with Space. On a phone, slide to steer and tap to jump.
 Full steps are in [How to run](docs/HOW_TO_RUN.md).
 
 ## Working now
@@ -25,7 +25,8 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 - Q-learning AI rider with three learning stages ([results](docs/ML.md))
 - Snow groove, powder spray, falling snow, pine forest
 - Score, 3 lives and best scores
-- Touch controls for phones
+- Swipe controls (or buttons) for phones
+- Graphics that adjust to slower devices
 - Automatic tests on GitHub
 
 ## Planned features

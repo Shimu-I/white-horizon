@@ -47,14 +47,19 @@ Fill this in during T-001.
 | C-021 | Browser check with simulated Android phone (30) | Claude | 2026-12-01 | Passed |
 | C-022 | Recorded rides notice a changed score rule | Claude | 2026-12-01 | Passed (test failed as intended) |
 | C-023 | Package download from npm and PyPI | Claude | 2026-12-01 | Failed: blocked |
+| C-024 | Automatic tests with swipe controls and graphics settings (63) | Claude | 2026-12-01 | Passed |
+| C-025 | Browser check with swipe controls and settings (40) | Claude | 2026-12-01 | Passed |
+| C-026 | New rider model has the same corners as the old one | Claude | 2026-12-01 | Passed |
+| C-027 | Time per picture on a slowed processor ([update 012](updates/012-swipe-and-speed.md)) | Claude | 2026-12-01 | Done: much shorter |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
 | T-004 | New snow and trees | Shimu | 2026-11-29 | Partly checked: asked for more real snow |
-| T-005 | New board, snow, jumps and mountains | Shimu | | Not tested |
+| T-005 | New board, snow, jumps and mountains | Shimu | 2026-12-01 | Partly checked: lines 1, 2, 6, 8 and 9 passed |
 | T-006 | AI rider | Shimu | | Not tested |
-| T-007 | Android phone controls | Shimu | | Not tested |
-| T-008 | Web link and GitHub tests | Shimu | 2026-12-01 | Partly checked: runs green; link not yet opened |
+| T-007 | Android phone controls | Shimu | 2026-12-01 | Partly checked: buttons work but are unpleasant; not smooth |
+| T-008 | Web link and GitHub tests | Shimu | 2026-12-01 | Passed |
+| T-009 | Swipe controls and phone speed | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -159,19 +164,23 @@ T-005 replaces the open lines of T-002 and T-003 (the course is now longer than 
 
 | # | Check | Passed? |
 |---|---|---|
-| 1 | The snowboard looks better | |
-| 2 | The snow spray and groove look real enough | |
+| 1 | The snowboard looks better | Yes |
+| 2 | The snow spray and groove look real enough | Yes ("snow looks good") |
 | 3 | Steering and speed feel comfortable | |
 | 4 | Space jumps, and a hop can clear a rock | |
 | 5 | Ramps and spins work, landing feels fair | |
-| 6 | Stars are collected | |
+| 6 | Stars are collected | Yes (screenshot) |
 | 7 | All three mountains can be chosen, difficulty feels right | |
-| 8 | Finishing shows the result and saves a best score | |
-| 9 | Movement is smooth | |
+| 8 | Finishing shows the result and saves a best score | Yes (screenshot) |
+| 9 | Movement is smooth | Yes (laptop) |
 
-**Result:** Not tested
-**Date:**
+**Result:** Partly checked, from Shimu's message and screenshot
+**Date:** 2026-12-01
 **Notes:**
+- Laptop "MSI B7", Brave. The screenshot shows Pine Valley finished in 57.8 s with 12 stars,
+  100 trick points, score 1722 and "New best score!".
+- Lines 3, 4, 5 and 7 were not rated.
+- The screenshot showed the finish banner filling the screen (raised in update 012).
 
 ## T-006: AI rider
 | # | Check | Passed? |
@@ -194,12 +203,15 @@ Open the web link on the phone.
 | 3 | Jump works while steering | |
 | 4 | Tuck, Brake and pause work | |
 | 5 | Buttons do not cover the way ahead | |
-| 6 | Movement is smooth | |
+| 6 | Movement is smooth | No |
 
-**Result:** Not tested
-**Date:**
-**Phone model and browser:**
+**Result:** Partly checked, from Shimu's message
+**Date:** 2026-12-01
+**Phone model and browser:** Huawei Y6 Pro; browser not reported
 **Notes:**
+- The game works on the phone and the buttons work.
+- Pressing the buttons is difficult and does not feel good; Shimu asked for gestures.
+- Lines 1 to 5 were not rated one by one.
 
 ## T-008: web link and GitHub tests
 Switch on GitHub Pages as in [HOW_TO_RUN.md](HOW_TO_RUN.md).
@@ -208,16 +220,34 @@ Switch on GitHub Pages as in [HOW_TO_RUN.md](HOW_TO_RUN.md).
 |---|---|---|
 | 1 | The **Automatic tests** job is green | Yes |
 | 2 | The **Browser check** job is green | Yes |
-| 3 | The web link opens the game | |
+| 3 | The web link opens the game | Yes (laptop and phone) |
 
-**Result:** Partly checked, from Shimu's screenshot of the Actions page
+**Result:** Passed (lines 1 and 2 from Shimu's screenshot, line 3 from her message)
 **Date:** 2026-12-01
 **Notes:**
 - Run #3 (started by hand on `main`) is green, so the tests, browser check and publishing all succeeded.
 - Run #1 (branch `web-link`) is green.
 - Run #2 (the merge into `main`) failed, probably because Pages was not switched on yet.
   Claude has not seen its log.
-- Opening the web link is not reported yet.
+- Shimu reported on 2026-12-01 that the web link works on the laptop and the phone.
+
+## T-009: swipe controls and phone speed
+Open the web link on the phone and reload the page. Turn the phone sideways.
+
+| # | Check | Passed? |
+|---|---|---|
+| 1 | Sliding left and right steers comfortably | |
+| 2 | A tap jumps, and a second finger jumps while steering | |
+| 3 | Sliding up tucks and down brakes, without happening by accident | |
+| 4 | Movement is smoother than before | |
+| 5 | The finish banner no longer fills the screen | |
+
+Pause during a ride and write down the line "Drawing speed".
+
+**Result:** Not tested
+**Date:**
+**Drawing speed shown:**
+**Notes:**
 
 ## Template for new tests
 ```markdown

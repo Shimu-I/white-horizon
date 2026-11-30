@@ -11,6 +11,7 @@
     uniform mat4 viewProjection;
     uniform mat4 model;
     uniform vec3 eye;
+    uniform vec2 fogRange;
     varying vec3 vColor;
     varying vec3 vWorld;
     varying vec3 vNormal;
@@ -20,12 +21,13 @@
       vColor = color;
       vWorld = world.xyz;
       vNormal = mat3(model) * normal;
-      vFog = clamp((distance(world.xyz, eye) - 45.0) / 140.0, 0.0, 1.0);
+      vFog = clamp((distance(world.xyz, eye) - fogRange.x) / fogRange.y, 0.0, 1.0);
       gl_Position = viewProjection * world;
     }`;
 
   // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects;
-  // -1 draws glowing objects (stars).
+  // -1 draws glowing objects (stars). With PLAIN_SNOW the fine snow detail is left
+  // out, which is much less work for a slow graphics chip.
   const FRAGMENT = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -62,6 +64,7 @@
         // blue in the shade, warm white in the sun
         float sun = smoothstep(0.30, 0.80, facing);
         result = mix(vec3(0.68, 0.79, 0.95), vec3(0.955, 0.965, 0.985), sun) * vColor;
+        #ifndef PLAIN_SNOW
         float near = 1.0 - clamp((distance(vWorld, eye) - 8.0) / 40.0, 0.0, 1.0);
         result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
         if (near > 0.0) {   // fine detail only close to the camera, to stay fast
@@ -75,6 +78,7 @@
           float twinkle = fract(spark * 57.0 + eye.z * 0.35 + eye.x * 0.5);
           result += step(0.996, spark) * step(0.75, twinkle) * glint * 0.2 * near * near;
         }
+        #endif
       } else if (surface < -0.5) {
         result = vColor * (0.95 + 0.2 * facing) + vec3(0.06, 0.04, 0.0);
       } else {
@@ -134,10 +138,11 @@
     attribute vec4 color;
     uniform mat4 viewProjection;
     uniform vec3 eye;
+    uniform vec2 fogRange;
     varying vec4 vColor;
     void main() {
       gl_Position = viewProjection * vec4(position, 1.0);
-      float fog = clamp((distance(position, eye) - 45.0) / 140.0, 0.0, 1.0);
+      float fog = clamp((distance(position, eye) - fogRange.x) / fogRange.y, 0.0, 1.0);
       vColor = vec4(color.rgb, color.a * (1.0 - fog));
     }`;
   const GROOVE_FRAGMENT = `
@@ -145,8 +150,10 @@
     varying vec4 vColor;
     void main() { gl_FragColor = vColor; }`;
 
-  WH.createRenderer = function (canvas) {
-    const gl = canvas.getContext('webgl', { antialias: true });
+  // options.antialias: smooth edges (off on phones, where it costs too much)
+  WH.createRenderer = function (canvas, options) {
+    const gl = canvas.getContext('webgl',
+      { antialias: !options || options.antialias !== false });
     if (!gl) return null;
     const m = WH.math;
 
@@ -176,13 +183,16 @@
         attributes: attributes.map(([name, n]) => [gl.getAttribLocation(handle, name), n])
       };
     }
-    const solid = createProgram(VERTEX, FRAGMENT,
+    const solidProgram = (extra) => createProgram(VERTEX, extra + FRAGMENT,
       [['position', 3], ['normal', 3], ['color', 3]],
-      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']);
+      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf', 'fogRange']);
+    const fineSnow = solidProgram('');
+    const plainSnow = solidProgram('#define PLAIN_SNOW\n');
+    let solid = fineSnow;
     const flakes = createProgram(FLAKE_VERTEX, FLAKE_FRAGMENT,
       [['position', 3], ['size', 1], ['opacity', 1], ['seed', 1]], ['viewProjection', 'pixels']);
     const grooves = createProgram(GROOVE_VERTEX, GROOVE_FRAGMENT,
-      [['position', 3], ['color', 4]], ['viewProjection', 'eye']);
+      [['position', 3], ['color', 4]], ['viewProjection', 'eye', 'fogRange']);
 
     let current = null;
     let enabled = 0;
@@ -214,7 +224,8 @@
     const dynamic = () => ({ buffer: gl.createBuffer(), count: 0 });
     function refill(mesh, vertices, stride) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices instanceof Float32Array
+        ? vertices : new Float32Array(vertices), gl.DYNAMIC_DRAW);
       mesh.count = vertices.length / stride;
     }
     const variants = (count, shape) =>
@@ -226,9 +237,18 @@
       star: upload(WH.starShape())
     };
     const body = dynamic();
+    const bodyShape = new Float32Array(WH.BODY_ROOM);
+    const boards = { player: upload(WH.buildBoard('player')), robot: upload(WH.buildBoard('robot')) };
     const powder = dynamic();
     const furrow = dynamic();
-    const snowfall = WH.createSnowfall(320);
+    let quality = WH.QUALITY.high;
+    let snowfall = WH.createSnowfall(quality.flakes);
+
+    function setQuality(next) {
+      if (next === quality) return;
+      quality = next;
+      snowfall = WH.createSnowfall(quality.flakes);
+    }
 
     // ---------- the mountain currently shown ----------
     const PIECE = 40;
@@ -240,7 +260,7 @@
     let actors = [];        // movement and snow effects for each rider
 
     function free(mesh) { gl.deleteBuffer(mesh.buffer); }
-    function freePiece(p) { [p.snow, p.forest, ...p.shade].forEach(free); }
+    function freePiece(p) { [p.snow, p.forest, ...(p.shade || [])].filter(Boolean).forEach(free); }
 
     function setWorld(newWorld, newConfig) {
       if (level) {
@@ -260,19 +280,21 @@
     }
 
     // The ground is cut into pieces that are built shortly before they are seen.
-    function piece(index) {
-      let found = level.pieces.get(index);
-      if (!found) {
-        const from = index * PIECE;
+    // Builds the next missing part of a piece; returns true if there was one.
+    function buildPart(index) {
+      let p = level.pieces.get(index);
+      if (!p) level.pieces.set(index, p = {});
+      const from = index * PIECE;
+      if (!p.snow) {
+        p.snow = upload(WH.groundShape(from, from + PIECE, config));
+      } else if (!p.forest) {
         const forest = WH.forestShape(level.trees, from, from + PIECE, config);
-        found = {
-          snow: upload(WH.groundShape(from, from + PIECE, config)),
-          forest: upload(forest.solid),
-          shade: forest.shade.map(upload)
-        };
-        level.pieces.set(index, found);
+        p.forest = upload(forest.solid);
+        p.shade = forest.shade.map(upload);
+      } else {
+        return false;
       }
-      return found;
+      return true;
     }
 
     function draw(mesh, matrix, surface, alpha) {
@@ -302,7 +324,7 @@
       const base = m.chain(m.translate(x, -d * drop + up, -d), m.rotateX(-config.slope),
         m.rotateY(turn));
       seeThrough(true);
-      for (const [size, dark] of SHADOWS) {
+      for (const [size, dark] of quality.shadows > 1 ? SHADOWS : [[0.9, 0.24]]) {
         const stretch = new Float32Array([
           across * size, 0, 0, 0, 0, 1, 0, 0, 0, 0, along * size, 0, 0, 0, 0, 1]);
         draw(shared.shadow, m.multiply(base, stretch), 0, dark * (strength || 1));
@@ -317,6 +339,7 @@
           animator: WH.createAnimator(config), effects: WH.createEffects(config), state: null
         };
       }
+      actor.effects.amount = quality.spray;
       if (actor.state !== state) {      // a new run started
         actor.state = state;
         actor.animator.reset();
@@ -341,9 +364,11 @@
       const standing = 1 - pose.fall;
       const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
       const lift = Math.abs(Math.sin(roll)) * 0.18 + pose.fall * 0.2;
-      refill(body, WH.buildRider(pose, style), 9);
-      draw(body, m.chain(onSlope, m.translate(0, lift, 0),
-        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll)));
+      const place = m.chain(onSlope, m.translate(0, lift, 0),
+        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll));
+      draw(boards[style === 'robot' ? 'robot' : 'player'], place);
+      refill(body, WH.buildBody(pose, style, quality.detail, bodyShape), 9);
+      draw(body, place);
     }
 
     // view: { riders: [{ state, action, style }], dt, time }; the camera follows riders[0]
@@ -358,8 +383,7 @@
       const state = riders[0].state;
 
       // phones have very dense screens: drawing fewer pixels keeps the game smooth
-      const most = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
-      const ratio = Math.min(window.devicePixelRatio || 1, most);
+      const ratio = Math.min(window.devicePixelRatio || 1, quality.pixels);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {
@@ -380,17 +404,25 @@
       const viewProjection = m.multiply(
         m.perspective(fov, aspect, 0.5, 400), m.lookAt(eye, target));
 
+      solid = quality.plainSnow ? plainSnow : fineSnow;
       use(solid);
       gl.uniformMatrix4fv(solid.uniform.viewProjection, false, viewProjection);
+      gl.uniform2fv(solid.uniform.fogRange, quality.fog);
       gl.uniform3fv(solid.uniform.eye, eye);
       gl.uniform3fv(solid.uniform.sky, SKY);
       gl.uniform1f(solid.uniform.trackHalf, config.halfWidth + 0.6);
 
       const still = m.model(0, 0, 0);
       const first = Math.floor((state.d - 30) / PIECE);
-      const last = Math.floor((state.d + 185) / PIECE);
+      const last = Math.floor((state.d + quality.view) / PIECE);
       const near = [];
-      for (let i = first; i <= last; i++) near.push(piece(i));
+      let built = false;
+      for (let i = first; i <= last; i++) {
+        while (buildPart(i)) built = true;
+        near.push(level.pieces.get(i));
+      }
+      // Prepare the next piece a part at a time, to avoid a stutter later.
+      if (!built) buildPart(last + 1);
       for (const [index, old] of level.pieces) {     // free what was left behind
         if (index < first - KEEP || index > last + KEEP) {
           freePiece(old);
@@ -408,12 +440,13 @@
         }
         return out;
       };
-      const obstacles = seen(world.obstacles, 170);
+      const obstacles = seen(world.obstacles, quality.objects);
 
       // shadows first, falling away from the sun
       seeThrough(true);
       for (const p of near) {
-        p.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
+        p.shade.slice(0, quality.shadows).forEach(
+          (mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
       }
       seeThrough(false);
       for (const o of obstacles) {
@@ -432,11 +465,11 @@
             m.model(0, 0, 0, o.d, o.size)));
         }
       }
-      for (const r of seen(world.ramps, 170)) {
+      for (const r of seen(world.ramps, quality.objects)) {
         draw(level.ramp, m.chain(m.translate(r.x, -r.d * drop, -r.d), m.rotateX(-config.slope)));
       }
       const time = view.time || 0;
-      for (const s of seen(world.stars, 140)) {
+      for (const s of seen(world.stars, quality.stars)) {
         if (state.taken.has(s)) continue;
         const bob = 0.8 + s.y + Math.sin(time * 3 + s.d) * 0.08;
         draw(shared.star, m.model(s.x, -s.d * drop + bob, -s.d, time * 2.5 + s.d, 1), -1);
@@ -446,6 +479,7 @@
       use(grooves);
       gl.uniformMatrix4fv(grooves.uniform.viewProjection, false, viewProjection);
       gl.uniform3fv(grooves.uniform.eye, eye);
+      gl.uniform2fv(grooves.uniform.fogRange, quality.fog);
       const lines = [];
       for (const r of riders) r.effects.groove(r.state, lines);
       refill(furrow, lines, 7);
@@ -472,6 +506,6 @@
       seeThrough(false);
     }
 
-    return { render, setWorld };
+    return { render, setWorld, setQuality };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

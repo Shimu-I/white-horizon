@@ -12,8 +12,19 @@ GitHub Pages was switched on and the game was published on 2026-12-01. Every cha
 `main` is published automatically. A green run in the **Actions** tab means it succeeded.
 To publish again by hand: **Actions**, **Tests and web link**, **Run workflow** on `main`.
 
-**On the phone:** turn it sideways for a wider view. Hold the left and right arrows to steer
-(slide your thumb between them). **Jump**, **Tuck** and **Brake** are on the right, pause is at the top right.
+**On the phone:** turn it sideways for a wider view. Reload the page to get the newest version.
+
+| Gesture | Action |
+|---|---|
+| Slide left or right, anywhere | Steer; further slides turn more sharply. In the air: spin |
+| Tap | Jump |
+| Touch with a second finger | Jump while steering |
+| Slide up / down | Tuck / brake |
+| II (top right) | Pause |
+
+Prefer buttons? Choose **Settings**, then **Buttons**.
+
+**Slow or jerky?** In **Settings** choose **Smooth** graphics. The pause screen shows the drawing speed.
 
 ## 1. Get the project
 First time:

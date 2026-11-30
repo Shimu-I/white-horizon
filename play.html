@@ -188,7 +188,30 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   height: 44px;
 }
 #view { touch-action: none; }
-#panel-touch { margin: 0 0 4px; font-size: 14px; }
+#panel-touch, #panel-swipe { margin: 0 0 4px; font-size: 14px; }
+#panel-speed { margin: 4px 0; font-size: 12px; color: #46617a; }
+
+/* swipe controls: a ring where the thumb started and a dot under the thumb */
+#stick { position: fixed; top: 0; left: 0; pointer-events: none; }
+#stick::before, #stick i {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+#stick::before {
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  border: 3px solid rgba(18, 38, 58, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+}
+#stick i {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  background: rgba(21, 101, 192, 0.6);
+  border: 2px solid #fff;
+}
 
 body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
 body.touch .stat { min-width: 0; padding: 3px 8px; }
@@ -258,6 +281,8 @@ body.touch #brain { bottom: 12px; }
     </div>
   </div>
   <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
+  <!-- Swipe controls: shows where the thumb started and where it is now. -->
+  <div id="stick" aria-hidden="true" hidden><i></i></div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
@@ -268,6 +293,10 @@ body.touch #brain { bottom: 12px; }
       <fieldset id="menu-ai-box" hidden><legend>AI rider</legend><div id="menu-ai" class="choices"></div></fieldset>
       <p id="menu-note"></p>
     </div>
+    <div id="settings" hidden>
+      <fieldset id="settings-controls-box"><legend>Phone controls</legend><div id="settings-controls" class="choices"></div></fieldset>
+      <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
+    </div>
     <dl id="panel-controls">
       <dt>Left / Right or A / D</dt><dd>Steer (spin while in the air)</dd>
       <dt>Space</dt><dd>Jump</dd>
@@ -275,10 +304,14 @@ body.touch #brain { bottom: 12px; }
       <dt>Down or S</dt><dd>Brake</dd>
       <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
+    <p id="panel-swipe" hidden>Slide your thumb left or right to steer. Tap to jump. Slide up to tuck, down to brake.
+In the air, slide to spin. Turn the phone sideways for a wider view.</p>
     <p id="panel-touch" hidden>Hold the arrows to steer (spin in the air). Jump, Tuck and Brake are on the right.
 Turn the phone sideways for a wider view.</p>
+    <p id="panel-speed" hidden></p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
+    <button id="settings-button" type="button" class="quiet" hidden>Settings</button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -810,6 +843,193 @@ Turn the phone sideways for a wider view.</p>
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
+// Graphics settings for fast and slow devices. In "auto" the game watches how
+// long each picture takes and turns the settings down if the device struggles.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+
+  // pixels: most screen pixels drawn per CSS pixel. view/objects/stars: how far
+  // ahead things are drawn (m). fog: [start, length] (m). flakes: falling snow.
+  // spray: share of flying snow. detail: roundness of the rider. shadows: layers.
+  WH.QUALITY = Object.freeze({
+    high: Object.freeze({ id: 'high', pixels: 2, view: 185, objects: 170, stars: 140,
+      fog: [45, 140], flakes: 320, spray: 1, detail: 1, plainSnow: false, shadows: 2 }),
+    medium: Object.freeze({ id: 'medium', pixels: 1.25, view: 150, objects: 135, stars: 120,
+      fog: [35, 115], flakes: 150, spray: 0.65, detail: 0.7, plainSnow: false, shadows: 1 }),
+    low: Object.freeze({ id: 'low', pixels: 1, view: 115, objects: 100, stars: 100,
+      fog: [25, 90], flakes: 60, spray: 0.4, detail: 0.55, plainSnow: true, shadows: 1 })
+  });
+
+  WH.QUALITY_CHOICES = Object.freeze(['auto', 'smooth', 'sharp']);
+
+  const SLOWEST = 1 / 36;    // auto turns down below about 36 pictures per second
+  const WINDOW = 2;          // seconds measured before deciding
+  const SETTLE = 1;          // seconds ignored after a start or a change
+
+  // choice: 'auto', 'smooth' or 'sharp'. touch: true for phones and tablets.
+  WH.createQuality = function (choice, touch) {
+    let wanted;
+    let level;
+    let time = 0;
+    let frames = 0;
+    let wait = SETTLE;
+    let fps = 0;
+
+    function restart() {
+      time = 0;
+      frames = 0;
+      wait = SETTLE;
+    }
+
+    function choose(next) {
+      wanted = WH.QUALITY_CHOICES.includes(next) ? next : 'auto';
+      level = wanted === 'smooth' ? 'low' : wanted === 'sharp' ? 'high'
+        : touch ? 'medium' : 'high';
+      fps = 0;
+      restart();
+    }
+
+    // Call once for every picture drawn while riding, with the time since the last
+    // one in seconds. Returns true when the settings changed.
+    function frame(seconds) {
+      if (!(seconds > 0) || seconds > 0.5) return false;   // a pause, not slowness
+      if (wait > 0) {
+        wait -= seconds;
+        return false;
+      }
+      time += seconds;
+      frames++;
+      if (time < WINDOW) return false;
+      const average = time / frames;
+      fps = Math.round(1 / average);
+      time = 0;
+      frames = 0;
+      if (wanted !== 'auto' || average <= SLOWEST || level === 'low') return false;
+      level = level === 'high' ? 'medium' : 'low';
+      wait = SETTLE;
+      return true;
+    }
+
+    choose(choice);
+    return {
+      choose, frame, restart,
+      get choice() { return wanted; },
+      get settings() { return WH.QUALITY[level]; },
+      get fps() { return fps; }      // 0 until it has been measured
+    };
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Swipe controls for touch screens. No drawing and no page code here, so it can
+// be tested without a screen. Positions are in CSS pixels, times in seconds.
+//
+//   slide left or right   steer; the further you slide, the sharper the turn
+//   tap                   jump (a second finger touching also jumps)
+//   slide up / down       tuck / brake
+//   in the air            sliding spins the board; holding still does not
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  WH.SWIPE = Object.freeze({
+    dead: 8,        // sliding less than this means "straight"
+    reach: 85,      // sliding this far turns as sharply as possible
+    drag: 105,      // further than this, the starting point follows the finger
+    upDown: 55,     // sliding this far up or down tucks or brakes
+    spin: 60,       // in the air: sliding this far spins at full speed
+    tapTime: 0.28,  // a tap is shorter than this ...
+    tapMove: 14     // ... and moves less than this
+  });
+  const S = WH.SWIPE;
+
+  // How far past the dead zone, from -1 to 1.
+  const share = (distance, full) => Math.sign(distance) *
+    clamp((Math.abs(distance) - S.dead) / (full - S.dead), 0, 1);
+
+  WH.createGestures = function () {
+    let finger = null;        // the finger that steers
+    let jump = false;
+    let airborne = false;
+
+    function down(id, x, y, time) {
+      if (finger) {           // any other finger: jump at once
+        jump = true;
+        return;
+      }
+      finger = { id, x, y, startX: x, startY: y, atX: x, atY: y, airX: x, time, moved: 0 };
+    }
+
+    function move(id, x, y) {
+      if (!finger || finger.id !== id) return;
+      finger.atX = x;
+      finger.atY = y;
+      finger.moved = Math.max(finger.moved, Math.hypot(x - finger.startX, y - finger.startY));
+      // drag the starting point along, so turning back never needs a long slide
+      finger.x = clamp(finger.x, x - S.drag, x + S.drag);
+      finger.y = clamp(finger.y, y - S.drag, y + S.drag);
+    }
+
+    function up(id, time, cancelled) {
+      if (!finger || finger.id !== id) return;
+      if (!cancelled && time - finger.time <= S.tapTime && finger.moved <= S.tapMove) jump = true;
+      finger = null;
+    }
+
+    function reset() {
+      finger = null;
+      jump = false;
+      airborne = false;
+    }
+
+    // The action for one step of the game. Call it for every step.
+    function action(state, config) {
+      const out = { steer: 0, lean: 0, tuck: false, brake: false, jump };
+      jump = false;
+      const flying = Boolean(state.airborne);
+      if (finger && flying !== airborne) {
+        if (flying) finger.airX = finger.atX;       // spin is measured from the take-off
+        else {                                      // after landing keep the current direction
+          const turned = clamp(state.heading / config.maxHeading, -1, 1);
+          const offset = turned ? Math.sign(turned) * (S.dead + Math.abs(turned) * (S.reach - S.dead)) : 0;
+          finger.x = finger.atX - offset;
+        }
+      }
+      airborne = flying;
+      if (!finger) return out;
+      if (flying) {
+        out.steer = share(finger.atX - finger.airX, S.spin);
+        return out;
+      }
+      const wanted = share(finger.atX - finger.x, S.reach);
+      // turn towards the direction the finger asks for, then hold it
+      const turn = clamp((wanted * config.maxHeading - state.heading) * 8, -1, 1);
+      // exactly 0 would let the board straighten by itself while the finger is held
+      out.steer = turn || 1e-9;
+      out.lean = wanted;
+      if (out.jump) out.steer = 0;      // the step that leaves the snow must not spin
+      const lift = finger.atY - finger.y;
+      out.tuck = lift < -S.upDown;
+      out.brake = lift > S.upDown;
+      return out;
+    }
+
+    return {
+      down, move, up, reset, action,
+      // where to draw the ring and the knob, or null
+      get stick() {
+        return finger ? { x: finger.x, y: finger.y, atX: finger.atX, atY: finger.atY } : null;
+      }
+    };
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
 // The few 4x4 matrix operations the renderer needs (column-major, as WebGL expects).
 (function (root) {
   const WH = root.WH || (root.WH = {});
@@ -945,7 +1165,9 @@ Turn the phone sideways for a wider view.</p>
       const moving = riding && !down;
       const braking = moving && Boolean(a.brake);
       const flying = moving && Boolean(state.airborne);
-      const steer = moving && !flying ? clamp(a.steer || 0, -1, 1) : 0;
+      // "lean" lets touch steering show how hard the player is turning.
+      const wanted = a.lean !== undefined ? a.lean : a.steer || 0;
+      const steer = moving && !flying ? clamp(wanted, -1, 1) : 0;
       const speed = clamp((state.speed - c.minSpeed) / 22, 0, 1);
 
       const approach = (key, target, rate) => {
@@ -1045,50 +1267,109 @@ Turn the phone sideways for a wider view.</p>
     list.push(p[0], p[1], p[2], n[0], n[1], n[2], color[0], color[1], color[2]);
   }
 
+  // How finely round shapes are cut: 1 = full, less for slow devices.
+  let fine = 1;
+  const parts = (n, least) => Math.max(least, Math.round(n * fine));
+
+  // The body is rebuilt every frame, so it is written straight into a reused
+  // block of numbers. Creating many small lists here was too slow for phones.
+  const ROOM = 27 * 20000;                  // room for 20000 triangles
+  const scratch = new Float32Array(ROOM);
+
+  function put(out, x, y, z, nx, ny, nz, color) {
+    const i = out.used;
+    const data = out.data;
+    data[i] = x; data[i + 1] = y; data[i + 2] = z;
+    data[i + 3] = nx; data[i + 4] = ny; data[i + 5] = nz;
+    data[i + 6] = color[0]; data[i + 7] = color[1]; data[i + 8] = color[2];
+    out.used = i + 9;
+  }
+
+  // Directions on a ball, worked out once for each fineness.
+  const balls = new Map();
+  function directions(sides, rings, from) {
+    const key = `${sides} ${rings} ${from}`;
+    let table = balls.get(key);
+    if (!table) {
+      table = [];
+      for (let r = 0; r <= rings; r++) {
+        const phi = (from + (1 - from) * (r / rings) - 0.5) * Math.PI;
+        for (let s = 0; s <= sides; s++) {
+          const theta = (s / sides) * Math.PI * 2;
+          table.push(Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta));
+        }
+      }
+      balls.set(key, table);
+    }
+    return table;
+  }
+  const grid = new Float32Array(6 * 600);   // the corners of one blob
+
   // A rounded blob. axes = three directions with their half sizes already applied.
-  function blob(list, center, ax, ay, az, color, sides = 12, rings = 8, from = 0) {
-    const at = (ring, side) => {
-      const v = from + (1 - from) * (ring / rings);
-      const phi = (v - 0.5) * Math.PI;
-      const theta = (side / sides) * Math.PI * 2;
-      const u = [Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta)];
-      const p = add(center, add(mul(ax, u[0]), add(mul(ay, u[1]), mul(az, u[2]))));
-      const n = unit(add(mul(ax, u[0] / dot(ax, ax)),
-        add(mul(ay, u[1] / dot(ay, ay)), mul(az, u[2] / dot(az, az)))));
-      return [p, n];
+  function blob(out, center, ax, ay, az, color, wantedSides = 12, wantedRings = 8, from = 0) {
+    const sides = parts(wantedSides, 6);
+    const rings = parts(wantedRings, 3);
+    const table = directions(sides, rings, from);
+    const a = 1 / dot(ax, ax);
+    const b = 1 / dot(ay, ay);
+    const c = 1 / dot(az, az);
+    for (let k = 0; k < table.length / 3; k++) {
+      const u = table[k * 3];
+      const v = table[k * 3 + 1];
+      const w = table[k * 3 + 2];
+      const nx = ax[0] * u * a + ay[0] * v * b + az[0] * w * c;
+      const ny = ax[1] * u * a + ay[1] * v * b + az[1] * w * c;
+      const nz = ax[2] * u * a + ay[2] * v * b + az[2] * w * c;
+      const size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      grid[k * 6] = center[0] + ax[0] * u + ay[0] * v + az[0] * w;
+      grid[k * 6 + 1] = center[1] + ax[1] * u + ay[1] * v + az[1] * w;
+      grid[k * 6 + 2] = center[2] + ax[2] * u + ay[2] * v + az[2] * w;
+      grid[k * 6 + 3] = nx / size;
+      grid[k * 6 + 4] = ny / size;
+      grid[k * 6 + 5] = nz / size;
+    }
+    const corner = (k) => {
+      const i = k * 6;
+      put(out, grid[i], grid[i + 1], grid[i + 2], grid[i + 3], grid[i + 4], grid[i + 5], color);
     };
+    const row = sides + 1;
     for (let r = 0; r < rings; r++) {
       for (let s = 0; s < sides; s++) {
-        const a = at(r, s);
-        const b = at(r, s + 1);
-        const d = at(r + 1, s);
-        const e = at(r + 1, s + 1);
-        for (const [p, n] of [a, d, b, b, d, e]) vertex(list, p, n, color);
+        const low = r * row + s;
+        const high = low + row;
+        corner(low); corner(high); corner(low + 1);
+        corner(low + 1); corner(high); corner(high + 1);
       }
     }
   }
 
-  const ball = (list, center, r, color) =>
-    blob(list, center, [r, 0, 0], [0, r, 0], [0, 0, r], color, 10, 7);
+  const ball = (out, center, r, color) =>
+    blob(out, center, [r, 0, 0], [0, r, 0], [0, 0, r], color, 10, 7);
 
   // A rounded limb from a to b, with a different thickness at each end.
-  function limb(list, a, b, ra, rb, color, sides = 10) {
+  function limb(out, a, b, ra, rb, color, wantedSides = 10) {
+    const sides = parts(wantedSides, 5);
     const axis = unit(sub(b, a));
     const helper = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const u = unit(cross(axis, helper));
     const v = cross(axis, u);
-    for (let i = 0; i < sides; i++) {
-      const corners = [i, i + 1].map((k) => {
-        const t = (k / sides) * Math.PI * 2;
-        const n = add(mul(u, Math.cos(t)), mul(v, Math.sin(t)));
-        return { n, low: add(a, mul(n, ra)), high: add(b, mul(n, rb)) };
-      });
-      const [p, q] = corners;
-      vertex(list, p.low, p.n, color); vertex(list, q.low, q.n, color); vertex(list, p.high, p.n, color);
-      vertex(list, p.high, p.n, color); vertex(list, q.low, q.n, color); vertex(list, q.high, q.n, color);
+    const around = (k) => {
+      const t = (k / sides) * Math.PI * 2;
+      const cos = Math.cos(t);
+      const sin = Math.sin(t);
+      return [u[0] * cos + v[0] * sin, u[1] * cos + v[1] * sin, u[2] * cos + v[2] * sin];
+    };
+    const corner = (end, r, n) =>
+      put(out, end[0] + n[0] * r, end[1] + n[1] * r, end[2] + n[2] * r, n[0], n[1], n[2], color);
+    let p = around(0);
+    for (let i = 1; i <= sides; i++) {
+      const q = around(i);
+      corner(a, ra, p); corner(a, ra, q); corner(b, rb, p);
+      corner(b, rb, p); corner(a, ra, q); corner(b, rb, q);
+      p = q;
     }
-    ball(list, a, ra, color);
-    ball(list, b, rb, color);
+    ball(out, a, ra, color);
+    ball(out, b, rb, color);
   }
 
   // ---------- snowboard ----------
@@ -1130,7 +1411,9 @@ Turn the phone sideways for a wider view.</p>
     };
     const face = (a, b, c, d, color) => {
       const n = unit(cross(sub(b, a), sub(c, a)));
-      for (const p of [a, b, c, a, c, d]) vertex(list, p, n, color);
+      for (const p of [a, b, c, a, c, d]) {
+        list.push(p[0], p[1], p[2], n[0], n[1], n[2], color[0], color[1], color[2]);
+      }
     };
     for (let i = 0; i < along; i++) {
       const a = section(i);
@@ -1167,13 +1450,33 @@ Turn the phone sideways for a wider view.</p>
   const robotArt = (u, v) => (Math.floor(v * 12 + Math.abs(u) * 2) % 2 === 0
     ? [0.10, 0.30, 0.75] : [0.93, 0.74, 0.14]);
 
-  // style: 'player' (red) or 'robot' (the AI rider, blue and gold)
-  WH.buildRider = function (pose, style) {
+  // Shapes use smooth shading: position, normal and colour for every corner.
+  // The board never changes shape, so it can be built once and kept.
+  WH.buildBoard = function (style) {
     const list = [];
+    board(list, { rim: BOARD.rim, art: style === 'robot' ? robotArt : artwork });
+    return list;
+  };
+
+  // The whole rider. style: 'player' (red) or 'robot' (the AI rider, blue and gold)
+  WH.buildRider = function (pose, style) {
+    const deck = WH.buildBoard(style);
+    const body = WH.buildBody(pose, style);
+    const all = new Float32Array(deck.length + body.length);
+    all.set(deck);
+    all.set(body, deck.length);
+    return all;
+  };
+
+  // Everything above the board. detail: 1 = full, 0.5 = fewer triangles.
+  // "into" (a Float32Array of WH.BODY_ROOM numbers) avoids making a new copy.
+  WH.BODY_ROOM = ROOM;
+  WH.buildBody = function (pose, style, detail, into) {
+    const list = { data: into || scratch, used: 0 };
+    fine = detail || 1;
     const k = WH.riderSkeleton(pose);
     const robot = style === 'robot';
     const C = robot ? Object.assign({}, COLORS, ROBOT) : COLORS;
-    board(list, { rim: BOARD.rim, art: robot ? robotArt : artwork });
 
     k.legs.forEach((leg) => {
       const a = leg.ankle;
@@ -1236,7 +1539,8 @@ Turn the phone sideways for a wider view.</p>
       ball(list, add(k.head, add(mul(sideways, 0.148 * s), [0, -0.01, 0])), 0.04, C.jacketDark);
     }
     ball(list, add(k.head, [0, 0.19, 0]), 0.028, C.trim);
-    return list;
+    const written = list.data.subarray(0, list.used);
+    return into ? written : written.slice();
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
@@ -1284,7 +1588,7 @@ Turn the phone sideways for a wider view.</p>
     }
 
     function burst(state, count, spread) {
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count * api.amount; i++) {
         const angle = random() * Math.PI * 2;
         const power = random() * spread;
         add(i % 3 === 0, state.x + Math.cos(angle) * 0.3, state.d + Math.sin(angle) * 0.3, 0.1,
@@ -1320,7 +1624,7 @@ Turn the phone sideways for a wider view.</p>
       // How hard the edge digs in decides how much snow flies.
       const edge = grounded ? Math.max(0, Math.abs(pose.lean) - 0.12) + pose.brake * 1.3 : 0;
       const fast = Math.min(1, state.speed / 25);
-      owed += (grounded ? 22 * fast + edge * (110 + state.speed * 24) : 0) * dt;
+      owed += (grounded ? 22 * fast + edge * (110 + state.speed * 24) : 0) * api.amount * dt;
       const away = pose.lean > 0 ? -1 : 1;      // snow leaves from the digging edge
       while (owed >= 1) {
         owed -= 1;
@@ -1408,7 +1712,9 @@ Turn the phone sideways for a wider view.</p>
       return out;
     }
 
-    return { update, particles, groove, reset, spray, track };
+    // amount: how much snow flies (1 = all of it; less on slow devices)
+    const api = { amount: 1, update, particles, groove, reset, spray, track };
+    return api;
   };
 
   // Snow falling around the rider. "time" in seconds; the same inputs give the same picture.
@@ -1654,17 +1960,20 @@ Turn the phone sideways for a wider view.</p>
 
     const v = [];
     const stepD = 2;
+    const add = (p) => { for (let k = 0; k < 9; k++) v.push(p[k]); };
+    // Each row of corners is shared by the strip before it and the strip after it.
+    let row = columns.map((x) => corner(x, from));
     for (let d = from; d < to; d += stepD) {
       const next = Math.min(d + stepD, to);
-      let a = corner(columns[0], d);
-      let b = corner(columns[0], next);
+      const after = columns.map((x) => corner(x, next));
       for (let i = 1; i < columns.length; i++) {
-        const c = corner(columns[i], d);
-        const e = corner(columns[i], next);
-        v.push(...a, ...c, ...e, ...a, ...e, ...b);
-        a = c;
-        b = e;
+        const a = row[i - 1];
+        const b = after[i - 1];
+        const c = row[i];
+        const e = after[i];
+        add(a); add(c); add(e); add(a); add(e); add(b);
       }
+      row = after;
     }
     return v;
   };
@@ -1690,9 +1999,10 @@ Turn the phone sideways for a wider view.</p>
 
   // Joins all forest trees between "from" and "to" into one shape, with their shadows.
   // Drawing a few big shapes is much faster than drawing every tree separately.
+  let simpleShapes = null;      // made once, then copied for every tree
   WH.forestShape = function (trees, from, to, config) {
     const drop = Math.tan(config.slope);
-    const shapes = TREES.map((_, i) => WH.treeShape(i, true));
+    if (!simpleShapes) simpleShapes = TREES.map((_, i) => WH.treeShape(i, true));
     const circle = WH.shadowShape();
     const solid = [];
     const shade = [[], []];     // wide faint shadow, small darker middle
@@ -1701,9 +2011,14 @@ Turn the phone sideways for a wider view.</p>
       const y = -t.d * drop + WH.snowHeight(t.x, t.d, config);
       const cos = Math.cos(t.turn);
       const sin = Math.sin(t.turn);
-      const shape = shapes[t.variant];
+      const shape = simpleShapes[t.variant];
       for (let i = 0; i < shape.length; i += 9) {
-        const [px, py, pz, nx, ny, nz] = shape.slice(i, i + 6);
+        const px = shape[i];
+        const py = shape[i + 1];
+        const pz = shape[i + 2];
+        const nx = shape[i + 3];
+        const ny = shape[i + 4];
+        const nz = shape[i + 5];
         solid.push(
           t.x + (px * cos + pz * sin) * t.size, y + py * t.size,
           -t.d + (pz * cos - px * sin) * t.size,
@@ -1799,7 +2114,7 @@ Turn the phone sideways for a wider view.</p>
     const L = config.courseLength;
     for (const side of [-1, 1]) {
       const p = at(side * half, L);
-      box(v, p[0], p[1] + 2.5, p[2], 0.6, 5.6, 0.6, [0.12, 0.16, 0.28]);
+      box(v, p[0], p[1] + 3.9, p[2], 0.6, 8.4, 0.6, [0.12, 0.16, 0.28]);
     }
     const squares = 28;
     const width = (half * 2) / squares;
@@ -1807,7 +2122,8 @@ Turn the phone sideways for a wider view.</p>
       for (let row = 0; row < 2; row++) {
         const color = (i + row) % 2 ? [0.08, 0.08, 0.10] : [0.98, 0.98, 0.98];
         const p = at(-half + width * (i + 0.5), L);
-        box(v, p[0], p[1] + 4.3 + row * 0.6, p[2], width, 0.6, 0.2, color);
+        // high above the camera, so the banner never fills the screen
+        box(v, p[0], p[1] + 7.0 + row * 0.6, p[2], width, 0.6, 0.2, color);
         const x0 = -half + width * i;
         quad(v, at(x0, L + row, 0.03), at(x0 + width, L + row, 0.03),
           at(x0 + width, L + row + 1, 0.03), at(x0, L + row + 1, 0.03), color);
@@ -1833,6 +2149,7 @@ Turn the phone sideways for a wider view.</p>
     uniform mat4 viewProjection;
     uniform mat4 model;
     uniform vec3 eye;
+    uniform vec2 fogRange;
     varying vec3 vColor;
     varying vec3 vWorld;
     varying vec3 vNormal;
@@ -1842,12 +2159,13 @@ Turn the phone sideways for a wider view.</p>
       vColor = color;
       vWorld = world.xyz;
       vNormal = mat3(model) * normal;
-      vFog = clamp((distance(world.xyz, eye) - 45.0) / 140.0, 0.0, 1.0);
+      vFog = clamp((distance(world.xyz, eye) - fogRange.x) / fogRange.y, 0.0, 1.0);
       gl_Position = viewProjection * world;
     }`;
 
   // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects;
-  // -1 draws glowing objects (stars).
+  // -1 draws glowing objects (stars). With PLAIN_SNOW the fine snow detail is left
+  // out, which is much less work for a slow graphics chip.
   const FRAGMENT = `
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
@@ -1884,6 +2202,7 @@ Turn the phone sideways for a wider view.</p>
         // blue in the shade, warm white in the sun
         float sun = smoothstep(0.30, 0.80, facing);
         result = mix(vec3(0.68, 0.79, 0.95), vec3(0.955, 0.965, 0.985), sun) * vColor;
+        #ifndef PLAIN_SNOW
         float near = 1.0 - clamp((distance(vWorld, eye) - 8.0) / 40.0, 0.0, 1.0);
         result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
         if (near > 0.0) {   // fine detail only close to the camera, to stay fast
@@ -1897,6 +2216,7 @@ Turn the phone sideways for a wider view.</p>
           float twinkle = fract(spark * 57.0 + eye.z * 0.35 + eye.x * 0.5);
           result += step(0.996, spark) * step(0.75, twinkle) * glint * 0.2 * near * near;
         }
+        #endif
       } else if (surface < -0.5) {
         result = vColor * (0.95 + 0.2 * facing) + vec3(0.06, 0.04, 0.0);
       } else {
@@ -1956,10 +2276,11 @@ Turn the phone sideways for a wider view.</p>
     attribute vec4 color;
     uniform mat4 viewProjection;
     uniform vec3 eye;
+    uniform vec2 fogRange;
     varying vec4 vColor;
     void main() {
       gl_Position = viewProjection * vec4(position, 1.0);
-      float fog = clamp((distance(position, eye) - 45.0) / 140.0, 0.0, 1.0);
+      float fog = clamp((distance(position, eye) - fogRange.x) / fogRange.y, 0.0, 1.0);
       vColor = vec4(color.rgb, color.a * (1.0 - fog));
     }`;
   const GROOVE_FRAGMENT = `
@@ -1967,8 +2288,10 @@ Turn the phone sideways for a wider view.</p>
     varying vec4 vColor;
     void main() { gl_FragColor = vColor; }`;
 
-  WH.createRenderer = function (canvas) {
-    const gl = canvas.getContext('webgl', { antialias: true });
+  // options.antialias: smooth edges (off on phones, where it costs too much)
+  WH.createRenderer = function (canvas, options) {
+    const gl = canvas.getContext('webgl',
+      { antialias: !options || options.antialias !== false });
     if (!gl) return null;
     const m = WH.math;
 
@@ -1998,13 +2321,16 @@ Turn the phone sideways for a wider view.</p>
         attributes: attributes.map(([name, n]) => [gl.getAttribLocation(handle, name), n])
       };
     }
-    const solid = createProgram(VERTEX, FRAGMENT,
+    const solidProgram = (extra) => createProgram(VERTEX, extra + FRAGMENT,
       [['position', 3], ['normal', 3], ['color', 3]],
-      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf']);
+      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf', 'fogRange']);
+    const fineSnow = solidProgram('');
+    const plainSnow = solidProgram('#define PLAIN_SNOW\n');
+    let solid = fineSnow;
     const flakes = createProgram(FLAKE_VERTEX, FLAKE_FRAGMENT,
       [['position', 3], ['size', 1], ['opacity', 1], ['seed', 1]], ['viewProjection', 'pixels']);
     const grooves = createProgram(GROOVE_VERTEX, GROOVE_FRAGMENT,
-      [['position', 3], ['color', 4]], ['viewProjection', 'eye']);
+      [['position', 3], ['color', 4]], ['viewProjection', 'eye', 'fogRange']);
 
     let current = null;
     let enabled = 0;
@@ -2036,7 +2362,8 @@ Turn the phone sideways for a wider view.</p>
     const dynamic = () => ({ buffer: gl.createBuffer(), count: 0 });
     function refill(mesh, vertices, stride) {
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices instanceof Float32Array
+        ? vertices : new Float32Array(vertices), gl.DYNAMIC_DRAW);
       mesh.count = vertices.length / stride;
     }
     const variants = (count, shape) =>
@@ -2048,9 +2375,18 @@ Turn the phone sideways for a wider view.</p>
       star: upload(WH.starShape())
     };
     const body = dynamic();
+    const bodyShape = new Float32Array(WH.BODY_ROOM);
+    const boards = { player: upload(WH.buildBoard('player')), robot: upload(WH.buildBoard('robot')) };
     const powder = dynamic();
     const furrow = dynamic();
-    const snowfall = WH.createSnowfall(320);
+    let quality = WH.QUALITY.high;
+    let snowfall = WH.createSnowfall(quality.flakes);
+
+    function setQuality(next) {
+      if (next === quality) return;
+      quality = next;
+      snowfall = WH.createSnowfall(quality.flakes);
+    }
 
     // ---------- the mountain currently shown ----------
     const PIECE = 40;
@@ -2062,7 +2398,7 @@ Turn the phone sideways for a wider view.</p>
     let actors = [];        // movement and snow effects for each rider
 
     function free(mesh) { gl.deleteBuffer(mesh.buffer); }
-    function freePiece(p) { [p.snow, p.forest, ...p.shade].forEach(free); }
+    function freePiece(p) { [p.snow, p.forest, ...(p.shade || [])].filter(Boolean).forEach(free); }
 
     function setWorld(newWorld, newConfig) {
       if (level) {
@@ -2082,19 +2418,21 @@ Turn the phone sideways for a wider view.</p>
     }
 
     // The ground is cut into pieces that are built shortly before they are seen.
-    function piece(index) {
-      let found = level.pieces.get(index);
-      if (!found) {
-        const from = index * PIECE;
+    // Builds the next missing part of a piece; returns true if there was one.
+    function buildPart(index) {
+      let p = level.pieces.get(index);
+      if (!p) level.pieces.set(index, p = {});
+      const from = index * PIECE;
+      if (!p.snow) {
+        p.snow = upload(WH.groundShape(from, from + PIECE, config));
+      } else if (!p.forest) {
         const forest = WH.forestShape(level.trees, from, from + PIECE, config);
-        found = {
-          snow: upload(WH.groundShape(from, from + PIECE, config)),
-          forest: upload(forest.solid),
-          shade: forest.shade.map(upload)
-        };
-        level.pieces.set(index, found);
+        p.forest = upload(forest.solid);
+        p.shade = forest.shade.map(upload);
+      } else {
+        return false;
       }
-      return found;
+      return true;
     }
 
     function draw(mesh, matrix, surface, alpha) {
@@ -2124,7 +2462,7 @@ Turn the phone sideways for a wider view.</p>
       const base = m.chain(m.translate(x, -d * drop + up, -d), m.rotateX(-config.slope),
         m.rotateY(turn));
       seeThrough(true);
-      for (const [size, dark] of SHADOWS) {
+      for (const [size, dark] of quality.shadows > 1 ? SHADOWS : [[0.9, 0.24]]) {
         const stretch = new Float32Array([
           across * size, 0, 0, 0, 0, 1, 0, 0, 0, 0, along * size, 0, 0, 0, 0, 1]);
         draw(shared.shadow, m.multiply(base, stretch), 0, dark * (strength || 1));
@@ -2139,6 +2477,7 @@ Turn the phone sideways for a wider view.</p>
           animator: WH.createAnimator(config), effects: WH.createEffects(config), state: null
         };
       }
+      actor.effects.amount = quality.spray;
       if (actor.state !== state) {      // a new run started
         actor.state = state;
         actor.animator.reset();
@@ -2163,9 +2502,11 @@ Turn the phone sideways for a wider view.</p>
       const standing = 1 - pose.fall;
       const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
       const lift = Math.abs(Math.sin(roll)) * 0.18 + pose.fall * 0.2;
-      refill(body, WH.buildRider(pose, style), 9);
-      draw(body, m.chain(onSlope, m.translate(0, lift, 0),
-        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll)));
+      const place = m.chain(onSlope, m.translate(0, lift, 0),
+        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll));
+      draw(boards[style === 'robot' ? 'robot' : 'player'], place);
+      refill(body, WH.buildBody(pose, style, quality.detail, bodyShape), 9);
+      draw(body, place);
     }
 
     // view: { riders: [{ state, action, style }], dt, time }; the camera follows riders[0]
@@ -2180,8 +2521,7 @@ Turn the phone sideways for a wider view.</p>
       const state = riders[0].state;
 
       // phones have very dense screens: drawing fewer pixels keeps the game smooth
-      const most = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
-      const ratio = Math.min(window.devicePixelRatio || 1, most);
+      const ratio = Math.min(window.devicePixelRatio || 1, quality.pixels);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {
@@ -2202,17 +2542,25 @@ Turn the phone sideways for a wider view.</p>
       const viewProjection = m.multiply(
         m.perspective(fov, aspect, 0.5, 400), m.lookAt(eye, target));
 
+      solid = quality.plainSnow ? plainSnow : fineSnow;
       use(solid);
       gl.uniformMatrix4fv(solid.uniform.viewProjection, false, viewProjection);
+      gl.uniform2fv(solid.uniform.fogRange, quality.fog);
       gl.uniform3fv(solid.uniform.eye, eye);
       gl.uniform3fv(solid.uniform.sky, SKY);
       gl.uniform1f(solid.uniform.trackHalf, config.halfWidth + 0.6);
 
       const still = m.model(0, 0, 0);
       const first = Math.floor((state.d - 30) / PIECE);
-      const last = Math.floor((state.d + 185) / PIECE);
+      const last = Math.floor((state.d + quality.view) / PIECE);
       const near = [];
-      for (let i = first; i <= last; i++) near.push(piece(i));
+      let built = false;
+      for (let i = first; i <= last; i++) {
+        while (buildPart(i)) built = true;
+        near.push(level.pieces.get(i));
+      }
+      // Prepare the next piece a part at a time, to avoid a stutter later.
+      if (!built) buildPart(last + 1);
       for (const [index, old] of level.pieces) {     // free what was left behind
         if (index < first - KEEP || index > last + KEEP) {
           freePiece(old);
@@ -2230,12 +2578,13 @@ Turn the phone sideways for a wider view.</p>
         }
         return out;
       };
-      const obstacles = seen(world.obstacles, 170);
+      const obstacles = seen(world.obstacles, quality.objects);
 
       // shadows first, falling away from the sun
       seeThrough(true);
       for (const p of near) {
-        p.shade.forEach((mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
+        p.shade.slice(0, quality.shadows).forEach(
+          (mesh, layer) => draw(mesh, still, 0, SHADOWS[layer][1]));
       }
       seeThrough(false);
       for (const o of obstacles) {
@@ -2254,11 +2603,11 @@ Turn the phone sideways for a wider view.</p>
             m.model(0, 0, 0, o.d, o.size)));
         }
       }
-      for (const r of seen(world.ramps, 170)) {
+      for (const r of seen(world.ramps, quality.objects)) {
         draw(level.ramp, m.chain(m.translate(r.x, -r.d * drop, -r.d), m.rotateX(-config.slope)));
       }
       const time = view.time || 0;
-      for (const s of seen(world.stars, 140)) {
+      for (const s of seen(world.stars, quality.stars)) {
         if (state.taken.has(s)) continue;
         const bob = 0.8 + s.y + Math.sin(time * 3 + s.d) * 0.08;
         draw(shared.star, m.model(s.x, -s.d * drop + bob, -s.d, time * 2.5 + s.d, 1), -1);
@@ -2268,6 +2617,7 @@ Turn the phone sideways for a wider view.</p>
       use(grooves);
       gl.uniformMatrix4fv(grooves.uniform.viewProjection, false, viewProjection);
       gl.uniform3fv(grooves.uniform.eye, eye);
+      gl.uniform2fv(grooves.uniform.fogRange, quality.fog);
       const lines = [];
       for (const r of riders) r.effects.groove(r.state, lines);
       refill(furrow, lines, 7);
@@ -2294,7 +2644,7 @@ Turn the phone sideways for a wider view.</p>
       seeThrough(false);
     }
 
-    return { render, setWorld };
+    return { render, setWorld, setQuality };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -2325,17 +2675,33 @@ Turn the phone sideways for a wider view.</p>
   const keys = new Set();     // keyboard keys being held
   const fingers = new Map();  // touch: finger -> the key it is holding
   let jumpWanted = false;
-  // Show the phone buttons on touch screens (also as soon as a screen is touched).
+  // Show the phone controls on touch screens (also as soon as a screen is touched).
   let touchScreen = window.matchMedia('(pointer: coarse)').matches;
 
+  // ---------- settings, remembered by this browser only ----------
+  function read(key) {
+    try { return localStorage.getItem(key); } catch (error) { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch (error) { /* not saved */ }
+  }
+  const gestures = WH.createGestures();
+  let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
+  const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
+  const swiping = () => controls === 'swipe';
+
+  let panelParts = {};
+  let settingsOpen = false;
+
   function showPanel(title, text, buttonText, parts = {}) {
+    panelParts = parts;
+    settingsOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
-    byId('menu').hidden = !parts.menu;
-    showControls(parts.controls);
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
+    arrangePanel();
     panel.hidden = false;
     byId('touch').hidden = true;
     byId('pause-button').hidden = true;
@@ -2345,17 +2711,33 @@ Turn the phone sideways for a wider view.</p>
     panel.scrollTop = 0;
   }
 
+  // The settings page takes the place of the menu and the control help.
+  function arrangePanel() {
+    byId('settings').hidden = !settingsOpen;
+    byId('menu').hidden = !panelParts.menu || settingsOpen;
+    byId('panel-text').hidden = settingsOpen;
+    byId('settings-button').hidden = !panelParts.settings;
+    byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
+    showControls(panelParts.controls && !settingsOpen);
+    const speed = byId('panel-speed');
+    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen);
+    speed.textContent = `Drawing speed: ${quality.fps} pictures per second ` +
+      `(graphics: ${quality.settings.id})`;
+  }
+
   // Keyboard help or touch help, whichever fits the device.
   function showControls(wanted) {
     byId('panel-controls').hidden = !wanted || touchScreen;
-    byId('panel-touch').hidden = !wanted || !touchScreen;
+    byId('panel-swipe').hidden = !wanted || !touchScreen || !swiping();
+    byId('panel-touch').hidden = !wanted || !touchScreen || swiping();
   }
 
   function showTouchButtons() {
     const playing = screen === 'playing';
-    byId('touch').hidden = !playing || !touchScreen || watching();
+    byId('touch').hidden = !playing || !touchScreen || swiping() || watching();
     byId('pause-button').hidden = !playing || !touchScreen;
     document.body.classList.toggle('touch', touchScreen);
+    document.body.classList.toggle('swipe', swiping());
   }
 
   function fail(message) {
@@ -2366,7 +2748,7 @@ Turn the phone sideways for a wider view.</p>
 
   let renderer;
   try {
-    renderer = WH.createRenderer(canvas);
+    renderer = WH.createRenderer(canvas, { antialias: !touchScreen });
   } catch (error) {
     console.error(error);
   }
@@ -2380,12 +2762,8 @@ Turn the phone sideways for a wider view.</p>
 
   // ---------- best scores, remembered by this browser only ----------
   const bestKey = () => `white-horizon-best-${WH.LEVELS[choice.level].id}`;
-  function readBest() {
-    try { return Number(localStorage.getItem(bestKey())) || 0; } catch (error) { return 0; }
-  }
-  function saveBest(score) {
-    try { localStorage.setItem(bestKey(), String(score)); } catch (error) { /* not saved */ }
-  }
+  const readBest = () => Number(read(bestKey())) || 0;
+  const saveBest = (score) => save(bestKey(), String(score));
 
   // ---------- setting up a run ----------
   const watching = () => choice.mode === 'watch';
@@ -2420,7 +2798,7 @@ Turn the phone sideways for a wider view.</p>
       b.setAttribute('aria-pressed', String(index === selected));
       b.addEventListener('click', () => {
         onPick(index);
-        drawMenu();
+        if (container.closest('#menu')) drawMenu();
         container.children[index].focus({ preventScroll: true });
       });
       container.append(b);
@@ -2446,7 +2824,29 @@ Turn the phone sideways for a wider view.</p>
       note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
-    showControls(!watching());
+    panelParts.controls = !watching();
+    arrangePanel();
+  }
+
+  function drawSettings() {
+    byId('settings-controls-box').hidden = !touchScreen;
+    const kinds = [{ id: 'swipe', name: 'Swipe', note: 'slide and tap' },
+      { id: 'buttons', name: 'Buttons', note: 'hold and press' }];
+    choices(byId('settings-controls'), kinds, kinds.findIndex((k) => k.id === controls), (i) => {
+      controls = kinds[i].id;
+      save('white-horizon-controls', controls);
+      releaseTouch();
+      drawSettings();
+    });
+    const looks = [{ id: 'auto', name: 'Auto', note: 'adjusts itself' },
+      { id: 'smooth', name: 'Smooth', note: 'for slower devices' },
+      { id: 'sharp', name: 'Sharp', note: 'most detail' }];
+    choices(byId('settings-graphics'), looks, looks.findIndex((l) => l.id === quality.choice), (i) => {
+      quality.choose(looks[i].id);
+      save('white-horizon-graphics', quality.choice);
+      renderer.setQuality(quality.settings);
+      drawSettings();
+    });
   }
 
   function mainMenu() {
@@ -2455,7 +2855,7 @@ Turn the phone sideways for a wider view.</p>
     for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
     showPanel('White Horizon',
       'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
-      { menu: true, controls: !watching() });
+      { menu: true, controls: !watching(), settings: true });
     drawMenu();
   }
 
@@ -2471,6 +2871,7 @@ Turn the phone sideways for a wider view.</p>
     byId('progress-you').hidden = !player;
     byId('brain').hidden = !watching();
     showTouchButtons();
+    quality.restart();
     document.activeElement.blur();
   }
 
@@ -2479,6 +2880,10 @@ Turn the phone sideways for a wider view.</p>
     shownEvent = 0;
     popupLeft = 0;
     startPlaying();
+    if (touchScreen && swiping() && !watching()) {
+      popupLeft = 2.5;
+      byId('popup').textContent = 'Slide to steer, tap to jump';
+    }
   }
 
   function pause() {
@@ -2487,7 +2892,7 @@ Turn the phone sideways for a wider view.</p>
     keys.clear();
     showPanel('Paused', touchScreen ? 'Tap Continue to ride on.'
       : 'Press P, Esc or the button to continue. Press R to restart.',
-    'Continue', { controls: !watching(), back: true });
+    'Continue', { controls: !watching(), back: true, settings: true, speed: true });
   }
 
   function describe(sim) {
@@ -2518,18 +2923,27 @@ Turn the phone sideways for a wider view.</p>
     }
     lines.push(`Collisions: ${s.collisions}`);
     if (!watching()) {
-      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}   Trick points: ${s.trickPoints}`);
+      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}`,
+        `Trick points: ${s.trickPoints}`);
     }
-    if (s.status === 'finished') lines.push(`Finish bonus: ${s.finishBonus}   Time bonus: ${s.timeBonus}`);
+    if (s.status === 'finished') {
+      lines.push(`Finish bonus: ${s.finishBonus}`, `Time bonus: ${s.timeBonus}`);
+    }
     lines.push(`Score: ${s.score}`);
     if (!watching() && s.score > readBest()) {
       saveBest(s.score);
       lines.push('New best score!');
     }
     byId('popup').hidden = true;
-    showPanel(title, lines.join('\n'), 'Ride again', { back: true });
+    showPanel(title, lines.join('\n'), 'Ride again', { back: true, speed: true });
   }
 
+  byId('settings-button').addEventListener('click', () => {
+    settingsOpen = !settingsOpen;
+    if (settingsOpen) drawSettings();
+    arrangePanel();
+    panel.scrollTop = 0;
+  });
   button.addEventListener('click', () => {
     if (screen === 'over') restart();
     else if (screen === 'start') restart();
@@ -2567,7 +2981,9 @@ Turn the phone sideways for a wider view.</p>
   }
   function releaseTouch() {
     fingers.clear();
+    gestures.reset();
     lightButtons();
+    drawStick();
   }
   // A finger may slide from one button to another, so the button under it is looked up.
   function moveFinger(event) {
@@ -2598,17 +3014,49 @@ Turn the phone sideways for a wider view.</p>
     showTouchButtons();
   }, true);
 
+  // ---------- swipe controls: anywhere on the mountain ----------
+  const ring = byId('stick');
+  function drawStick() {
+    const s = gestures.stick;
+    ring.hidden = !s;
+    if (!s) return;
+    ring.style.transform = `translate(${s.x}px, ${s.y}px)`;
+    ring.firstElementChild.style.transform = `translate(${s.atX - s.x}px, ${s.atY - s.y}px)`;
+  }
+  canvas.addEventListener('pointerdown', (event) => {
+    if (screen !== 'playing' || !swiping() || watching() || event.pointerType === 'mouse') return;
+    event.preventDefault();
+    gestures.down(event.pointerId, event.clientX, event.clientY, event.timeStamp / 1000);
+    drawStick();
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!gestures.stick) return;
+    gestures.move(event.pointerId, event.clientX, event.clientY);
+    drawStick();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (event) => {
+      gestures.up(event.pointerId, event.timeStamp / 1000, type === 'pointercancel');
+      drawStick();
+    });
+  }
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
   const pressed = (...codes) => {
     const held = Array.from(fingers.values());
     return codes.some((code) => keys.has(code) || held.includes(code));
   };
 
+  // Keys and buttons, joined with swiping. Keys win when both are used.
   function readAction() {
+    const swipe = gestures.action(player.state, player.config);
+    const keyed = (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0);
     return {
-      steer: (pressed('ArrowRight', 'KeyD') ? 1 : 0) - (pressed('ArrowLeft', 'KeyA') ? 1 : 0),
-      tuck: pressed('ArrowUp', 'KeyW'),
-      brake: pressed('ArrowDown', 'KeyS'),
-      jump: jumpWanted
+      steer: keyed || swipe.steer,
+      lean: keyed || (player.state.airborne ? 0 : swipe.lean),
+      tuck: pressed('ArrowUp', 'KeyW') || swipe.tuck,
+      brake: pressed('ArrowDown', 'KeyS') || swipe.brake,
+      jump: jumpWanted || swipe.jump
     };
   }
 
@@ -2617,16 +3065,23 @@ Turn the phone sideways for a wider view.</p>
   let popupLeft = 0;
   const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
 
+  // Changing text makes the browser lay the page out again, so only real changes are written.
+  function put(id, value) {
+    const element = byId(id);
+    const text = String(value);
+    if (element.textContent !== text) element.textContent = text;
+  }
+
   function updateHud(dt) {
     const sim = followed();
     const s = sim.state;
     const length = sim.config.courseLength;
-    byId('hud-distance').textContent = `${Math.floor(s.d)} / ${length} m`;
-    byId('hud-speed').textContent = `${Math.round(s.speed * 3.6)} km/h`;
-    byId('hud-time').textContent = `${s.time.toFixed(1)} s`;
-    byId('hud-lives').textContent = s.lives;
-    byId('hud-stars').textContent = s.stars;
-    byId('hud-score').textContent = s.score;
+    put('hud-distance', `${Math.floor(s.d)} / ${length} m`);
+    put('hud-speed', `${Math.round(s.speed * 3.6)} km/h`);
+    put('hud-time', `${s.time.toFixed(1)} s`);
+    put('hud-lives', s.lives);
+    put('hud-stars', s.stars);
+    put('hud-score', s.score);
     if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
     if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
 
@@ -2641,7 +3096,7 @@ Turn the phone sideways for a wider view.</p>
     if (watching()) {
       const lanes = byId('brain-lanes').children;
       WH.ai.seeLanes(rival).forEach((value, i) => { lanes[i].dataset.value = value; });
-      byId('brain-action').textContent = `Action: ${ACTION_NAMES[pilot.choice]}`;
+      put('brain-action', `Action: ${ACTION_NAMES[pilot.choice]}`);
     }
   }
 
@@ -2651,9 +3106,11 @@ Turn the phone sideways for a wider view.</p>
   let actions = [null, null];      // [yours, the AI's], used to animate the riders
   function frame(now) {
     if (screen === 'error') return;
-    const elapsed = previous === null ? 0 : Math.min((now - previous) / 1000, 0.1);
+    const passed = previous === null ? 0 : (now - previous) / 1000;
+    const elapsed = Math.min(passed, 0.1);
     previous = now;
     if (screen === 'playing') {
+      if (quality.frame(passed)) renderer.setQuality(quality.settings);
       waiting += elapsed;
       while (waiting >= WH.CONFIG.timeStep) {
         if (player) {
@@ -2685,8 +3142,10 @@ Turn the phone sideways for a wider view.</p>
   WH.app = {                       // used by automated checks
     get simulation() { return followed(); },
     get rival() { return rival; },
-    get screen() { return screen; }
+    get screen() { return screen; },
+    get graphics() { return quality.settings.id; }
   };
+  renderer.setQuality(quality.settings);
   loadLevel();
   mainMenu();
   requestAnimationFrame(frame);
@@ -2697,7 +3156,7 @@ Turn the phone sideways for a wider view.</p>
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'panel-touch', 'menu']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button']) {
         document.getElementById(id).hidden = true;
       }
     }

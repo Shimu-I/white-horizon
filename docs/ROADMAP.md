@@ -65,17 +65,21 @@ The current game keeps working on `main` until its replacement passes the same c
 | R2 | Keep the offline `play.html`? | Keep it if the new build still fits in one file; decide in U4 |
 | R3 | Where is player data kept? | In the player's own browser. A server is needed only to collect data from many players |
 
+## Added on 2026-12-01
+Shimu asked for a game unlike others: a path that is not straight and a map in a bottom corner.
+This is built before the TypeScript port (task U1.9) and changes the rules, so the AI is retrained.
+
 ## U1 progress (2026-12-01)
 | Part | State |
 |---|---|
 | Automatic tests on GitHub | Working (green run on 2026-12-01) |
-| Public web link | Published; opening it is not yet confirmed |
+| Public web link | Working on laptop and phone (Shimu) |
 | Recorded rides to compare the TypeScript rules against | Done |
-| Touch controls (moved up from U5) | Done, not tested on a real phone |
+| Touch controls (moved up from U5) | Buttons tried on the phone; swipe controls added, not yet tried |
 | Package installs | Blocked in Claude's chat |
 | TypeScript rules | Not started |
 
-Shimu's devices: Android phone and an MSI consumer laptop.
+Shimu's devices: Huawei Y6 Pro (Android) and an MSI laptop (reported as "MSI B7").
 
 ## First step in a new chat
 Package downloads were still blocked on 2026-12-01. On web or desktop, open **Settings > Capabilities**,
