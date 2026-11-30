@@ -11,7 +11,7 @@ Ride down a snowy mountain, jump ramps, collect stars, and race an AI rider that
 
 ## Play
 
-Web link (after GitHub Pages is switched on): **https://shimu-i.github.io/white-horizon/**
+Web link: **https://shimu-i.github.io/white-horizon/**
 
 Or open `play.html` in a web browser. Nothing needs to be installed.
 Steer with the arrow keys or A / D and jump with Space. Phones get on-screen buttons.

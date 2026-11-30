@@ -54,7 +54,7 @@ Fill this in during T-001.
 | T-005 | New board, snow, jumps and mountains | Shimu | | Not tested |
 | T-006 | AI rider | Shimu | | Not tested |
 | T-007 | Android phone controls | Shimu | | Not tested |
-| T-008 | Web link and GitHub tests | Shimu | | Not tested |
+| T-008 | Web link and GitHub tests | Shimu | 2026-12-01 | Partly checked: runs green; link not yet opened |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -206,13 +206,18 @@ Switch on GitHub Pages as in [HOW_TO_RUN.md](HOW_TO_RUN.md).
 
 | # | Check | Passed? |
 |---|---|---|
-| 1 | The **Automatic tests** job is green | |
-| 2 | The **Browser check** job is green | |
+| 1 | The **Automatic tests** job is green | Yes |
+| 2 | The **Browser check** job is green | Yes |
 | 3 | The web link opens the game | |
 
-**Result:** Not tested
-**Date:**
+**Result:** Partly checked, from Shimu's screenshot of the Actions page
+**Date:** 2026-12-01
 **Notes:**
+- Run #3 (started by hand on `main`) is green, so the tests, browser check and publishing all succeeded.
+- Run #1 (branch `web-link`) is green.
+- Run #2 (the merge into `main`) failed, probably because Pages was not switched on yet.
+  Claude has not seen its log.
+- Opening the web link is not reported yet.
 
 ## Template for new tests
 ```markdown

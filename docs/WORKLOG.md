@@ -6,20 +6,25 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-01
 
-**Last done:** touch controls for phones, recorded rides, and GitHub workflows for tests and the web link.
-Merged into `main`.
+**Last done:** GitHub Pages was switched on and the publishing run succeeded.
 
 **Planned next:**
-1. Shimu switches on GitHub Pages and runs T-008, then T-007 on the Android phone.
-2. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
-3. Claude fixes what Shimu reports.
+1. Shimu opens the web link on the laptop and the Android phone and reports (T-008, T-007).
+2. Claude fixes what Shimu reports.
+3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- GitHub Pages setting ([HOW_TO_RUN.md](HOW_TO_RUN.md)).
+- T-007 and T-008 line 3; phone model and browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
-- T-005, T-006 on the laptop; T-007 on the phone; phone model and browser; T-001.
+- T-005, T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 011: web link published (2026-12-01)
+- **Shimu:** switched on GitHub Pages, ran the workflow and sent a screenshot.
+- **Result:** run #3 green; run #1 green; run #2 failed (probably before Pages was on).
+- **Not checked:** whether the link opens and how it plays.
+- **Details:** [update 011](updates/011-web-link-published.md)
 
 ### 010: phone controls, recorded rides, web link workflow (2026-12-01)
 - **Told by Shimu:** Android phone, MSI consumer laptop.
