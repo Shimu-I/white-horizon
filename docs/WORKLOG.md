@@ -6,21 +6,27 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-11-30
 
-**Last done:** longer game (jumps, ramps, stars, three mountains), new snowboard and snow effects,
-and the first AI rider (Q-learning). Merged into `main`.
+**Last done:** agreed the plan for a finished product ([ROADMAP.md](ROADMAP.md)). No code changed.
 
 **Planned next:**
-1. Shimu tries the new game (T-005) and the AI rider (T-006).
-2. Claude fixes or improves what Shimu reports.
-3. Next ML step: randomized mountains (stage 3), then PPO (stage 4).
+1. Shimu allows package downloads in the network settings and starts a new chat.
+2. Claude starts stage U1: check installs, TypeScript rules, automatic tests, public web link.
+3. Claude fixes what Shimu reports from T-005 and T-006.
 
 **Waiting on Shimu:**
+- Network setting for package downloads.
 - T-005 and T-006, including whether the game is smooth.
-- Decision D1: keep plain WebGL, or change to Three.js ([REQUIREMENTS.md](REQUIREMENTS.md)).
-- Decision D2: mountain randomization before PPO?
-- T-001 (laptop details).
+- T-001 (laptop details), and which phone and browser to support.
 
 ## History (newest first)
+
+### 009: roadmap (2026-11-30)
+- **Asked by Shimu:** latest technology, an end-to-end shippable product, an AI / ML portfolio project.
+- **Decided by Shimu:** full upgrade, AI / ML engineer, no deadline, laptop and phone.
+- **Did:** wrote the roadmap and recorded the decisions.
+- **Checked by Claude:** 45 tests passed; package downloads are blocked in this chat.
+- **Not checked:** nothing new was built.
+- **Details:** [update 009](updates/009-roadmap.md)
 
 ### 008: first AI rider, Q-learning (2026-11-30)
 - **Asked by Shimu:** are we using machine learning?

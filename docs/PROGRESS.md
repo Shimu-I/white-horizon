@@ -1,9 +1,9 @@
 # Progress tracker
 
 **Last updated:** 2026-11-30
-**Current stage:** 2, Q-learning rider (built; waiting for a test)
+**Current stage:** planning the upgrade (U1 next). The Q-learning rider is built and waiting for a test
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu runs T-005 and T-006. See [WORKLOG.md](WORKLOG.md).
+**Next step:** allow package downloads and start roadmap stage U1 in a new chat. T-005 and T-006 are still open. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -44,18 +44,19 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checke
 | 2.4 | Watch and race the AI in the game | Done | Passed | Not tested |
 | 2.5 | ML document with limitations | Done | Passed | Not needed |
 
-## Later stages
-The order of stages 3 and 4 is a suggestion (decision D2 in [REQUIREMENTS.md](REQUIREMENTS.md)).
-Each stage gets its own task table when we reach it.
+## Upgrade stages
+Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when we reach it.
 
-| Stage | Feature | Status |
+| ID | Stage | Status |
 |---|---|---|
-| 3 | Procedural generation and domain randomization | Not started (mountains are already built from seeds) |
-| 4 | PPO agent and comparison | Not started |
-| 5 | Adaptive difficulty | Not started |
-| 6 | Player behavior clustering | Not started |
-| 7 | ML dashboard | Not started (a reward chart and results file exist) |
-| 8 | Optional: Optuna and computer vision | Not started |
+| U1 | Foundation: TypeScript, automatic delivery, public web link | Not started (needs package downloads) |
+| U2 | Training environment | Not started |
+| U3 | PPO, randomized mountains and experiments | Not started |
+| U4 | AI model in the browser | Not started |
+| U5 | Three.js graphics, sound, phone controls | Not started |
+| U6 | Adaptive difficulty and play styles | Not started |
+| U7 | ML dashboard and portfolio material | Not started (a reward chart and results file exist) |
+| U8 | Optional: computer vision | Not started |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

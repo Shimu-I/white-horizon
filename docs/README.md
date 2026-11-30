@@ -3,6 +3,7 @@
 | Document | Question it answers | When it changes |
 |---|---|---|
 | [REQUIREMENTS.md](REQUIREMENTS.md) | What are we building? | When the plan changes |
+| [ROADMAP.md](ROADMAP.md) | How do we get to a finished product? | When the plan changes |
 | [WORKLOG.md](WORKLOG.md) | What was done last and what is next? | Every update |
 | [GAME.md](GAME.md) | How does the game work? | When the game changes |
 | [ML.md](ML.md) | What does the AI learn, and how well? | When a model changes |

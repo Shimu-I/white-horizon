@@ -38,6 +38,7 @@ Steer with the arrow keys or A / D and jump with Space. Full steps are in [How t
 | [Progress tracker](docs/PROGRESS.md) | What is done, what is next, what is tested |
 | [How to run](docs/HOW_TO_RUN.md) | Setup and run steps for Ubuntu |
 | [Machine learning](docs/ML.md) | What the AI learns and how well it does |
+| [Roadmap](docs/ROADMAP.md) | The plan to a finished product |
 | [All documents](docs/README.md) | Requirements, testing, collaboration and updates |
 
 ## Team
