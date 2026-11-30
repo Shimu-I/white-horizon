@@ -39,7 +39,7 @@
     }
 
     function burst(state, count, spread) {
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count * api.amount; i++) {
         const angle = random() * Math.PI * 2;
         const power = random() * spread;
         add(i % 3 === 0, state.x + Math.cos(angle) * 0.3, state.d + Math.sin(angle) * 0.3, 0.1,
@@ -75,7 +75,7 @@
       // How hard the edge digs in decides how much snow flies.
       const edge = grounded ? Math.max(0, Math.abs(pose.lean) - 0.12) + pose.brake * 1.3 : 0;
       const fast = Math.min(1, state.speed / 25);
-      owed += (grounded ? 22 * fast + edge * (110 + state.speed * 24) : 0) * dt;
+      owed += (grounded ? 22 * fast + edge * (110 + state.speed * 24) : 0) * api.amount * dt;
       const away = pose.lean > 0 ? -1 : 1;      // snow leaves from the digging edge
       while (owed >= 1) {
         owed -= 1;
@@ -163,7 +163,9 @@
       return out;
     }
 
-    return { update, particles, groove, reset, spray, track };
+    // amount: how much snow flies (1 = all of it; less on slow devices)
+    const api = { amount: 1, update, particles, groove, reset, spray, track };
+    return api;
   };
 
   // Snow falling around the rider. "time" in seconds; the same inputs give the same picture.

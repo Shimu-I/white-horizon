@@ -61,6 +61,22 @@ test('limbs keep their length and feet stay on the board in every pose', () => {
   }
 });
 
+test('the body fits its reserved room, and fewer triangles can be asked for', () => {
+  const into = new Float32Array(WH.BODY_ROOM);
+  for (const pose of Object.values(poses)) {
+    const full = WH.buildBody(pose, 'player');
+    assert.ok(full.length < WH.BODY_ROOM);
+    assert.deepStrictEqual(WH.buildBody(pose, 'player', 1, into).slice(), full);
+    assert.ok(WH.buildBody(pose, 'player', 0.55).length < full.length / 2);
+    assert.ok(WH.buildBody(pose, 'player', 0.55).every(Number.isFinite));
+  }
+});
+
+test('touch steering leans the rider by "lean", not by the small steering corrections', () => {
+  assert.ok(settle(riding, { steer: 0.01, lean: 1 }).lean > 0.5);
+  assert.ok(Math.abs(settle(riding, { steer: 1, lean: 0 }).lean) < 0.01);
+});
+
 test('the rider model contains only valid numbers', () => {
   for (const pose of Object.values(poses)) {
     const vertices = WH.buildRider(pose);

@@ -8,6 +8,7 @@ Needs Python Playwright. Run from the project folder:
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -129,6 +130,20 @@ with sync_playwright() as p:
     shot(page, "7-narrow")
 
     check(page.locator("#touch").is_hidden(), "no phone buttons with a keyboard and mouse")
+    page.click("#settings-button")
+    check(page.locator("#settings-controls-box").is_hidden(), "laptop settings show graphics only")
+    page.click("#settings-graphics button:nth-child(2)")
+    check(page.evaluate("() => WH.app.graphics") == "low", "graphics can be set to Smooth")
+    page.click("#settings-button")
+    page.set_viewport_size({"width": 1280, "height": 720})
+    page.click("#panel-button")
+    page.wait_for_timeout(2500)
+    shot(page, "2b-smooth-graphics")
+    page.keyboard.press("p")
+    page.click("#settings-button")
+    page.click("#settings-graphics button:nth-child(1)")
+    page.click("#settings-button")
+    page.click("#menu-button")
 
     # ---------- an Android phone held sideways ----------
     phone = browser.new_context(**p.devices["Pixel 7 landscape"])
@@ -137,6 +152,8 @@ with sync_playwright() as p:
     mobile.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     mobile.on("request", lambda r: requests.append(r.url))
     mobile.goto(page_url)
+    mobile.evaluate("() => localStorage.clear()")
+    mobile.reload()
     mobile.wait_for_timeout(800)
     shot(mobile, "12-phone-menu")
     box = mobile.locator("#panel-button").bounding_box()
@@ -144,7 +161,8 @@ with sync_playwright() as p:
     check(mobile.locator("#panel-controls").is_hidden(), "phone: keyboard help is hidden")
     mobile.tap("#panel-button")
     mobile.wait_for_timeout(600)
-    check(mobile.locator("#touch .left").is_visible(), "phone: buttons appear while riding")
+    check(mobile.locator("#touch .left").is_hidden() and mobile.locator("#pause-button").is_visible(),
+          "phone: swipe controls are the default, no buttons in the way")
 
     fingers = phone.new_cdp_session(mobile)
 
@@ -152,12 +170,62 @@ with sync_playwright() as p:
         b = mobile.locator(selector).bounding_box()
         return {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2}
 
-    def touch(kind, *points):
-        fingers.send("Input.dispatchTouchEvent",
-                     {"type": kind, "touchPoints": [dict(pt, id=i) for i, pt in enumerate(points)]})
+    def touch(kind, *points, at=None):
+        event = {"type": kind, "touchPoints": [dict(pt, id=i) for i, pt in enumerate(points)]}
+        if at:
+            event["timestamp"] = at
+        fingers.send("Input.dispatchTouchEvent", event)
+
+    def clear():
+        mobile.evaluate("() => { WH.app.simulation.world.obstacles.length = 0; WH.app.simulation.world.ramps.length = 0; }")
+
+    # swiping, starting anywhere on the mountain
+    clear()
+    size = mobile.viewport_size
+    thumb = {"x": size["width"] * 0.3, "y": size["height"] * 0.65}
+    moved = lambda dx, dy=0: {"x": thumb["x"] + dx, "y": thumb["y"] + dy}
+    touch("touchStart", thumb)
+    touch("touchMove", moved(80))
+    mobile.wait_for_function("() => WH.app.simulation.state.heading > 0.5", timeout=15000)
+    check(mobile.locator("#stick i").is_visible(), "phone swipe: sliding right steers right")
+    shot(mobile, "13a-phone-swipe")
+    touch("touchMove", moved(-80))
+    mobile.wait_for_function("() => WH.app.simulation.state.heading < -0.4", timeout=15000)
+    check(True, "phone swipe: sliding left steers left")
+    # a second finger jumps while the first one stays down
+    fingers.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+        dict(moved(-80), id=0), dict(x=size["width"] * 0.75, y=size["height"] * 0.65, id=1)]})
+    mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
+    check(True, "phone swipe: a second finger jumps")
+    touch("touchEnd")
+    mobile.wait_for_timeout(100)
+    check(mobile.locator("#stick i").is_hidden(), "phone swipe: lifting the finger removes the ring")
+    mobile.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
+    clear()
+    now = time.time()          # a slow test computer must not turn a tap into a long press
+    touch("touchStart", thumb, at=now)
+    touch("touchEnd", at=now + 0.1)
+    mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
+    check(True, "phone swipe: a tap jumps")
+    mobile.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
+
+    # change to buttons from the pause screen
+    mobile.tap("#pause-button")
+    shot(mobile, "13b-phone-paused-swipe")
+    mobile.tap("#settings-button")
+    shot(mobile, "13c-phone-settings")
+    check(mobile.locator("#settings-controls button").count() == 2
+          and mobile.locator("#settings-graphics button").count() == 3, "phone: settings offer controls and graphics")
+    box = mobile.locator("#settings-button").bounding_box()
+    check(box["y"] + box["height"] <= size["height"], "phone: settings fit on the screen")
+    mobile.tap("#settings-controls button:nth-child(2)")
+    mobile.tap("#settings-button")
+    mobile.tap("#panel-button")
+    mobile.wait_for_timeout(300)
+    check(mobile.locator("#touch .left").is_visible(), "phone: buttons appear when chosen")
 
     right, left = middle('[data-key="ArrowRight"]'), middle('[data-key="ArrowLeft"]')
-    mobile.evaluate("() => { WH.app.simulation.world.obstacles.length = 0; WH.app.simulation.world.ramps.length = 0; }")
+    clear()
     touch("touchStart", right)
     mobile.wait_for_function("() => WH.app.simulation.state.heading > 0.2", timeout=15000)
     check(True, "phone: holding the right arrow steers right")
@@ -178,6 +246,7 @@ with sync_playwright() as p:
     shot(mobile, "14-phone-jump")
     touch("touchEnd")
 
+    mobile.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
     mobile.tap("#pause-button")
     at = mobile.evaluate(STATE)["d"]
     mobile.wait_for_timeout(400)

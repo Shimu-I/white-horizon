@@ -48,7 +48,9 @@
       const moving = riding && !down;
       const braking = moving && Boolean(a.brake);
       const flying = moving && Boolean(state.airborne);
-      const steer = moving && !flying ? clamp(a.steer || 0, -1, 1) : 0;
+      // "lean" lets touch steering show how hard the player is turning.
+      const wanted = a.lean !== undefined ? a.lean : a.steer || 0;
+      const steer = moving && !flying ? clamp(wanted, -1, 1) : 0;
       const speed = clamp((state.speed - c.minSpeed) / 22, 0, 1);
 
       const approach = (key, target, rate) => {
@@ -148,50 +150,109 @@
     list.push(p[0], p[1], p[2], n[0], n[1], n[2], color[0], color[1], color[2]);
   }
 
+  // How finely round shapes are cut: 1 = full, less for slow devices.
+  let fine = 1;
+  const parts = (n, least) => Math.max(least, Math.round(n * fine));
+
+  // The body is rebuilt every frame, so it is written straight into a reused
+  // block of numbers. Creating many small lists here was too slow for phones.
+  const ROOM = 27 * 20000;                  // room for 20000 triangles
+  const scratch = new Float32Array(ROOM);
+
+  function put(out, x, y, z, nx, ny, nz, color) {
+    const i = out.used;
+    const data = out.data;
+    data[i] = x; data[i + 1] = y; data[i + 2] = z;
+    data[i + 3] = nx; data[i + 4] = ny; data[i + 5] = nz;
+    data[i + 6] = color[0]; data[i + 7] = color[1]; data[i + 8] = color[2];
+    out.used = i + 9;
+  }
+
+  // Directions on a ball, worked out once for each fineness.
+  const balls = new Map();
+  function directions(sides, rings, from) {
+    const key = `${sides} ${rings} ${from}`;
+    let table = balls.get(key);
+    if (!table) {
+      table = [];
+      for (let r = 0; r <= rings; r++) {
+        const phi = (from + (1 - from) * (r / rings) - 0.5) * Math.PI;
+        for (let s = 0; s <= sides; s++) {
+          const theta = (s / sides) * Math.PI * 2;
+          table.push(Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta));
+        }
+      }
+      balls.set(key, table);
+    }
+    return table;
+  }
+  const grid = new Float32Array(6 * 600);   // the corners of one blob
+
   // A rounded blob. axes = three directions with their half sizes already applied.
-  function blob(list, center, ax, ay, az, color, sides = 12, rings = 8, from = 0) {
-    const at = (ring, side) => {
-      const v = from + (1 - from) * (ring / rings);
-      const phi = (v - 0.5) * Math.PI;
-      const theta = (side / sides) * Math.PI * 2;
-      const u = [Math.cos(phi) * Math.cos(theta), Math.sin(phi), Math.cos(phi) * Math.sin(theta)];
-      const p = add(center, add(mul(ax, u[0]), add(mul(ay, u[1]), mul(az, u[2]))));
-      const n = unit(add(mul(ax, u[0] / dot(ax, ax)),
-        add(mul(ay, u[1] / dot(ay, ay)), mul(az, u[2] / dot(az, az)))));
-      return [p, n];
+  function blob(out, center, ax, ay, az, color, wantedSides = 12, wantedRings = 8, from = 0) {
+    const sides = parts(wantedSides, 6);
+    const rings = parts(wantedRings, 3);
+    const table = directions(sides, rings, from);
+    const a = 1 / dot(ax, ax);
+    const b = 1 / dot(ay, ay);
+    const c = 1 / dot(az, az);
+    for (let k = 0; k < table.length / 3; k++) {
+      const u = table[k * 3];
+      const v = table[k * 3 + 1];
+      const w = table[k * 3 + 2];
+      const nx = ax[0] * u * a + ay[0] * v * b + az[0] * w * c;
+      const ny = ax[1] * u * a + ay[1] * v * b + az[1] * w * c;
+      const nz = ax[2] * u * a + ay[2] * v * b + az[2] * w * c;
+      const size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      grid[k * 6] = center[0] + ax[0] * u + ay[0] * v + az[0] * w;
+      grid[k * 6 + 1] = center[1] + ax[1] * u + ay[1] * v + az[1] * w;
+      grid[k * 6 + 2] = center[2] + ax[2] * u + ay[2] * v + az[2] * w;
+      grid[k * 6 + 3] = nx / size;
+      grid[k * 6 + 4] = ny / size;
+      grid[k * 6 + 5] = nz / size;
+    }
+    const corner = (k) => {
+      const i = k * 6;
+      put(out, grid[i], grid[i + 1], grid[i + 2], grid[i + 3], grid[i + 4], grid[i + 5], color);
     };
+    const row = sides + 1;
     for (let r = 0; r < rings; r++) {
       for (let s = 0; s < sides; s++) {
-        const a = at(r, s);
-        const b = at(r, s + 1);
-        const d = at(r + 1, s);
-        const e = at(r + 1, s + 1);
-        for (const [p, n] of [a, d, b, b, d, e]) vertex(list, p, n, color);
+        const low = r * row + s;
+        const high = low + row;
+        corner(low); corner(high); corner(low + 1);
+        corner(low + 1); corner(high); corner(high + 1);
       }
     }
   }
 
-  const ball = (list, center, r, color) =>
-    blob(list, center, [r, 0, 0], [0, r, 0], [0, 0, r], color, 10, 7);
+  const ball = (out, center, r, color) =>
+    blob(out, center, [r, 0, 0], [0, r, 0], [0, 0, r], color, 10, 7);
 
   // A rounded limb from a to b, with a different thickness at each end.
-  function limb(list, a, b, ra, rb, color, sides = 10) {
+  function limb(out, a, b, ra, rb, color, wantedSides = 10) {
+    const sides = parts(wantedSides, 5);
     const axis = unit(sub(b, a));
     const helper = Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const u = unit(cross(axis, helper));
     const v = cross(axis, u);
-    for (let i = 0; i < sides; i++) {
-      const corners = [i, i + 1].map((k) => {
-        const t = (k / sides) * Math.PI * 2;
-        const n = add(mul(u, Math.cos(t)), mul(v, Math.sin(t)));
-        return { n, low: add(a, mul(n, ra)), high: add(b, mul(n, rb)) };
-      });
-      const [p, q] = corners;
-      vertex(list, p.low, p.n, color); vertex(list, q.low, q.n, color); vertex(list, p.high, p.n, color);
-      vertex(list, p.high, p.n, color); vertex(list, q.low, q.n, color); vertex(list, q.high, q.n, color);
+    const around = (k) => {
+      const t = (k / sides) * Math.PI * 2;
+      const cos = Math.cos(t);
+      const sin = Math.sin(t);
+      return [u[0] * cos + v[0] * sin, u[1] * cos + v[1] * sin, u[2] * cos + v[2] * sin];
+    };
+    const corner = (end, r, n) =>
+      put(out, end[0] + n[0] * r, end[1] + n[1] * r, end[2] + n[2] * r, n[0], n[1], n[2], color);
+    let p = around(0);
+    for (let i = 1; i <= sides; i++) {
+      const q = around(i);
+      corner(a, ra, p); corner(a, ra, q); corner(b, rb, p);
+      corner(b, rb, p); corner(a, ra, q); corner(b, rb, q);
+      p = q;
     }
-    ball(list, a, ra, color);
-    ball(list, b, rb, color);
+    ball(out, a, ra, color);
+    ball(out, b, rb, color);
   }
 
   // ---------- snowboard ----------
@@ -233,7 +294,9 @@
     };
     const face = (a, b, c, d, color) => {
       const n = unit(cross(sub(b, a), sub(c, a)));
-      for (const p of [a, b, c, a, c, d]) vertex(list, p, n, color);
+      for (const p of [a, b, c, a, c, d]) {
+        list.push(p[0], p[1], p[2], n[0], n[1], n[2], color[0], color[1], color[2]);
+      }
     };
     for (let i = 0; i < along; i++) {
       const a = section(i);
@@ -270,13 +333,33 @@
   const robotArt = (u, v) => (Math.floor(v * 12 + Math.abs(u) * 2) % 2 === 0
     ? [0.10, 0.30, 0.75] : [0.93, 0.74, 0.14]);
 
-  // style: 'player' (red) or 'robot' (the AI rider, blue and gold)
-  WH.buildRider = function (pose, style) {
+  // Shapes use smooth shading: position, normal and colour for every corner.
+  // The board never changes shape, so it can be built once and kept.
+  WH.buildBoard = function (style) {
     const list = [];
+    board(list, { rim: BOARD.rim, art: style === 'robot' ? robotArt : artwork });
+    return list;
+  };
+
+  // The whole rider. style: 'player' (red) or 'robot' (the AI rider, blue and gold)
+  WH.buildRider = function (pose, style) {
+    const deck = WH.buildBoard(style);
+    const body = WH.buildBody(pose, style);
+    const all = new Float32Array(deck.length + body.length);
+    all.set(deck);
+    all.set(body, deck.length);
+    return all;
+  };
+
+  // Everything above the board. detail: 1 = full, 0.5 = fewer triangles.
+  // "into" (a Float32Array of WH.BODY_ROOM numbers) avoids making a new copy.
+  WH.BODY_ROOM = ROOM;
+  WH.buildBody = function (pose, style, detail, into) {
+    const list = { data: into || scratch, used: 0 };
+    fine = detail || 1;
     const k = WH.riderSkeleton(pose);
     const robot = style === 'robot';
     const C = robot ? Object.assign({}, COLORS, ROBOT) : COLORS;
-    board(list, { rim: BOARD.rim, art: robot ? robotArt : artwork });
 
     k.legs.forEach((leg) => {
       const a = leg.ankle;
@@ -339,7 +422,8 @@
       ball(list, add(k.head, add(mul(sideways, 0.148 * s), [0, -0.01, 0])), 0.04, C.jacketDark);
     }
     ball(list, add(k.head, [0, 0.19, 0]), 0.028, C.trim);
-    return list;
+    const written = list.data.subarray(0, list.used);
+    return into ? written : written.slice();
   };
 
   if (typeof module !== 'undefined') module.exports = WH;

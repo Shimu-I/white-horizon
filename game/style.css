@@ -180,7 +180,30 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   height: 44px;
 }
 #view { touch-action: none; }
-#panel-touch { margin: 0 0 4px; font-size: 14px; }
+#panel-touch, #panel-swipe { margin: 0 0 4px; font-size: 14px; }
+#panel-speed { margin: 4px 0; font-size: 12px; color: #46617a; }
+
+/* swipe controls: a ring where the thumb started and a dot under the thumb */
+#stick { position: fixed; top: 0; left: 0; pointer-events: none; }
+#stick::before, #stick i {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+#stick::before {
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  border: 3px solid rgba(18, 38, 58, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+}
+#stick i {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  background: rgba(21, 101, 192, 0.6);
+  border: 2px solid #fff;
+}
 
 body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
 body.touch .stat { min-width: 0; padding: 3px 8px; }

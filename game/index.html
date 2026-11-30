@@ -44,6 +44,8 @@
     </div>
   </div>
   <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
+  <!-- Swipe controls: shows where the thumb started and where it is now. -->
+  <div id="stick" aria-hidden="true" hidden><i></i></div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
@@ -54,6 +56,10 @@
       <fieldset id="menu-ai-box" hidden><legend>AI rider</legend><div id="menu-ai" class="choices"></div></fieldset>
       <p id="menu-note"></p>
     </div>
+    <div id="settings" hidden>
+      <fieldset id="settings-controls-box"><legend>Phone controls</legend><div id="settings-controls" class="choices"></div></fieldset>
+      <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
+    </div>
     <dl id="panel-controls">
       <dt>Left / Right or A / D</dt><dd>Steer (spin while in the air)</dd>
       <dt>Space</dt><dd>Jump</dd>
@@ -61,10 +67,14 @@
       <dt>Down or S</dt><dd>Brake</dd>
       <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
+    <p id="panel-swipe" hidden>Slide your thumb left or right to steer. Tap to jump. Slide up to tuck, down to brake.
+In the air, slide to spin. Turn the phone sideways for a wider view.</p>
     <p id="panel-touch" hidden>Hold the arrows to steer (spin in the air). Jump, Tuck and Brake are on the right.
 Turn the phone sideways for a wider view.</p>
+    <p id="panel-speed" hidden></p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
+    <button id="settings-button" type="button" class="quiet" hidden>Settings</button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -76,6 +86,8 @@ Turn the phone sideways for a wider view.</p>
   <script src="js/simulation.js"></script>
   <script src="js/agent.js"></script>
   <script src="js/ai-model.js"></script>
+  <script src="js/quality.js"></script>
+  <script src="js/gestures.js"></script>
   <script src="js/math.js"></script>
   <script src="js/rider.js"></script>
   <script src="js/effects.js"></script>
@@ -87,7 +99,7 @@ Turn the phone sideways for a wider view.</p>
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'panel-touch', 'menu']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button']) {
         document.getElementById(id).hidden = true;
       }
     }
