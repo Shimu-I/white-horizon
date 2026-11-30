@@ -22,6 +22,9 @@ Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`, then `docs/ROADMAP.md`.
 - Keep game rules (`simulation.js`) separate from drawing and keyboard code.
 - After changing rules, obstacles or `agent.js`, run `node training/train.js`, then update `docs/ML.md`.
 - Report AI results only from measurements, with baselines and seeds.
+- `tests/golden/rides.json` records the rules. Run `node tools/record-rides.js` only after an intended change.
+- Merging into `main` publishes `play.html` to the web (`.github/workflows/ci.yml`).
+- Never mark a phone test as passed without Shimu's report.
 
 ## Checks
 ```bash

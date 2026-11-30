@@ -1,9 +1,24 @@
 # How to run White Horizon (Ubuntu)
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
 ## Current state
 The game has three mountains, jumps and an AI rider. The newest version is on `main`.
+
+## Play on the web (laptop or Android phone)
+Web link: **https://shimu-i.github.io/white-horizon/**
+
+This link works only after GitHub Pages is switched on once:
+
+1. On GitHub open the repository, then **Settings**, then **Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Open the **Actions** tab, choose **Tests and web link**, then **Run workflow** on `main`.
+4. Wait until the run is green, then open the link.
+
+After that, every change merged into `main` is published automatically.
+
+**On the phone:** turn it sideways for a wider view. Hold the left and right arrows to steer
+(slide your thumb between them). **Jump**, **Tuck** and **Brake** are on the right, pause is at the top right.
 
 ## 1. Get the project
 First time:
@@ -58,12 +73,19 @@ node --test tests/*.test.js
 ```
 
 `tests/browser_check.py` is an extra check that also needs Python Playwright. You can skip it.
+GitHub runs both checks automatically for every upload (see the **Actions** tab).
 
 ## After changing the game code
 Rebuild the single file (needs Node.js):
 
 ```bash
 node tools/build.js
+```
+
+If you changed rules, mountains or scoring on purpose, also record the test rides again:
+
+```bash
+node tools/record-rides.js
 ```
 
 ## 5. Train the AI (optional)

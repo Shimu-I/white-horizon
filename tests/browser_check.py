@@ -128,6 +128,80 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     shot(page, "7-narrow")
 
+    check(page.locator("#touch").is_hidden(), "no phone buttons with a keyboard and mouse")
+
+    # ---------- an Android phone held sideways ----------
+    phone = browser.new_context(**p.devices["Pixel 7 landscape"])
+    mobile = phone.new_page()
+    mobile.on("pageerror", lambda e: errors.append(str(e)))
+    mobile.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    mobile.on("request", lambda r: requests.append(r.url))
+    mobile.goto(page_url)
+    mobile.wait_for_timeout(800)
+    shot(mobile, "12-phone-menu")
+    box = mobile.locator("#panel-button").bounding_box()
+    check(box["y"] + box["height"] <= mobile.viewport_size["height"], "phone: Start fits on the screen")
+    check(mobile.locator("#panel-controls").is_hidden(), "phone: keyboard help is hidden")
+    mobile.tap("#panel-button")
+    mobile.wait_for_timeout(600)
+    check(mobile.locator("#touch .left").is_visible(), "phone: buttons appear while riding")
+
+    fingers = phone.new_cdp_session(mobile)
+
+    def middle(selector):
+        b = mobile.locator(selector).bounding_box()
+        return {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2}
+
+    def touch(kind, *points):
+        fingers.send("Input.dispatchTouchEvent",
+                     {"type": kind, "touchPoints": [dict(pt, id=i) for i, pt in enumerate(points)]})
+
+    right, left = middle('[data-key="ArrowRight"]'), middle('[data-key="ArrowLeft"]')
+    mobile.evaluate("() => { WH.app.simulation.world.obstacles.length = 0; WH.app.simulation.world.ramps.length = 0; }")
+    touch("touchStart", right)
+    mobile.wait_for_function("() => WH.app.simulation.state.heading > 0.2", timeout=15000)
+    check(True, "phone: holding the right arrow steers right")
+    touch("touchMove", left)
+    mobile.wait_for_function("() => WH.app.simulation.state.heading < -0.1", timeout=15000)
+    check(True, "phone: sliding the thumb steers left")
+    shot(mobile, "13-phone-riding")
+    touch("touchEnd")
+    mobile.wait_for_timeout(100)
+    check(mobile.locator("#touch button.held").count() == 0, "phone: lifting the thumb releases the button")
+
+    # two thumbs at once: steer and jump
+    jump = middle('[data-key="Space"]')
+    touch("touchStart", right)
+    fingers.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [dict(right, id=0), dict(jump, id=1)]})
+    mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
+    check(mobile.locator("#touch button.held").count() == 2, "phone: steering and jumping work together")
+    shot(mobile, "14-phone-jump")
+    touch("touchEnd")
+
+    mobile.tap("#pause-button")
+    at = mobile.evaluate(STATE)["d"]
+    mobile.wait_for_timeout(400)
+    check(mobile.evaluate(STATE)["d"] == at and mobile.locator("#touch .left").is_hidden(), "phone: pause button pauses")
+    shot(mobile, "15-phone-paused")
+    mobile.tap("#menu-button")
+    mobile.tap("#menu-modes button:nth-child(3)")
+    mobile.tap("#panel-button")
+    mobile.wait_for_timeout(500)
+    check(mobile.locator("#touch .left").is_hidden() and mobile.locator("#pause-button").is_visible(),
+          "phone: watching shows only the pause button")
+    shot(mobile, "16-phone-watch")
+    mobile.set_viewport_size({"width": 412, "height": 839})
+    mobile.tap("#pause-button")
+    mobile.tap("#menu-button")
+    mobile.tap("#menu-modes button:nth-child(1)")
+    shot(mobile, "17-phone-upright-menu")
+    mobile.tap("#panel-button")
+    mobile.wait_for_timeout(600)
+    shot(mobile, "18-phone-upright-riding")
+    boxes = [mobile.locator(f"#touch .{side}").bounding_box() for side in ("left", "right")]
+    check(boxes[0]["x"] + boxes[0]["width"] < boxes[1]["x"], "phone upright: button groups do not overlap")
+    phone.close()
+
     check(all(u == page_url for u in requests), "only play.html was loaded")
     check(not errors, f"no browser errors {errors}")
     check(all(u.startswith("file:") for u in requests), "no internet needed")

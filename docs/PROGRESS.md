@@ -1,9 +1,9 @@
 # Progress tracker
 
-**Last updated:** 2026-11-30
-**Current stage:** planning the upgrade (U1 next). The Q-learning rider is built and waiting for a test
+**Last updated:** 2026-12-01
+**Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** allow package downloads and start roadmap stage U1 in a new chat. T-005 and T-006 are still open. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu switches on GitHub Pages and runs T-007 on the Android phone. Package downloads are needed for the rest of U1. See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -49,14 +49,24 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 
 | ID | Stage | Status |
 |---|---|---|
-| U1 | Foundation: TypeScript, automatic delivery, public web link | Not started (needs package downloads) |
+| U1 | Foundation: TypeScript, automatic delivery, public web link | In progress |
 | U2 | Training environment | Not started |
 | U3 | PPO, randomized mountains and experiments | Not started |
 | U4 | AI model in the browser | Not started |
-| U5 | Three.js graphics, sound, phone controls | Not started |
+| U5 | Three.js graphics, sound, phone controls | Phone controls built early; rest not started |
 | U6 | Adaptive difficulty and play styles | Not started |
 | U7 | ML dashboard and portfolio material | Not started (a reward chart and results file exist) |
 | U8 | Optional: computer vision | Not started |
+
+## Stage U1 tasks
+| ID | Task | Built | Claude check | Shimu test |
+|---|---|---|---|---|
+| U1.1 | Touch controls and phone layout | Done | Passed (simulated Pixel 7) | Not tested |
+| U1.2 | Recorded rides to protect the rules | Done | Passed | Not needed |
+| U1.3 | Automatic tests on GitHub | Done | Not seen running | Not tested |
+| U1.4 | Public web link (GitHub Pages) | Workflow done; Pages not switched on | Not checked | Not tested |
+| U1.5 | Package installs | Blocked | Failed | Not needed |
+| U1.6 | Game rules in TypeScript | Not started | | |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

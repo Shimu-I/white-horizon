@@ -4,21 +4,29 @@ Read this first. It says what was done last and what is planned next.
 It is updated with **every** change to the project.
 
 ## Right now
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-01
 
-**Last done:** agreed the plan for a finished product ([ROADMAP.md](ROADMAP.md)). No code changed.
+**Last done:** touch controls for phones, recorded rides, and GitHub workflows for tests and the web link.
+Merged into `main`.
 
 **Planned next:**
-1. Shimu allows package downloads in the network settings and starts a new chat.
-2. Claude starts stage U1: check installs, TypeScript rules, automatic tests, public web link.
-3. Claude fixes what Shimu reports from T-005 and T-006.
+1. Shimu switches on GitHub Pages and runs T-008, then T-007 on the Android phone.
+2. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
+3. Claude fixes what Shimu reports.
 
 **Waiting on Shimu:**
-- Network setting for package downloads.
-- T-005 and T-006, including whether the game is smooth.
-- T-001 (laptop details), and which phone and browser to support.
+- GitHub Pages setting ([HOW_TO_RUN.md](HOW_TO_RUN.md)).
+- Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
+- T-005, T-006 on the laptop; T-007 on the phone; phone model and browser; T-001.
 
 ## History (newest first)
+
+### 010: phone controls, recorded rides, web link workflow (2026-12-01)
+- **Told by Shimu:** Android phone, MSI consumer laptop.
+- **Did:** touch buttons and phone layout, recorded rides, GitHub workflows.
+- **Checked by Claude:** 48 tests, 30 browser checks, phone pictures. Package downloads still blocked.
+- **Not checked:** a real phone, the GitHub workflow results, the web link.
+- **Details:** [update 010](updates/010-phone-and-web-link.md)
 
 ### 009: roadmap (2026-11-30)
 - **Asked by Shimu:** latest technology, an end-to-end shippable product, an AI / ML portfolio project.

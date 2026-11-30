@@ -20,6 +20,15 @@ The AI rider has three stages: Beginner, Improving and Trained. See [ML.md](ML.m
 The riders do not bump into each other. In Ride and Race, the browser remembers your best score
 for each mountain, if it allows it.
 
+## Controls on a phone
+| Button | Action |
+|---|---|
+| Left and right arrows | Steer; spin in the air. The thumb can slide between them |
+| Jump, Tuck, Brake | Right side of the screen |
+| II (top right) | Pause |
+
+Phone buttons appear on touch screens. Watching the AI shows only the pause button.
+
 ## Rules
 - The track is 40 m wide. The edge stops you and slows you slightly.
 - You have 3 lives. Hitting a tree or rock costs one.
@@ -62,11 +71,13 @@ The score never goes below 0.
 | `game/js/renderer.js` | Drawing with WebGL |
 | `game/js/main.js` | Keyboard, menu, modes and game loop |
 | `training/` | AI training and its results |
+| `tools/rides.js`, `tools/record-rides.js` | Record fixed rides that rule changes must not alter by accident |
+| `.github/workflows/ci.yml` | Tests on GitHub and publishing the web link |
 | `tests/` | Automatic checks |
 
 ## Current limits
 - Three fixed mountains.
 - No sound.
-- Keyboard only, no touch controls.
+- Phone controls are not yet tested on a real phone.
 - The AI does not jump or collect stars on purpose.
 - The sky is one flat colour.
