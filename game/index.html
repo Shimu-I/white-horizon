@@ -18,10 +18,8 @@
     <div class="stat"><span>Score</span><strong id="hud-score">0</strong></div>
   </div>
 
-  <div id="progress" hidden aria-hidden="true">
-    <i id="progress-ai" hidden></i>
-    <i id="progress-you"></i>
-  </div>
+  <!-- Map of the trail ahead. Red is you, blue is the AI. -->
+  <canvas id="map" aria-label="Map of the trail ahead" hidden></canvas>
 
   <div id="popup" role="status" hidden></div>
 
@@ -82,6 +80,7 @@ Turn the phone sideways for a wider view.</p>
   <!-- Plain scripts (no modules) so the game opens directly from this file. Order matters. -->
   <script src="js/config.js"></script>
   <script src="js/random.js"></script>
+  <script src="js/course.js"></script>
   <script src="js/world.js"></script>
   <script src="js/simulation.js"></script>
   <script src="js/agent.js"></script>
@@ -93,6 +92,7 @@ Turn the phone sideways for a wider view.</p>
   <script src="js/effects.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/renderer.js"></script>
+  <script src="js/minimap.js"></script>
   <script src="js/main.js"></script>
   <script>
     // Shown only if the game files above could not be loaded.

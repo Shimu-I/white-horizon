@@ -18,6 +18,9 @@
   const FAR = 24;
   const DECIDE_EVERY = 6;   // game steps between two decisions (10 decisions per second)
 
+  const AHEAD = 14;         // how far down the trail the rider looks for its direction
+  const WALL = 4;           // "near the edge" starts this close to it
+
   // Parts of what the rider sees: 5 lanes (3 values each), direction (5), edge (3), speed (2).
   const STATES = 3 ** 5 * 5 * 3 * 2;
 
@@ -45,15 +48,34 @@
     return lanes;
   }
 
-  function observe(sim) {
+  // Where the open trail leads, seen from the board: negative = to the left (radians).
+  // Where the trail is split, this follows the side the rider is on.
+  function bearing(sim) {
     const s = sim.state;
-    const c = sim.config;
+    const course = sim.world.course;
+    const middle = (d) => {
+      const open = course.channel(d, s.x + Math.tan(s.heading) * (d - s.d) * 0.5);
+      return (open.lo + open.hi) / 2;
+    };
+    return Math.atan((middle(s.d + AHEAD) - middle(s.d)) / AHEAD) - s.heading;
+  }
+
+  // 0 = the left edge is close just ahead, 2 = the right edge, 1 = neither.
+  function nearEdge(sim) {
+    const s = sim.state;
+    const open = sim.world.course.channel(s.d + 8, s.x);
+    const left = s.x - open.lo;
+    const right = open.hi - s.x;
+    if (left < WALL && left <= right) return 0;
+    return right < WALL ? 2 : 1;
+  }
+
+  function observe(sim) {
     const lanes = seeLanes(sim);
-    const h = s.heading;
-    const direction = h < -0.45 ? 0 : h < -0.12 ? 1 : h <= 0.12 ? 2 : h <= 0.45 ? 3 : 4;
-    const edge = s.x < -c.halfWidth + 4 ? 0 : s.x > c.halfWidth - 4 ? 2 : 1;
-    const fast = s.speed < 13 ? 0 : 1;
-    return encode(lanes, direction, edge, fast);
+    const b = bearing(sim);
+    const direction = b < -0.45 ? 0 : b < -0.12 ? 1 : b <= 0.12 ? 2 : b <= 0.45 ? 3 : 4;
+    const fast = sim.state.speed < 13 ? 0 : 1;
+    return encode(lanes, direction, nearEdge(sim), fast);
   }
 
   function encode(lanes, direction, edge, fast) {
@@ -93,7 +115,8 @@
     return pilot;
   }
 
-  WH.ai = { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, seeLanes, mirror, createPilot };
+  WH.ai = { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, seeLanes, bearing, nearEdge,
+    mirror, createPilot };
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

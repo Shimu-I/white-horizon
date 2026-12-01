@@ -51,6 +51,12 @@ Fill this in during T-001.
 | C-025 | Browser check with swipe controls and settings (40) | Claude | 2026-12-01 | Passed |
 | C-026 | New rider model has the same corners as the old one | Claude | 2026-12-01 | Passed |
 | C-027 | Time per picture on a slowed processor ([update 012](updates/012-swipe-and-speed.md)) | Claude | 2026-12-01 | Done: much shorter |
+| C-028 | Many new trails: free route open, nothing off the snow (300 seeds per mountain) | Claude | 2026-12-01 | Passed |
+| C-029 | Automatic tests with winding trails and map (69) | Claude | 2026-12-01 | Passed |
+| C-030 | Browser check with split warning and map (43) | Claude | 2026-12-01 | Passed |
+| C-031 | Rides recorded again after the intended rule change | Claude | 2026-12-01 | Done |
+| C-032 | AI retrained, measured on unseen trails ([ML.md](ML.md)) | Claude | 2026-12-01 | Done |
+| C-033 | Repeat AI training of seed 1 on the winding trails | Claude | 2026-12-01 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
@@ -60,6 +66,7 @@ Fill this in during T-001.
 | T-007 | Android phone controls | Shimu | 2026-12-01 | Partly checked: buttons work but are unpleasant; not smooth |
 | T-008 | Web link and GitHub tests | Shimu | 2026-12-01 | Passed |
 | T-009 | Swipe controls and phone speed | Shimu | | Not tested |
+| T-010 | Winding trails, splits and map | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -247,6 +254,22 @@ Pause during a ride and write down the line "Drawing speed".
 **Result:** Not tested
 **Date:**
 **Drawing speed shown:**
+**Notes:**
+
+## T-010: winding trails, splits and map
+Laptop and phone. Reload the web link first, or `git pull` and open `play.html`.
+
+| # | Check | Laptop | Phone |
+|---|---|---|---|
+| 1 | The bends are clear and fun to follow | | |
+| 2 | The split is easy to understand and both sides can be ridden | | |
+| 3 | The map is readable and does not cover anything important | | |
+| 4 | The difficulty of the three mountains feels right | | |
+| 5 | Movement is as smooth as before | | |
+| 6 | Racing and watching the AI work | | |
+
+**Result:** Not tested
+**Date:**
 **Notes:**
 
 ## Template for new tests

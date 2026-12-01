@@ -69,6 +69,7 @@ so the separate files in `game/` do not load.
 | R | Restart |
 
 In the menu choose a mountain and a mode: **Ride**, **Race the AI** or **Watch the AI**.
+Follow the bends; the map in the bottom left corner shows what is coming.
 **Main menu** appears when you pause or finish a run. The rules are in [GAME.md](GAME.md).
 
 ## 4. Run the automatic tests (optional)
@@ -98,7 +99,7 @@ node tools/record-rides.js
 The game already contains a trained rider. To repeat the training you need Node.js (no Python):
 
 ```bash
-node training/train.js          # takes a few minutes and replaces the saved model
+node training/train.js          # takes about 25 minutes and replaces the saved model
 node tools/build.js             # puts it into play.html
 node training/train.js --check  # checks that training gives the same model again
 ```

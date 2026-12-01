@@ -7,7 +7,12 @@
     timeStep: 1 / 60,
 
     courseLength: 900,
-    halfWidth: 20,         // the track goes from x = -20 to x = +20
+    halfWidth: 20,         // half the usual width of the trail
+    bend: 0,               // how sharply the trail turns (0 = straight)
+    bendEvery: 90,         // metres from one bend to the next
+    widths: null,          // [narrowest, widest] half width; null = halfWidth everywhere
+    forkEvery: 0,          // metres of trail for each split around forest (0 = none)
+    scrape: 0.996,         // speed kept in every step spent against the edge
     slope: 0.27,           // slope angle (about 15 degrees)
 
     startSpeed: 6,
@@ -57,10 +62,13 @@
 
   // Each mountain changes some of the settings above.
   WH.LEVELS = Object.freeze([
-    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy' },
+    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy',
+      bend: 0.3, bendEvery: 95, widths: [15, 20], forkEvery: 500 },
     { id: 'ridge', name: 'Rock Ridge', difficulty: 'Medium', seed: 22, courseLength: 1400,
+      bend: 0.4, bendEvery: 85, widths: [13, 19], forkEvery: 480,
       rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85 },
     { id: 'peak', name: 'Horizon Peak', difficulty: 'Hard', seed: 33, courseLength: 2000,
+      bend: 0.48, bendEvery: 75, widths: [12, 18], forkEvery: 560,
       rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115 }
   ].map(Object.freeze));
 

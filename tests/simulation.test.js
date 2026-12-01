@@ -51,21 +51,106 @@ test('every level leaves the free route open and keeps things on the track', () 
       assert.ok(world.ramps.length >= 4 && world.stars.length > 20);
       for (const o of world.obstacles) {
         assert.ok(Math.abs(o.x - world.safeX(o.d)) >= config.clearHalfWidth + o.radius);
-        assert.ok(Math.abs(o.x) <= config.halfWidth);
+        const open = world.course.channel(o.d, o.x);
+        assert.ok(o.x >= open.lo && o.x <= open.hi, `obstacle off the snow, seed ${seed}`);
       }
       for (const r of world.ramps) {
-        assert.ok(Math.abs(r.x) <= config.halfWidth);
+        const open = world.course.channel(r.d, r.x);
+        assert.ok(r.x - open.lo >= config.rampHalfWidth && open.hi - r.x >= config.rampHalfWidth,
+          `ramp over the edge, level ${level} seed ${seed} at ${r.d}`);
         assert.ok(Math.abs(r.x - world.safeX(r.d)) > config.rampHalfWidth + 1);
       }
     }
   }
 });
 
-test('the free route is continuous', () => {
-  const world = WH.createWorld(5);
-  for (let d = 0; d < 900; d += 0.25) {
-    assert.ok(Math.abs(world.safeX(d + 0.25) - world.safeX(d)) < 0.2, `jump at ${d}`);
+test('the free route is continuous, rideable and away from the edges', () => {
+  for (let level = 0; level < WH.LEVELS.length; level++) {
+    const config = WH.levelConfig(level);
+    for (let seed = 1; seed <= 40; seed++) {
+      const world = WH.createWorld(seed, config);
+      for (let d = 0; d < config.courseLength; d += 0.25) {
+        const x = world.safeX(d);
+        assert.ok(Math.abs(world.safeX(d + 0.25) - x) < 0.25, `jump at ${d}, seed ${seed}`);
+        const open = world.course.channel(d, x);
+        assert.ok(x - open.lo > 3 && open.hi - x > 3, `edge at ${d}, seed ${seed}`);
+      }
+    }
   }
+});
+
+test('every mountain bends, changes width and splits around forest', () => {
+  for (let level = 0; level < WH.LEVELS.length; level++) {
+    const config = WH.levelConfig(level);
+    for (let seed = 1; seed <= 20; seed++) {
+      const { course } = WH.createWorld(seed, config);
+      const mids = [];
+      const halves = [];
+      for (let d = 0; d < config.courseLength; d += 5) {
+        mids.push(course.center(d));
+        halves.push(course.half(d));
+        assert.ok(Math.abs(course.center(d + 1) - course.center(d)) < config.bend * 1.01);
+        assert.ok(Math.abs(course.half(d + 1) - course.half(d)) < 0.5);
+      }
+      assert.ok(Math.max(...mids) - Math.min(...mids) > 10, 'bends');
+      assert.ok(Math.max(...halves) - Math.min(...halves) > 3, 'width');
+      assert.ok(course.islands.length >= 1);
+      for (const split of course.islands) {
+        const d = (split.from + split.to) / 2;
+        const forest = course.island(d);
+        const left = course.channel(d, forest.x - forest.half - 1);
+        const right = course.channel(d, forest.x + forest.half + 1);
+        assert.ok(left.hi - left.lo >= 10 && right.hi - right.lo >= 10, 'both sides wide enough');
+        assert.ok(split.from > 80 && split.to < config.courseLength - 40);
+      }
+    }
+  }
+  assert.strictEqual(WH.createCourse(3, c).center(300), 0, 'the plain settings stay straight');
+});
+
+test('both sides of a split can be ridden, and one has more stars', () => {
+  const config = WH.levelConfig(0);
+  const world = WH.createWorld(config.seed, config);
+  const split = world.course.islands[0];
+  const count = (side) => world.stars.filter((s) => s.d > split.from && s.d < split.to &&
+    (s.x - world.course.center(s.d) - split.offset) * side > 0).length;
+  assert.ok(count(split.rich) >= 6 && count(-split.rich) === 0);
+  for (const side of [-1, 1]) {
+    const sim = WH.createSimulation({ config, world: { ...world, obstacles: [] } });
+    sim.state.d = split.from - 1;
+    sim.state.x = world.course.center(split.from - 1) + side * 6;
+    while (sim.state.d < split.to) sim.step(idle);
+    const forest = world.course.island(split.to - 40);
+    assert.ok(sim.state.d >= split.to && forest !== null);
+  }
+});
+
+test('the edges follow the bends and push the rider back, also around split forest', () => {
+  const config = WH.levelConfig(2);
+  const world = { ...WH.createWorld(config.seed, config), obstacles: [], ramps: [] };
+  for (const steer of [-1, 0, 1]) {
+    const sim = WH.createSimulation({ config, world });
+    let scraped = false;
+    while (sim.state.status === 'riding') {
+      const s = sim.step({ steer });
+      const open = world.course.channel(s.d, s.x);
+      const forest = world.course.island(s.d);
+      assert.ok(s.x >= open.lo - 0.01 && s.x <= open.hi + 0.01, `off the snow at ${s.d}`);
+      assert.ok(!forest || Math.abs(s.x - forest.x) >= forest.half - 0.01);
+      scraped = scraped || s.scraping;
+    }
+    assert.ok(scraped);
+    assert.strictEqual(sim.state.status, 'finished');
+  }
+});
+
+test('scraping the edge costs speed', () => {
+  const ride = (steer) => {
+    const sim = emptyWorld();
+    for (let i = 0; i < 600; i++) sim.step({ steer });
+    return sim.state.speed;
+  };
+  assert.ok(ride(1) < ride(0) * 0.9);
 });
 
 test('the levels get longer and harder', () => {

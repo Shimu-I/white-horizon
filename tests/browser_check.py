@@ -56,6 +56,12 @@ with sync_playwright() as p:
     page.keyboard.up("ArrowRight")
     check(page.evaluate(STATE)["x"] > before, "right arrow steers right")
     shot(page, "2-riding")
+    drawn = page.evaluate("""() => { const c = document.getElementById('map');
+        const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let snow = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 230 && data[i + 2] > 240 && data[i + 3] > 240) snow++;
+        return snow / (data.length / 4); }""")
+    box = page.locator("#map").bounding_box()
+    check(box["x"] < 40 and box["y"] + box["height"] > 680 and drawn > 0.08, "the map shows the trail in the bottom left corner")
 
     page.keyboard.press("p")
     paused_at = page.evaluate(STATE)["d"]
@@ -80,6 +86,13 @@ with sync_playwright() as p:
     page.click("#panel-button")
     page.wait_for_timeout(200)
     check(page.evaluate(STATE)["status"] == "riding", "Ride again starts a new run")
+
+    # Ride into the first split of the trail to see it.
+    page.evaluate("() => { const a = window.WH.app.simulation; a.world.obstacles.length = 0; const f = a.world.course.islands[0]; a.state.d = f.from - 45; a.state.x = a.world.course.center(a.state.d); }")
+    page.wait_for_function("() => /Split ahead/.test(document.getElementById('popup').textContent)", timeout=5000)
+    check(True, "a split is announced before it comes")
+    page.wait_for_timeout(900)
+    shot(page, "4b-split")
 
     # Place the rider just before the finish line to see it drawn and reached.
     page.evaluate("() => { const a = window.WH.app.simulation; a.world.obstacles.length = 0; a.state.d = a.config.courseLength - 25; }")
@@ -269,6 +282,8 @@ with sync_playwright() as p:
     shot(mobile, "18-phone-upright-riding")
     boxes = [mobile.locator(f"#touch .{side}").bounding_box() for side in ("left", "right")]
     check(boxes[0]["x"] + boxes[0]["width"] < boxes[1]["x"], "phone upright: button groups do not overlap")
+    chart = mobile.locator("#map").bounding_box()
+    check(chart["y"] + chart["height"] <= boxes[0]["y"], "phone: the map stays clear of the buttons")
     phone.close()
 
     check(all(u == page_url for u in requests), "only play.html was loaded")

@@ -77,6 +77,7 @@ const report = {
   testRunsPerLevel: TEST_RUNS,
   baselines: {
     straight: measure(() => pilots.straight()),
+    followTrail: measure(() => pilots.trail()),
     random: measure(() => pilots.random(7))
   },
   runs: runs.map((run) => ({
@@ -127,6 +128,7 @@ const row = (name, list) => list.forEach((r) => console.log(
   `falls/km ${r.unseen.fallsPerKm} dist ${r.unseen.averageDistance} reward ${r.unseen.averageReward} | ` +
   `game: ${(r.gameMountain.averageDistanceShare * 100).toFixed(0)}% falls/km ${r.gameMountain.fallsPerKm}`));
 row('straight', report.baselines.straight);
+row('trail', report.baselines.followTrail);
 row('random', report.baselines.random);
 report.runs.forEach((r) => {
   r.stages.forEach((s) => row(`s${r.trainingSeed} @${s.episodes}`, s.evaluation));

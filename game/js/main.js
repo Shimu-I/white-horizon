@@ -201,9 +201,9 @@
   function mainMenu() {
     screen = 'start';
     newRun();
-    for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
+    for (const id of ['hud', 'map', 'brain', 'popup']) byId(id).hidden = true;
     showPanel('White Horizon',
-      'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
+      'Follow the winding trail. Where it splits, one side hides more stars.', 'Start',
       { menu: true, controls: !watching(), settings: true });
     drawMenu();
   }
@@ -215,9 +215,8 @@
     screen = 'playing';
     panel.hidden = true;
     hud.hidden = false;
-    byId('progress').hidden = false;
-    byId('progress-ai').hidden = !rival;
-    byId('progress-you').hidden = !player;
+    byId('map').hidden = false;
+    mapWait = 0;
     byId('brain').hidden = !watching();
     showTouchButtons();
     quality.restart();
@@ -228,6 +227,7 @@
     newRun();
     shownEvent = 0;
     popupLeft = 0;
+    toldSplit = null;
     startPlaying();
     if (touchScreen && swiping() && !watching()) {
       popupLeft = 2.5;
@@ -410,6 +410,9 @@
   }
 
   // ---------- on-screen information ----------
+  const minimap = WH.createMinimap(byId('map'));
+  let mapWait = 0;
+  let toldSplit = null;
   let shownEvent = 0;
   let popupLeft = 0;
   const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
@@ -431,8 +434,22 @@
     put('hud-lives', s.lives);
     put('hud-stars', s.stars);
     put('hud-score', s.score);
-    if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
-    if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
+    mapWait -= dt;
+    if (mapWait <= 0) {          // 20 times a second is enough for a map
+      mapWait = 0.05;
+      minimap.draw({
+        world: sim.world, config: sim.config,
+        you: player && player.state, rival: rival && rival.state
+      });
+    }
+
+    // warn shortly before the trail splits
+    const split = sim.world.course.islands.find((f) => f.from - s.d > 0 && f.from - s.d < 70);
+    if (split && split !== toldSplit) {
+      toldSplit = split;
+      popupLeft = 2.2;
+      byId('popup').textContent = `Split ahead: stars ${split.rich < 0 ? 'left' : 'right'}`;
+    }
 
     if (s.event && s.event.id !== shownEvent) {
       shownEvent = s.event.id;

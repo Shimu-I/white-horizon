@@ -181,47 +181,82 @@
     return a + (b - a) * fy;
   }
 
-  // Height of the snow above the slope. The track is flat; banks and drifts lie outside it.
-  WH.snowHeight = function (x, d, config) {
-    const outside = Math.abs(x) - (config.halfWidth + 0.6);
-    if (outside <= 0) return 0;
-    const bank = Math.sin(clamp(outside / 3.5, 0, 1) * Math.PI) * (0.35 + 0.45 * noise(d * 0.12, x));
+  // Height of the snow above the slope. The trail is flat; banks and drifts lie
+  // outside it, and a low mound lies under the forest where the trail splits.
+  WH.snowHeight = function (x, d, config, course) {
+    const mid = course.center(d);
+    const outside = Math.abs(x - mid) - (course.half(d) + 0.6);
+    if (outside <= 0) {
+      const forest = course.island(d);
+      if (!forest) return 0;
+      const inside = forest.half - 0.4 - Math.abs(x - forest.x);
+      return inside > 0 ? smooth(inside / 2.5) * (0.5 + 0.5 * noise(d * 0.14, x * 0.2)) : 0;
+    }
+    const across = x - mid;
+    const bank = Math.sin(clamp(outside / 3.5, 0, 1) * Math.PI) *
+      (0.35 + 0.45 * noise(d * 0.12, across > 0 ? 7.3 : 2.1));
     const drifts = noise(x * 0.11, d * 0.07) * 2.2 + noise(x * 0.33, d * 0.21) * 0.6;
     return bank + drifts * smooth((outside - 1) / 8);
   };
 
-  // One piece of ground from distance "from" to "to".
-  WH.groundShape = function (from, to, config) {
-    const drop = Math.tan(config.slope);
-    const half = config.halfWidth + 0.6;
-    const columns = [];
-    for (let x = -110; x < -half - 14; x += 7) columns.push(x);
-    for (let x = -half - 14; x < -half; x += 0.9) columns.push(x);
-    for (let x = -half; x < half; x += half / 8) columns.push(x);
-    for (let x = half; x < half + 14; x += 0.9) columns.push(x);
-    for (let x = half + 14; x < 110; x += 7) columns.push(x);
-    columns.push(110);
+  // Columns of ground across the mountain: x = middle + u * (half width) + e.
+  const COLUMNS = (() => {
+    const list = [];
+    for (let e = 96; e > 14; e -= 7) list.push({ u: -1, e: -e });
+    for (let e = 14; e > 0.4; e -= 0.9) list.push({ u: -1, e: -e });
+    for (let i = 0; i <= 24; i++) list.push({ u: i / 12 - 1, e: 0 });
+    for (let e = 0.9; e < 14.5; e += 0.9) list.push({ u: 1, e });
+    for (let e = 21; e <= 98; e += 7) list.push({ u: 1, e });
+    return list;
+  })();
 
-    const corner = (x, d) => {
-      const h = WH.snowHeight(x, d, config);
+  // One piece of ground from distance "from" to "to".
+  WH.groundShape = function (from, to, config, course) {
+    const drop = Math.tan(config.slope);
+    // The trail's shape is asked for many times at the same distance, so remember it.
+    const known = new Map();
+    const at = (d) => {
+      let found = known.get(d);
+      if (!found) {
+        known.set(d, found = { mid: course.center(d), half: course.half(d), forest: course.island(d) });
+      }
+      return found;
+    };
+    const shape = {
+      center: (d) => at(d).mid, half: (d) => at(d).half, island: (d) => at(d).forest
+    };
+    const height = (x, d) => WH.snowHeight(x, d, config, shape);
+
+    const corner = (x, d, tint, open) => {
+      if (open) {          // flat snow in the middle of the trail: nothing to work out
+        const l = Math.hypot(1, drop);
+        return [x, -d * drop, -d, 0, 1 / l, -drop / l, tint, tint, tint];
+      }
       const e = 0.4;
-      const dx = (WH.snowHeight(x + e, d, config) - WH.snowHeight(x - e, d, config)) / (2 * e);
-      const dd = (WH.snowHeight(x, d + e, config) - WH.snowHeight(x, d - e, config)) / (2 * e);
+      const dx = (height(x + e, d) - height(x - e, d)) / (2 * e);
+      const dd = (height(x, d + e) - height(x, d - e)) / (2 * e);
       const n = [-dx, 1, -(drop - dd)];
       const l = Math.hypot(n[0], n[1], n[2]);
-      const tint = Math.abs(x) <= half ? 1 : 0.975;
-      return [x, -d * drop + h, -d, n[0] / l, n[1] / l, n[2] / l, tint, tint, tint];
+      return [x, -d * drop + height(x, d), -d, n[0] / l, n[1] / l, n[2] / l, tint, tint, tint];
+    };
+    const rowAt = (d) => {
+      const { mid, half } = at(d);
+      const wide = half + 0.6;
+      const forest = [d - 0.4, d, d + 0.4].some((v) => at(v).forest);
+      return COLUMNS.map((c) => corner(mid + c.u * wide + c.e, d, c.e === 0 ? 1 : 0.975,
+        !forest && c.e === 0 && Math.abs(c.u) < 0.9));
     };
 
-    const v = [];
     const stepD = 2;
-    const add = (p) => { for (let k = 0; k < 9; k++) v.push(p[k]); };
+    const strips = Math.ceil((to - from) / stepD);
+    const v = new Float32Array(strips * (COLUMNS.length - 1) * 6 * 9);
+    let used = 0;
+    const add = (p) => { for (let k = 0; k < 9; k++) v[used++] = p[k]; };
     // Each row of corners is shared by the strip before it and the strip after it.
-    let row = columns.map((x) => corner(x, from));
+    let row = rowAt(from);
     for (let d = from; d < to; d += stepD) {
-      const next = Math.min(d + stepD, to);
-      const after = columns.map((x) => corner(x, next));
-      for (let i = 1; i < columns.length; i++) {
+      const after = rowAt(Math.min(d + stepD, to));
+      for (let i = 1; i < COLUMNS.length; i++) {
         const a = row[i - 1];
         const b = after[i - 1];
         const c = row[i];
@@ -233,20 +268,31 @@
     return v;
   };
 
-  // Trees beside the track. They are decoration and cannot be hit.
-  WH.createForest = function (seed, config) {
+  // Trees beside the trail and in the forest where it splits. The rider cannot
+  // reach them, so they are decoration only.
+  WH.createForest = function (seed, config, course) {
     const random = WH.createRandom(seed + 1000);
-    const half = config.halfWidth + 1;
     const trees = [];
-    for (let d = -30; d < config.courseLength + 200; d += 3.6) {
+    const plant = (x, d, size) => trees.push({
+      x, d, size, variant: Math.floor(random() * TREES.length), turn: random() * 6.28
+    });
+    for (let at = -30; at < course.end; at += 3.6) {
       for (const side of [-1, 1]) {
-        const x = side * (half + 3.5 + Math.pow(random(), 1.4) * 32);
-        trees.push({
-          x, d: d + random() * 3,
-          variant: Math.floor(random() * TREES.length),
-          size: 0.9 + random() * 1.3,
-          turn: random() * 6.28
-        });
+        const out = 4.5 + Math.pow(random(), 1.4) * 32;
+        const d = at + random() * 3;
+        plant(course.center(d) + side * (course.half(d) + out), d, 0.9 + random() * 1.3);
+      }
+    }
+    for (const split of course.islands) {
+      for (let at = split.from + 14; at < split.to - 6; at += 2.4) {
+        for (let k = 0; k < 2; k++) {
+          const d = at + random() * 1.5;
+          const forest = course.island(d);
+          const size = 0.6 + random() * 0.6;
+          const room = forest ? forest.half - 1.2 * size - 0.2 : 0;
+          const x = (random() * 2 - 1) * room;
+          if (room > 0) plant(forest.x + x, d, size);
+        }
       }
     }
     return trees;
@@ -255,15 +301,17 @@
   // Joins all forest trees between "from" and "to" into one shape, with their shadows.
   // Drawing a few big shapes is much faster than drawing every tree separately.
   let simpleShapes = null;      // made once, then copied for every tree
-  WH.forestShape = function (trees, from, to, config) {
+  WH.forestShape = function (trees, from, to, config, course) {
     const drop = Math.tan(config.slope);
     if (!simpleShapes) simpleShapes = TREES.map((_, i) => WH.treeShape(i, true));
     const circle = WH.shadowShape();
-    const solid = [];
+    const here = trees.filter((t) => t.d >= from && t.d < to);
+    const solid = new Float32Array(
+      here.reduce((sum, t) => sum + simpleShapes[t.variant].length, 0));
+    let used = 0;
     const shade = [[], []];     // wide faint shadow, small darker middle
-    for (const t of trees) {
-      if (t.d < from || t.d >= to) continue;
-      const y = -t.d * drop + WH.snowHeight(t.x, t.d, config);
+    for (const t of here) {
+      const y = -t.d * drop + WH.snowHeight(t.x, t.d, config, course);
       const cos = Math.cos(t.turn);
       const sin = Math.sin(t.turn);
       const shape = simpleShapes[t.variant];
@@ -274,17 +322,22 @@
         const nx = shape[i + 3];
         const ny = shape[i + 4];
         const nz = shape[i + 5];
-        solid.push(
-          t.x + (px * cos + pz * sin) * t.size, y + py * t.size,
-          -t.d + (pz * cos - px * sin) * t.size,
-          nx * cos + nz * sin, ny, nz * cos - nx * sin,
-          shape[i + 6], shape[i + 7], shape[i + 8]);
+        solid[used] = t.x + (px * cos + pz * sin) * t.size;
+        solid[used + 1] = y + py * t.size;
+        solid[used + 2] = -t.d + (pz * cos - px * sin) * t.size;
+        solid[used + 3] = nx * cos + nz * sin;
+        solid[used + 4] = ny;
+        solid[used + 5] = nz * cos - nx * sin;
+        solid[used + 6] = shape[i + 6];
+        solid[used + 7] = shape[i + 7];
+        solid[used + 8] = shape[i + 8];
+        used += 9;
       }
       [1, 0.65].forEach((part, layer) => {
         for (let i = 0; i < circle.length; i += 9) {
           const x = t.x + 0.45 * t.size + circle[i] * 1.25 * t.size * part;
           const d = t.d + 0.3 * t.size - circle[i + 2] * 0.95 * t.size * part;
-          shade[layer].push(x, -d * drop + WH.snowHeight(x, d, config) + 0.08, -d,
+          shade[layer].push(x, -d * drop + WH.snowHeight(x, d, config, course) + 0.08, -d,
             0, 1, 0, circle[i + 6], circle[i + 7], circle[i + 8]);
         }
       });
@@ -352,23 +405,60 @@
     return v;
   };
 
-  // Edge poles and the finish gate.
-  WH.markerShape = function (config) {
+  // Edge poles, signs where the trail splits, and the finish gate.
+  WH.markerShape = function (config, course) {
     const v = [];
     const drop = Math.tan(config.slope);
     const at = (x, d, up) => [x, -d * drop + (up || 0), -d];
-    const half = config.halfWidth + 1;
-    for (let d = 0; d <= config.courseLength; d += 12) {
-      for (const side of [-1, 1]) {
-        const p = at(side * half, d, WH.snowHeight(side * half, d, config));
-        box(v, p[0], p[1] + 0.7, p[2], 0.14, 1.5, 0.14,
-          side < 0 ? [0.88, 0.18, 0.16] : [0.10, 0.40, 0.85]);
-        box(v, p[0], p[1] + 1.5, p[2], 0.2, 0.16, 0.2, [1.0, 0.75, 0.1]);
-      }
+    const pole = (x, d, color) => {
+      const p = at(x, d, WH.snowHeight(x, d, config, course));
+      box(v, p[0], p[1] + 0.7, p[2], 0.14, 1.5, 0.14, color);
+      box(v, p[0], p[1] + 1.5, p[2], 0.2, 0.16, 0.2, [1.0, 0.75, 0.1]);
+    };
+    for (let d = 0; d <= config.courseLength; d += 9) {
+      const mid = course.center(d);
+      const half = course.half(d) + 1;
+      pole(mid - half, d, [0.88, 0.18, 0.16]);
+      pole(mid + half, d, [0.10, 0.40, 0.85]);
     }
+
+    const ORANGE = [1.0, 0.50, 0.08];
+    for (const split of course.islands) {
+      for (let d = split.from + 8; d < split.to - 6; d += 7) {
+        const forest = course.island(d);
+        for (const side of [-1, 1]) pole(forest.x + side * (forest.half - 0.15), d, ORANGE);
+      }
+      // a board at the tip: the arrow and the star point to the richer side
+      const d = split.from + 11;
+      const x = course.island(d).x;
+      const p = at(x, d, WH.snowHeight(x, d, config, course));
+      const s = split.rich;
+      for (const post of [-1.5, 1.5]) box(v, x + post, p[1] + 1.2, p[2], 0.18, 2.6, 0.18, [0.33, 0.22, 0.15]);
+      box(v, x, p[1] + 2.7, p[2], 3.8, 1.5, 0.12, [0.07, 0.13, 0.30]);
+      const front = p[2] + 0.09;
+      const y = p[1] + 2.7;
+      const flat = (a, b, c, color) => {      // a triangle facing the rider
+        const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const corners = turn > 0 ? [a, b, c] : [a, c, b];
+        triangle(v, ...corners.map(([cx, cy]) => [cx, cy, front]), color);
+      };
+      flat([x + s * 1.65, y], [x + s * 0.8, y + 0.55], [x + s * 0.8, y - 0.55], ORANGE);
+      flat([x + s * 0.2, y - 0.17], [x + s * 0.9, y - 0.17], [x + s * 0.9, y + 0.17], ORANGE);
+      flat([x + s * 0.2, y - 0.17], [x + s * 0.9, y + 0.17], [x + s * 0.2, y + 0.17], ORANGE);
+      const star = [x - s * 0.9, y];
+      const rim = Array.from({ length: 10 }, (_, i) => {
+        const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        const r = i % 2 ? 0.24 : 0.56;
+        return [star[0] + Math.cos(angle) * r, star[1] + Math.sin(angle) * r];
+      });
+      rim.forEach((corner, i) => flat(star, corner, rim[(i + 1) % 10], [1.0, 0.80, 0.12]));
+    }
+
     const L = config.courseLength;
+    const mid = course.center(L);
+    const half = course.half(L) + 1;
     for (const side of [-1, 1]) {
-      const p = at(side * half, L);
+      const p = at(mid + side * half, L);
       box(v, p[0], p[1] + 3.9, p[2], 0.6, 8.4, 0.6, [0.12, 0.16, 0.28]);
     }
     const squares = 28;
@@ -376,10 +466,10 @@
     for (let i = 0; i < squares; i++) {
       for (let row = 0; row < 2; row++) {
         const color = (i + row) % 2 ? [0.08, 0.08, 0.10] : [0.98, 0.98, 0.98];
-        const p = at(-half + width * (i + 0.5), L);
+        const x0 = mid - half + width * i;
+        const p = at(x0 + width / 2, L);
         // high above the camera, so the banner never fills the screen
         box(v, p[0], p[1] + 7.0 + row * 0.6, p[2], width, 0.6, 0.2, color);
-        const x0 = -half + width * i;
         quad(v, at(x0, L + row, 0.03), at(x0 + width, L + row, 0.03),
           at(x0 + width, L + row + 1, 0.03), at(x0, L + row + 1, 0.03), color);
       }

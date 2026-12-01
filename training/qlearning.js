@@ -4,7 +4,7 @@ const { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, mirror } = WH.ai;
 
 const SETTINGS = Object.freeze({
   seed: 1,
-  episodes: 30000,
+  episodes: 100000,
   courseLength: 600,
   gamma: 0.97,                 // how much future reward counts
   alphaStart: 0.25,            // learning rate, shrinking during training
@@ -34,7 +34,8 @@ function decide(sim, action, reward) {
   const fell = s.collisions + s.badLandings > falls;
   let value = (s.d - before) * reward.perMetre;
   if (fell) value += reward.fall;
-  if (Math.abs(s.x) > sim.config.halfWidth - 1) value += reward.edge;
+  const open = sim.world.course.channel(s.d, s.x);
+  if (Math.min(s.x - open.lo, open.hi - s.x) < 1) value += reward.edge;
   if (action === 0 || action === 2) value += reward.turn;
   if (s.status === 'finished') value += reward.finish;
   // wait while the rider is on the ground after a fall
@@ -144,6 +145,13 @@ const pilots = {
     return letter === '.' ? 1 : Number(letter);
   },
   straight: () => () => 1,
+  // follows the trail and keeps off its edges, but does not look for obstacles
+  trail: () => (sim) => {
+    const edge = WH.ai.nearEdge(sim);
+    if (edge !== 1) return edge === 0 ? 2 : 0;
+    const b = WH.ai.bearing(sim);
+    return b < -0.12 ? 0 : b > 0.12 ? 2 : 1;
+  },
   random: (seed) => {
     const random = WH.createRandom(seed);
     return () => Math.floor(random() * ACTIONS.length);

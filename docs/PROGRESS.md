@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01
 **Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu tries swipe controls on the phone (T-009). Claude builds the winding path and corner map. See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu tries swipe controls (T-009) and the new trails (T-010). See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -44,6 +44,8 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checke
 | 2.4 | Watch and race the AI in the game | Done | Passed | Not tested |
 | 2.5 | ML document with limitations | Done | Passed | Not needed |
 
+The Stage 1 and 2 rows describe the straight track. Since 2026-12-01 the trails bend and split (U1.9, U1.10).
+
 ## Upgrade stages
 Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when we reach it.
 
@@ -69,7 +71,8 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.6 | Game rules in TypeScript | Not started | | |
 | U1.7 | Swipe controls for phones | Done | Passed (simulated phone) | Not tested |
 | U1.8 | Faster drawing and graphics settings | Done | Passed (slowed test computer) | Not tested |
-| U1.9 | Path that bends and splits, with a corner map | Not started | | |
+| U1.9 | Path that bends and splits, with a corner map | Done | Passed (browser check and pictures) | Not tested |
+| U1.10 | AI retrained and measured on the new trails | Done | Passed ([ML.md](ML.md)) | Not tested |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.
