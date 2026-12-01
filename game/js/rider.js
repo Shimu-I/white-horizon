@@ -26,7 +26,9 @@
   WH.createAnimator = function (config) {
     const c = config || WH.CONFIG;
     let pose;
+    let landed = 0;      // the last landing that was shown
     function reset() {
+      landed = 0;
       pose = {
         lean: 0,       // -1 heel edge (left turn) ... +1 toe edge (right turn)
         crouch: 0.3,   // 0 tall ... 1 deep tuck
@@ -34,6 +36,10 @@
         fall: 0,       // 0 standing ... 1 lying on the snow
         cheer: 0,      // 0 ... 1 arms up after finishing
         air: 0,        // 0 ... 1 knees pulled up, hand reaching for the board
+        turn: 0,       // spin of the board, radians
+        pitch: 0,      // flip, radians (positive = forwards)
+        impact: 0,     // 1 ... 0 knees taking a landing
+        wobble: 0,     // 1 ... 0 fighting for balance after a sketchy landing
         time: 0,
         speed: 0
       };
@@ -63,8 +69,33 @@
       else if (braking) crouch = 0.6;
       else if (steer !== 0) crouch = 0.5;
       else if (state.status === 'finished') crouch = 0.05;
-      if (flying) crouch = 0.85;
-      approach('crouch', crouch, 6);
+      if (flying) crouch = Math.abs((state.flipTarget || 0) - (state.flip || 0)) > 0.3 ? 1 : 0.85;
+
+      const landing = state.landing;
+      if (landing && landing.id !== landed) {
+        landed = landing.id;
+        if (landing.quality !== 'crash') {
+          pose.impact = 0.35 + 0.65 * landing.strength;
+          if (landing.quality === 'sketchy') pose.wobble = 1;
+        }
+      }
+      if (!moving || flying) pose.impact = pose.wobble = 0;
+      crouch = Math.max(crouch, Math.min(1, pose.impact * 1.25));
+      approach('crouch', crouch, pose.impact > 0.25 ? 22 : 6);   // knees give way quickly
+      pose.impact *= Math.exp(-4.5 * dt);
+      pose.wobble *= Math.exp(-2.2 * dt);
+
+      // In the air the picture turns with the rules. After landing, what is left of a
+      // turn (a backwards or crooked landing) swings back to straight.
+      if (flying) {
+        pose.turn = state.spin || 0;
+        pose.pitch = state.flip || 0;
+      } else {
+        for (const key of ['turn', 'pitch']) {
+          const full = Math.PI * 2;
+          pose[key] = (pose[key] - Math.round(pose[key] / full) * full) * Math.exp(-11 * dt);
+        }
+      }
       approach('air', flying ? 1 : 0, flying ? 9 : 14);
       approach('fall', down ? 1 : 0, down ? 9 : 5);
       approach('cheer', state.status === 'finished' ? 1 : 0, 4);

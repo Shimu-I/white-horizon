@@ -33,6 +33,7 @@ test('the recordings cover finishing, crashing, jumps, spins and stars', () => {
   const ends = saved.rides.map((r) => r.checkpoints.at(-1));
   assert.ok(ends.some((e) => e[13] === 'finished'));
   assert.ok(ends.some((e) => e[13] === 'crashed'));
+  assert.ok(saved.rides.some((r) => r.checkpoints.some((p) => p[14] !== 0)), 'no ride has flips');
   for (const [index, name] of [[7, 'stars'], [8, 'jumps'], [9, 'trick points'], [10, 'collisions'], [11, 'crooked landings']]) {
     assert.ok(ends.some((e) => e[index] > 0), `no ride has ${name}`);
   }

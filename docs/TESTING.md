@@ -57,16 +57,24 @@ Fill this in during T-001.
 | C-031 | Rides recorded again after the intended rule change | Claude | 2026-12-01 | Done |
 | C-032 | AI retrained, measured on unseen trails ([ML.md](ML.md)) | Claude | 2026-12-01 | Done |
 | C-033 | Repeat AI training of seed 1 on the winding trails | Claude | 2026-12-01 | Passed (same model) |
+| C-034 | Measured the old landing rule: about half of all arrow hold times in a jump ended in a fall | Claude | 2026-12-01 | Confirms Shimu's report |
+| C-035 | Automatic tests with tricks and landings (91) | Claude | 2026-12-01 | Passed |
+| C-036 | Browser check with flips on a laptop and a simulated phone (51) | Claude | 2026-12-01 | Passed |
+| C-037 | Pictures of a backflip with a 360 spin, the landing and the phone layouts | Claude | 2026-12-01 | Reviewed |
+| C-038 | Rides recorded again after the intended rule change, now with flips | Claude | 2026-12-01 | Done |
+| C-039 | AI retrained and measured after the change ([ML.md](ML.md)) | Claude | 2026-12-01 | Done |
+| C-040 | Repeat AI training of seed 1 after the change | Claude | 2026-12-01 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
 | T-004 | New snow and trees | Shimu | 2026-11-29 | Partly checked: asked for more real snow |
-| T-005 | New board, snow, jumps and mountains | Shimu | 2026-12-01 | Partly checked: lines 1, 2, 6, 8 and 9 passed |
+| T-005 | New board, snow, jumps and mountains | Shimu | 2026-12-01 | Partly checked: lines 1, 2, 6, 8 and 9 passed; line 5 failed |
 | T-006 | AI rider | Shimu | | Not tested |
 | T-007 | Android phone controls | Shimu | 2026-12-01 | Partly checked: buttons work but are unpleasant; not smooth |
 | T-008 | Web link and GitHub tests | Shimu | 2026-12-01 | Passed |
 | T-009 | Swipe controls and phone speed | Shimu | | Not tested |
 | T-010 | Winding trails, splits and map | Shimu | | Not tested |
+| T-011 | Tricks and landings | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -175,15 +183,17 @@ T-005 replaces the open lines of T-002 and T-003 (the course is now longer than 
 | 2 | The snow spray and groove look real enough | Yes ("snow looks good") |
 | 3 | Steering and speed feel comfortable | |
 | 4 | Space jumps, and a hop can clear a rock | |
-| 5 | Ramps and spins work, landing feels fair | |
+| 5 | Ramps and spins work, landing feels fair | No: keeps getting "Crooked landing" |
 | 6 | Stars are collected | Yes (screenshot) |
 | 7 | All three mountains can be chosen, difficulty feels right | |
 | 8 | Finishing shows the result and saves a best score | Yes (screenshot) |
 | 9 | Movement is smooth | Yes (laptop) |
 
-**Result:** Partly checked, from Shimu's message and screenshot
+**Result:** Partly checked, from Shimu's messages and screenshot
 **Date:** 2026-12-01
 **Notes:**
+- Line 5: Shimu later asked why she keeps getting crooked landings and asked for flips and more
+  dramatic landings. The device was not reported. Changed in update 014; to be tested again in T-011.
 - Laptop "MSI B7", Brave. The screenshot shows Pine Valley finished in 57.8 s with 12 stars,
   100 trick points, score 1722 and "New best score!".
 - Lines 3, 4, 5 and 7 were not rated.
@@ -267,6 +277,24 @@ Laptop and phone. Reload the web link first, or `git pull` and open `play.html`.
 | 4 | The difficulty of the three mountains feels right | | |
 | 5 | Movement is as smooth as before | | |
 | 6 | Racing and watching the AI work | | |
+
+**Result:** Not tested
+**Date:**
+**Notes:**
+
+## T-011: tricks and landings
+Laptop and phone. Reload the web link, or `git pull` and open `play.html`.
+
+| # | Check | Laptop | Phone |
+|---|---|---|---|
+| 1 | Letting go of left / right before touching the snow lands safely | | |
+| 2 | A backflip and a front flip are easy to start | | |
+| 3 | The sign (Flipping / Ready to land) helps and is readable | | |
+| 4 | Falls feel deserved, not random | | |
+| 5 | The landing looks and feels dramatic enough | | |
+| 6 | Slow motion feels good, not annoying | | |
+| 7 | No tricks happen by accident | | |
+| 8 | Movement stays smooth, also in big landings | | |
 
 **Result:** Not tested
 **Date:**

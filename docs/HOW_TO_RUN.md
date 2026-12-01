@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01
 
 ## Current state
-The game has three mountains, jumps and an AI rider. The newest version is on `main`.
+The game has three mountains, jumps, flips, spins and an AI rider. The newest version is on `main`.
 
 ## Play on the web (laptop or Android phone)
 Web link: **https://shimu-i.github.io/white-horizon/**
@@ -16,10 +16,12 @@ To publish again by hand: **Actions**, **Tests and web link**, **Run workflow** 
 
 | Gesture | Action |
 |---|---|
-| Slide left or right, anywhere | Steer; further slides turn more sharply. In the air: spin |
+| Slide left or right, anywhere | Steer; further slides turn more sharply |
 | Tap | Jump |
 | Touch with a second finger | Jump while steering |
 | Slide up / down | Tuck / brake |
+| In the air: swipe down / up | Backflip / front flip |
+| In the air: swipe left or right | Spin |
 | II (top right) | Pause |
 
 Prefer buttons? Choose **Settings**, then **Buttons**.
@@ -63,14 +65,17 @@ so the separate files in `game/` do not load.
 |---|---|
 | Left / Right or A / D | Steer. In the air: spin |
 | Space | Jump |
-| Up or W | Tuck (faster) |
-| Down or S | Brake |
+| Up or W | Tuck (faster). In the air: front flip |
+| Down or S | Brake. In the air: backflip |
 | P or Esc | Pause |
 | R | Restart |
 
 In the menu choose a mountain and a mode: **Ride**, **Race the AI** or **Watch the AI**.
 Follow the bends; the map in the bottom left corner shows what is coming.
 **Main menu** appears when you pause or finish a run. The rules are in [GAME.md](GAME.md).
+
+**First trick:** ride at an orange ramp, and once you are in the air press Down once. Wait for the sign
+to say **Ready to land**.
 
 ## 4. Run the automatic tests (optional)
 Needs Node.js 18 or newer.

@@ -22,6 +22,8 @@
   <canvas id="map" aria-label="Map of the trail ahead" hidden></canvas>
 
   <div id="popup" role="status" hidden></div>
+  <!-- In the air: how to do tricks, and whether it is safe to land. -->
+  <div id="air" hidden></div>
 
   <div id="brain" hidden>
     <strong id="brain-title">What the AI sees</strong>
@@ -37,8 +39,8 @@
     </div>
     <div class="pad right">
       <button type="button" data-key="Space" class="jump">Jump</button>
-      <button type="button" data-key="ArrowUp">Tuck</button>
-      <button type="button" data-key="ArrowDown">Brake</button>
+      <button type="button" data-key="ArrowUp" id="button-up">Tuck</button>
+      <button type="button" data-key="ArrowDown" id="button-down">Brake</button>
     </div>
   </div>
   <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
@@ -59,16 +61,16 @@
       <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
     </div>
     <dl id="panel-controls">
-      <dt>Left / Right or A / D</dt><dd>Steer (spin while in the air)</dd>
+      <dt>Left / Right or A / D</dt><dd>Steer. In the air: spin</dd>
       <dt>Space</dt><dd>Jump</dd>
-      <dt>Up or W</dt><dd>Tuck (faster)</dd>
-      <dt>Down or S</dt><dd>Brake</dd>
+      <dt>Up or W</dt><dd>Tuck (faster). In the air: front flip</dd>
+      <dt>Down or S</dt><dd>Brake. In the air: backflip</dd>
       <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
     </dl>
     <p id="panel-swipe" hidden>Slide your thumb left or right to steer. Tap to jump. Slide up to tuck, down to brake.
-In the air, slide to spin. Turn the phone sideways for a wider view.</p>
-    <p id="panel-touch" hidden>Hold the arrows to steer (spin in the air). Jump, Tuck and Brake are on the right.
-Turn the phone sideways for a wider view.</p>
+In the air: swipe up or down to flip, sideways to spin, then let go to land.</p>
+    <p id="panel-touch" hidden>Hold the arrows to steer. Jump, Tuck and Brake are on the right.
+In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     <p id="panel-speed" hidden></p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>

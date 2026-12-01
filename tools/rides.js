@@ -17,7 +17,8 @@ function decode(code) {
 function checkpoint(sim) {
   const s = sim.state;
   return [round(s.d), round(s.x), round(s.y), round(s.speed), round(s.heading), round(s.spin),
-    s.lives, s.stars, s.jumps, s.trickPoints, s.collisions, s.badLandings, s.score, s.status];
+    s.lives, s.stars, s.jumps, s.trickPoints, s.collisions, s.badLandings, s.score, s.status,
+    round(s.flip)];
 }
 
 // runs is a list of [action code, number of steps].

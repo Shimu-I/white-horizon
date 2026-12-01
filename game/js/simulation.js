@@ -39,6 +39,35 @@
     return 0;
   };
 
+  // The name of a trick. flips: whole flips (positive = front); halfTurns: of spin.
+  WH.trickName = function (flips, halfTurns) {
+    const names = [];
+    const count = Math.abs(flips);
+    if (count) {
+      const kind = flips > 0 ? 'frontflip' : 'backflip';
+      const many = ['', '', 'double ', 'triple '][count] ?? `${count}x `;
+      const text = many + kind;
+      names.push(text[0].toUpperCase() + text.slice(1));
+    }
+    if (halfTurns) names.push(`${Math.abs(halfTurns) * 180} spin`);
+    return names.join(' + ');
+  };
+
+  // How far the board is from a position it can land in: for the spin that is
+  // pointing forwards or backwards, for the flip it is the right way up.
+  WH.landingCheck = function (state) {
+    const halfTurns = Math.round(state.spin / Math.PI);
+    const flips = Math.round(state.flip / (2 * Math.PI));
+    return {
+      halfTurns, flips,
+      spinOff: Math.abs(state.spin - halfTurns * Math.PI),
+      flipOff: Math.abs(state.flip - flips * 2 * Math.PI)
+    };
+  };
+
+  // Moves a value towards a target by at most "most".
+  const towards = (value, target, most) => value + clamp(target - value, -most, most);
+
   WH.createSimulation = function (options) {
     const c = (options && options.config) || WH.CONFIG;
     const seed = options && options.seed !== undefined ? options.seed : c.seed;
@@ -51,6 +80,10 @@
         status: 'riding',   // 'riding', 'finished' or 'crashed' (no lives left)
         x: 0, d: 0, heading: 0, speed: c.startSpeed,
         y: 0, vy: 0, airborne: false, spin: 0, offRamp: false,
+        flip: 0, flipTarget: 0, airTime: 0,
+        spinLocked: false,  // a direction already held at take-off does nothing until let go
+        flipPressed: false,
+        landing: null,      // the last landing: { id, quality, strength }, for the picture
         time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
         scraping: false,    // touching the edge of the trail
@@ -80,30 +113,84 @@
       state.y = 0;
       state.vy = 0;
       state.spin = 0;
+      state.flip = 0;
+      state.flipTarget = 0;
       if (state.lives <= 0) state.status = 'crashed';
       else state.downTimer = c.crashStopTime;
     }
 
+    function takeOff(offRamp, steer, flipping) {
+      state.airborne = true;
+      state.offRamp = offRamp;
+      state.jumps++;
+      state.spin = 0;
+      state.flip = 0;
+      state.flipTarget = 0;
+      state.airTime = 0;
+      state.spinLocked = Math.abs(steer) > c.airDeadZone;
+      state.flipPressed = flipping !== 0;
+    }
+
+    // In the air steering spins the board, and a press of tuck (front) or brake
+    // (back) starts one flip, which then turns all the way round by itself.
+    function turnInAir(steer, flipping, dt) {
+      state.airTime += dt;
+      const holding = Math.abs(steer) > c.airDeadZone;
+      if (!holding) state.spinLocked = false;
+      if (holding && !state.spinLocked) {
+        state.spin += steer * c.spinRate * dt;
+      } else {              // let go: the board settles forwards or backwards
+        state.spin = towards(state.spin, Math.round(state.spin / Math.PI) * Math.PI,
+          c.alignRate * dt);
+      }
+      if (flipping && !state.flipPressed) {
+        const left = state.flipTarget - state.flip;
+        const sameWay = state.flipTarget === 0 || Math.sign(state.flipTarget) === flipping;
+        // one more flip may wait while one is turning
+        if (sameWay && Math.abs(left) <= 2 * Math.PI) state.flipTarget += flipping * 2 * Math.PI;
+      }
+      state.flipPressed = flipping !== 0;
+      state.flip = towards(state.flip, state.flipTarget, c.flipRate * dt);
+    }
+
     function land() {
-      const halfTurns = Math.round(state.spin / Math.PI);
-      const crooked = Math.abs(state.spin - halfTurns * Math.PI);
-      if (crooked > c.landingTolerance) {
+      const { halfTurns, flips, spinOff, flipOff } = WH.landingCheck(state);
+      const off = Math.max(spinOff, flipOff);
+      const quality = off > c.crashTolerance ? 'crash'
+        : off > c.landingTolerance ? 'sketchy'
+          : (halfTurns || flips) && off <= c.perfectTolerance ? 'perfect' : 'clean';
+      state.landing = {
+        id: (state.landing ? state.landing.id : 0) + 1, quality,
+        strength: Math.min(1, state.airTime / 1.4)
+      };
+      if (quality === 'crash') {
         state.badLandings++;
-        announce('Crooked landing!');
+        announce(flipOff > spinOff ? 'Flip not finished!' : 'Crooked landing!');
         fall();
         return;
       }
-      let points = state.offRamp ? c.rampPoints : 0;
-      const turns = Math.abs(halfTurns);
-      points += turns * c.halfTurnPoints;
-      if (points > 0) {
-        state.trickPoints += points;
-        announce(`${turns ? `${turns * 180} spin` : 'Ramp jump'} +${points}`);
+      const spinPoints = Math.abs(halfTurns) * c.halfTurnPoints;
+      const flipPoints = Math.abs(flips) * c.flipPoints;
+      const both = spinPoints && flipPoints ? c.comboFactor : 1;
+      let points = (state.offRamp ? c.rampPoints : 0) + Math.round((spinPoints + flipPoints) * both);
+      const name = WH.trickName(flips, halfTurns);
+      if (quality === 'sketchy') {
+        points = Math.round(points / 2);
+        state.speed = Math.max(c.minSpeed, state.speed * c.sketchySpeed);
+        announce(points ? `Sketchy landing +${points}` : 'Sketchy landing');
+      } else if (quality === 'perfect') {
+        points += c.perfectPoints;
+        announce(`Perfect! ${name} +${points}`);
+      } else if (points > 0) {
+        announce(`${name || 'Ramp jump'} +${points}`);
       }
+      state.trickPoints += points;
       state.airborne = false;
       state.y = 0;
       state.vy = 0;
       state.spin = 0;
+      state.flip = 0;
+      state.flipTarget = 0;
     }
 
     // action: { steer: -1 | 0 | 1, tuck: boolean, brake: boolean, jump: boolean }
@@ -125,16 +212,14 @@
       const a = action || {};
       const steer = clamp(a.steer || 0, -1, 1);
 
+      const flipping = (a.tuck ? 1 : 0) - (a.brake ? 1 : 0);
       if (!state.airborne && a.jump) {
-        state.airborne = true;
-        state.offRamp = false;
+        takeOff(false, steer, flipping);
         state.vy = c.jumpSpeed;
-        state.jumps++;
       }
 
       if (state.airborne) {
-        // in the air, steering spins the board; the flight path does not change
-        state.spin += steer * c.spinRate * dt;
+        turnInAir(steer, flipping, dt);      // the flight path does not change
         state.speed = Math.max(c.minSpeed, state.speed - c.drag * state.speed * state.speed * dt);
       } else {
         if (steer !== 0) {
@@ -174,9 +259,7 @@
       if (!state.airborne) {
         for (const r of world.ramps) {       // reaching the lip of a ramp
           if (oldD < r.d && state.d >= r.d && Math.abs(state.x - r.x) <= c.rampHalfWidth) {
-            state.airborne = true;
-            state.offRamp = true;
-            state.jumps++;
+            takeOff(true, steer, flipping);
             state.y = c.rampHeight;
             state.vy = c.rampLift + c.rampSpeedLift * state.speed;
           }
@@ -225,6 +308,7 @@
         state.airborne = false;
         state.y = 0;
         state.spin = 0;
+        state.flip = 0;
         state.finishBonus = c.finishBonus;
         state.timeBonus = Math.max(0,
           Math.round((c.parTime - state.time) * c.timeBonusPerSecond));

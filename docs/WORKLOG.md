@@ -6,19 +6,30 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-01
 
-**Last done:** winding trails that split, a corner map and a retrained AI.
+**Last done:** flips, fairer landings and dramatic touchdowns; AI retrained.
 
 **Planned next:**
-1. Fix what Shimu reports from T-009 and T-010.
-2. Move the AI's "Improving" stage to a later saved moment (it equals "Beginner" now).
+1. Fix what Shimu reports from T-011, T-009 and T-010.
+2. Move the AI's "Improving" stage to a later saved moment (see [ML.md](ML.md)).
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- T-009 and T-010 on the phone and laptop, with the drawing speed shown on the pause screen; phone browser.
+- T-011 (tricks and landings) on the laptop and the phone.
+- T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 014: flips, fairer landings and dramatic touchdowns (2026-12-01)
+- **Asked by Shimu:** why crooked landings keep happening; flips in the air; dramatic, real-feeling landings.
+- **Found:** about half of all arrow hold times ended in a fall.
+- **Did:** letting go straightens the board, backflips and front flips, sketchy and perfect landings, air sign,
+  snow, knees, camera and slow motion. AI retrained, rides recorded again.
+- **Checked by Claude:** 91 tests, 51 browser checks, pictures.
+- **Not checked:** anything on Shimu's laptop or phone.
+- **Note:** the cloud workspace restarted once during training, so training was started again.
+- **Details:** [update 014](updates/014-tricks-and-landings.md)
 
 ### 013: winding trails, splits and corner map (2026-12-01)
 - **Asked by Shimu:** a path that is not straight, a map in a bottom corner, a game unlike others.

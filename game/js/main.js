@@ -24,6 +24,7 @@
   const keys = new Set();     // keyboard keys being held
   const fingers = new Map();  // touch: finger -> the key it is holding
   let jumpWanted = false;
+  const tapped = new Set();   // up / down presses not yet seen by the game (quick taps)
   // Show the phone controls on touch screens (also as soon as a screen is touched).
   let touchScreen = window.matchMedia('(pointer: coarse)').matches;
 
@@ -55,6 +56,7 @@
     byId('touch').hidden = true;
     byId('pause-button').hidden = true;
     byId('popup').hidden = true;
+    byId('air').hidden = true;
     releaseTouch();
     if (buttonText) button.focus({ preventScroll: true });
     panel.scrollTop = 0;
@@ -201,7 +203,7 @@
   function mainMenu() {
     screen = 'start';
     newRun();
-    for (const id of ['hud', 'map', 'brain', 'popup']) byId(id).hidden = true;
+    for (const id of ['hud', 'map', 'brain', 'popup', 'air']) byId(id).hidden = true;
     showPanel('White Horizon',
       'Follow the winding trail. Where it splits, one side hides more stars.', 'Start',
       { menu: true, controls: !watching(), settings: true });
@@ -212,6 +214,7 @@
     keys.clear();
     releaseTouch();
     jumpWanted = false;
+    tapped.clear();
     screen = 'playing';
     panel.hidden = true;
     hud.hidden = false;
@@ -227,6 +230,7 @@
     newRun();
     shownEvent = 0;
     popupLeft = 0;
+    popupKind('');
     toldSplit = null;
     startPlaying();
     if (touchScreen && swiping() && !watching()) {
@@ -272,7 +276,7 @@
     }
     lines.push(`Collisions: ${s.collisions}`);
     if (!watching()) {
-      lines.push(`Crooked landings: ${s.badLandings}`, `Stars: ${s.stars}`,
+      lines.push(`Failed landings: ${s.badLandings}`, `Stars: ${s.stars}`,
         `Trick points: ${s.trickPoints}`);
     }
     if (s.status === 'finished') {
@@ -308,7 +312,10 @@
     if (screen === 'playing' && GAME_KEYS.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
-      if (event.code === 'Space' && !event.repeat) jumpWanted = true;
+      if (!event.repeat) {
+        if (event.code === 'Space') jumpWanted = true;
+        else tapped.add(event.code);
+      }
     } else if (event.code === 'KeyP' || event.code === 'Escape') {
       if (screen === 'playing') pause();
       else if (screen === 'paused') startPlaying();
@@ -341,6 +348,7 @@
     if (key === fingers.get(event.pointerId)) return;
     fingers.set(event.pointerId, key);
     if (key === 'Space') jumpWanted = true;
+    else if (key) tapped.add(key);
     lightButtons();
   }
   touchBox.addEventListener('pointerdown', (event) => {
@@ -403,8 +411,9 @@
     return {
       steer: keyed || swipe.steer,
       lean: keyed || (player.state.airborne ? 0 : swipe.lean),
-      tuck: pressed('ArrowUp', 'KeyW') || swipe.tuck,
-      brake: pressed('ArrowDown', 'KeyS') || swipe.brake,
+      tuck: pressed('ArrowUp', 'KeyW') || tapped.has('ArrowUp') || tapped.has('KeyW') || swipe.tuck,
+      brake: pressed('ArrowDown', 'KeyS') || tapped.has('ArrowDown') || tapped.has('KeyS') ||
+        swipe.brake,
       jump: jumpWanted || swipe.jump
     };
   }
@@ -422,6 +431,35 @@
     const element = byId(id);
     const text = String(value);
     if (element.textContent !== text) element.textContent = text;
+  }
+
+  // A new popup bounces in; "great" is for tricks worth celebrating.
+  function popupKind(kind) {
+    const popup = byId('popup');
+    popup.className = kind;
+    void popup.offsetWidth;          // lets the animation start again
+    popup.classList.add('pop');
+  }
+
+  const AIR_HINTS = {
+    keys: 'Flip: \u2191 \u2193   Spin: \u2190 \u2192',
+    swipe: 'Swipe \u2191 \u2193 to flip, \u2190 \u2192 to spin',
+    buttons: 'Flip buttons to flip, arrows to spin'
+  };
+
+  // While you are in the air: the trick keys, then whether it is safe to land.
+  function showAir() {
+    const flying = !watching() && player.state.airborne;
+    const status = flying && player.state.airTime > 0.08 &&
+      WH.airStatus(player.state, player.config);
+    byId('air').hidden = !status;
+    if (status) {
+      const hint = AIR_HINTS[!touchScreen ? 'keys' : swiping() ? 'swipe' : 'buttons'];
+      put('air', status.text || hint);
+      byId('air').dataset.tone = status.tone;
+    }
+    put('button-up', flying ? 'Front flip' : 'Tuck');
+    put('button-down', flying ? 'Back flip' : 'Brake');
   }
 
   function updateHud(dt) {
@@ -448,16 +486,20 @@
     if (split && split !== toldSplit) {
       toldSplit = split;
       popupLeft = 2.2;
+      popupKind('');
       byId('popup').textContent = `Split ahead: stars ${split.rich < 0 ? 'left' : 'right'}`;
     }
 
     if (s.event && s.event.id !== shownEvent) {
       shownEvent = s.event.id;
-      popupLeft = 1.6;
+      popupLeft = 1.8;
       byId('popup').textContent = s.event.text;
+      popupKind(/^Perfect|flip/.test(s.event.text) && !/Sketchy|not finished/.test(s.event.text)
+        ? 'great' : /Crooked|not finished|Crash/i.test(s.event.text) ? 'bad' : '');
     }
     popupLeft -= dt;
     byId('popup').hidden = popupLeft <= 0;
+    showAir();
 
     if (watching()) {
       const lanes = byId('brain-lanes').children;
@@ -470,6 +512,18 @@
   let previous = null;
   let waiting = 0;
   let actions = [null, null];      // [yours, the AI's], used to animate the riders
+  let before = [null, null];       // where they were one step ago
+  let pace = 1;                    // below 1 = slow motion
+  const SLOW = 0.65;
+  const snapshot = (s) => ({ d: s.d, x: s.x, y: s.y, heading: s.heading, spin: s.spin, flip: s.flip });
+
+  // A moment of slow motion while you are in the middle of a trick.
+  function wantedPace() {
+    const s = player && player.state;
+    const trick = s && s.airborne && (s.flipTarget !== 0 || Math.abs(s.spin) > 0.8);
+    return trick ? SLOW : 1;
+  }
+
   function frame(now) {
     if (screen === 'error') return;
     const passed = previous === null ? 0 : (now - previous) / 1000;
@@ -477,14 +531,18 @@
     previous = now;
     if (screen === 'playing') {
       if (quality.frame(passed)) renderer.setQuality(quality.settings);
-      waiting += elapsed;
+      pace += (wantedPace() - pace) * (1 - Math.exp(-12 * elapsed));
+      waiting += elapsed * pace;
       while (waiting >= WH.CONFIG.timeStep) {
         if (player) {
+          before[0] = snapshot(player.state);
           actions[0] = readAction();
           player.step(actions[0]);
           jumpWanted = false;
+          tapped.clear();
         }
         if (rival) {
+          before[1] = snapshot(rival.state);
           actions[1] = pilot(rival);
           rival.step(actions[1]);
         }
@@ -494,13 +552,20 @@
       if (followed().state.status !== 'riding') showResult();
     } else {
       waiting = 0;
+      pace = 1;
       actions = [null, null];
+      before = [null, null];
     }
-    const dt = screen === 'paused' ? 0 : elapsed;
+    const dt = screen === 'paused' ? 0 : elapsed * pace;
     clock += dt;
+    const share = waiting / WH.CONFIG.timeStep;
     const riders = [];
-    if (player) riders.push({ state: player.state, action: actions[0], style: 'player' });
-    if (rival) riders.push({ state: rival.state, action: actions[1], style: 'robot' });
+    const add = (sim, index, style) => riders.push({
+      state: WH.blend(before[index], sim.state, share), run: sim.state,
+      action: actions[index], style
+    });
+    if (player) add(player, 0, 'player');
+    if (rival) add(rival, 1, 'robot');
     renderer.render({ riders, dt, time: clock });
     requestAnimationFrame(frame);
   }

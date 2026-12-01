@@ -7,14 +7,15 @@ Ride down a snowy mountain, jump ramps, collect stars, and race an AI rider that
 
 ![Carving, braking and a spin off a ramp](docs/images/gameplay.webp)
 
-*Demonstration clip: obstacles were removed and the rider was placed before the ramp.*
+*Demonstration clip from an earlier version: obstacles were removed and the rider was placed before the ramp.*
 
 ## Play
 
 Web link: **https://shimu-i.github.io/white-horizon/**
 
 Or open `play.html` in a web browser. Nothing needs to be installed.
-Steer with the arrow keys or A / D and jump with Space. On a phone, slide to steer and tap to jump.
+Steer with the arrow keys or A / D and jump with Space. In the air, Up and Down flip and Left and Right
+spin. On a phone, slide to steer, tap to jump and swipe in the air for tricks.
 Full steps are in [How to run](docs/HOW_TO_RUN.md).
 
 ## Working now
@@ -22,7 +23,8 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 - Three mountains: easy, medium and hard (900 m to 2000 m)
 - Winding trails that split around forest, with a risky side full of stars
 - A corner map of the trail ahead, with the AI rider on it
-- Steering, tuck, brake, jumps, spins, ramps and stars
+- Steering, tuck, brake, jumps, ramps and stars
+- Backflips, front flips and spins, with perfect, clean and sketchy landings
 - Ride alone, race the AI or watch it
 - Q-learning AI rider with three learning stages ([results](docs/ML.md))
 - Snow groove, powder spray, falling snow, pine forest

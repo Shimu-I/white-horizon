@@ -79,7 +79,7 @@
 
     // Obstacles stay away from the run-up and the landing of every ramp.
     const onRamp = (x, d, radius) => ramps.some(
-      (r) => d > r.d - 12 && d < r.d + 24 && Math.abs(x - r.x) < c.rampHalfWidth + radius + 1.5);
+      (r) => d > r.d - 12 && d < r.d + 42 && Math.abs(x - r.x) < c.rampHalfWidth + radius + 1.5);
 
     const obstacles = [];
     for (let rowD = c.firstRow; rowD < c.courseLength - 25; rowD += c.rowSpacing) {

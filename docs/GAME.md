@@ -40,14 +40,15 @@ Swipe controls are the default:
 | Slide left or right | Steer towards that side; the board holds the direction while you hold still |
 | Tap, or a second finger | Jump |
 | Slide up / down | Tuck / brake |
-| Slide while in the air | Spin (holding still does not spin) |
+| In the air: swipe down / up | Backflip / front flip |
+| In the air: swipe left or right | Spin while the thumb is held to the side |
 
 **Settings** can change to buttons:
 
 | Button | Action |
 |---|---|
 | Left and right arrows | Steer; spin in the air. The thumb can slide between them |
-| Jump, Tuck, Brake | Right side of the screen |
+| Jump, Tuck, Brake | Right side of the screen. In the air, Tuck and Brake become **Front flip** and **Back flip** |
 | II (top right) | Pause |
 
 Touch controls appear on touch screens. Watching the AI shows only the pause button.
@@ -68,20 +69,52 @@ The settings change only the picture, never the rules.
 - After a fall you are down for 1 second, then safe from hits for 1.5 seconds (you blink).
 - **Space** makes a hop. A well-timed hop clears a rock. Trees are too tall for a hop.
 - **Ramps** launch you when you ride over the top end. They stand beside the free route.
-- In the air, left and right **spin** the board.
-- Land with the board pointing along your path, forwards or backwards. A crooked landing costs a life.
+- In the air you can do tricks (below). The flight path does not change.
 - **Stars** are collected by riding through them. Some hang high behind ramps.
+
+## Tricks
+| Trick | Keyboard | How it turns |
+|---|---|---|
+| Spin | Left / Right | Turns as long as you hold. Let go and the board straightens itself |
+| Backflip | Down or S | One press makes one whole flip |
+| Front flip | Up or W | One press makes one whole flip |
+
+- Press **after** leaving the snow. A key already held at take-off does nothing until pressed again.
+- A flip takes about 0.7 s. A hop lasts about 1 s and a ramp jump about 1.4 s, so start early.
+- Press twice off a ramp for a **double flip**.
+- Within one jump all flips go the same way.
+- Spinning and flipping in the same jump scores more.
+- The sign at the bottom (near the top on an upright phone) says **Flipping**, **Board sideways** or
+  **Ready to land**.
+- The game slows down a little while you are in the middle of a trick.
+
+## Landing
+The game looks at how far the board is from straight (forwards or backwards) and how far the rider is
+from upright, and takes the worse of the two.
+
+| At touchdown | Landing | What happens |
+|---|---|---|
+| Within 9 degrees, after a trick | Perfect | 100 bonus points |
+| Within 43 degrees | Clean | Full points |
+| 43 to 72 degrees | Sketchy | Half points, 30% of the speed lost, the rider wobbles. No life lost |
+| More than 72 degrees | Fall | A life and the trick points are lost |
+
+Longer jumps land with more snow, deeper knees and a bigger camera shake.
 
 ## Score
 | Part | Points |
 |---|---|
 | Distance | 1 per metre |
 | Star | 25 |
-| Clean landing from a ramp | 50 |
+| Landing from a ramp | 50 |
 | Spin | 150 for each half turn (180 degrees) |
+| Flip | 400 for each flip |
+| Spin and flip in one jump | Spin and flip points times 1.5 |
+| Perfect landing | 100 |
+| Sketchy landing | Half of the jump's points |
 | Finish | 500 |
 | Time bonus (finish only) | 10 per second faster than the time to beat |
-| Collision or crooked landing | minus 50 |
+| Collision or failed landing | minus 50 |
 
 The score never goes below 0.
 
@@ -115,6 +148,7 @@ The score never goes below 0.
 ## Current limits
 - Three fixed mountains.
 - No sound.
-- Swipe controls, phone speed and the winding trails are not yet tested by Shimu.
-- The AI does not jump or collect stars on purpose.
+- Swipe controls, phone speed, the winding trails and the new tricks are not yet tested by Shimu.
+- There are no grabs, rails or riding backwards: after landing backwards the rider turns round.
+- The AI does not jump, do tricks or collect stars on purpose.
 - The sky is one flat colour.
