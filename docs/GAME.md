@@ -9,6 +9,18 @@
 
 Each mountain is the same every run. The last third has busier rows.
 
+## The trail
+- The trail bends left and right and changes width. Harder mountains bend more sharply and are narrower.
+- Now and then it **splits** around a patch of forest. One side has a line of stars and a ramp, and more
+  obstacles; the other is quieter. A popup and a signboard show which side has the stars.
+- Pine Valley has 1 split, Rock Ridge 2, Horizon Peak 3.
+
+## The map
+The bottom left corner shows the trail from 35 m behind you to 230 m ahead: bends, splits, trees, rocks,
+ramps, stars and both riders (**red** is you, **blue** is the AI). If the AI is off the map, its distance
+from you is shown. The line on the right of the map shows how far down the mountain you are; green marks
+are splits. With phone buttons the map sits higher, above the arrows.
+
 ## Modes
 | Mode | What happens |
 |---|---|
@@ -50,7 +62,8 @@ Touch controls appear on touch screens. Watching the AI shows only the pause but
 The settings change only the picture, never the rules.
 
 ## Rules
-- The track is 40 m wide. The edge stops you and slows you slightly.
+- The trail is 24 to 46 m wide. The edges, including the forest in a split, hold you in and turn the board
+  along them. Touching one costs speed, and more the longer you scrape along it. It costs no life.
 - You have 3 lives. Hitting a tree or rock costs one.
 - After a fall you are down for 1 second, then safe from hits for 1.5 seconds (you blink).
 - **Space** makes a hop. A well-timed hop clears a rock. Trees are too tall for a hop.
@@ -80,6 +93,7 @@ The score never goes below 0.
 | `game/index.html`, `game/style.css` | Page, menu and screen panels |
 | `game/js/config.js` | All settings and the three mountains |
 | `game/js/random.js` | Repeatable random numbers |
+| `game/js/course.js` | The shape of the trail: bends, width and splits |
 | `game/js/world.js` | Builds obstacles, ramps, stars and a free route |
 | `game/js/simulation.js` | Rules, physics, jumps, collisions, score |
 | `game/js/agent.js` | The AI rider: what it sees and does |
@@ -89,6 +103,7 @@ The score never goes below 0.
 | `game/js/effects.js` | Powder spray, groove and falling snow |
 | `game/js/scenery.js` | Snow ground, trees, rocks, ramps, stars and gate shapes |
 | `game/js/renderer.js` | Drawing with WebGL |
+| `game/js/minimap.js` | The corner map |
 | `game/js/gestures.js` | Swipe controls |
 | `game/js/quality.js` | Graphics settings and automatic adjustment |
 | `game/js/main.js` | Keyboard, touch, menu, modes and game loop |
@@ -100,6 +115,6 @@ The score never goes below 0.
 ## Current limits
 - Three fixed mountains.
 - No sound.
-- Swipe controls and phone speed are not yet tested on a real phone.
+- Swipe controls, phone speed and the winding trails are not yet tested by Shimu.
 - The AI does not jump or collect stars on purpose.
 - The sky is one flat colour.

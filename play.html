@@ -94,28 +94,18 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
 #menu-note { min-height: 1.5em; margin: 0 0 8px; font-size: 13px; }
 #panel button.quiet { margin-left: 8px; background: #5d768f; }
 
-#progress {
+/* the map in the bottom left corner */
+#map {
   position: fixed;
-  left: 50%;
-  bottom: 16px;
-  width: min(420px, calc(100% - 48px));
-  height: 8px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: rgba(18, 38, 58, 0.22);
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 150px;
+  height: 210px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(18, 38, 58, 0.72);
   pointer-events: none;
 }
-#progress i {
-  position: absolute;
-  top: -4px;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-}
-#progress-you { background: #e5391f; }
-#progress-ai { background: #1d5bd8; }
 
 #popup {
   position: fixed;
@@ -217,12 +207,12 @@ body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
 body.touch .stat { min-width: 0; padding: 3px 8px; }
 body.touch .stat span { font-size: 10px; }
 body.touch .stat strong { font-size: 14px; }
-/* the progress bar and the AI panel move away from the thumbs */
-body.touch #progress { bottom: auto; top: 62px; width: min(300px, calc(100% - 48px)); }
+body.touch #map { width: 100px; height: 138px; }
+/* with buttons, the map and the AI panel move away from the thumbs */
+body.touch:not(.swipe) #map { bottom: 108px; }
 body.touch #brain { bottom: 12px; }
 
 @media (orientation: portrait) {
-  body.touch #progress { top: 108px; }
   #touch .pad { gap: 8px; }
   #touch button { min-width: 60px; }
   #touch .left button { width: 66px; height: 72px; }
@@ -255,10 +245,8 @@ body.touch #brain { bottom: 12px; }
     <div class="stat"><span>Score</span><strong id="hud-score">0</strong></div>
   </div>
 
-  <div id="progress" hidden aria-hidden="true">
-    <i id="progress-ai" hidden></i>
-    <i id="progress-you"></i>
-  </div>
+  <!-- Map of the trail ahead. Red is you, blue is the AI. -->
+  <canvas id="map" aria-label="Map of the trail ahead" hidden></canvas>
 
   <div id="popup" role="status" hidden></div>
 
@@ -327,7 +315,12 @@ Turn the phone sideways for a wider view.</p>
     timeStep: 1 / 60,
 
     courseLength: 900,
-    halfWidth: 20,         // the track goes from x = -20 to x = +20
+    halfWidth: 20,         // half the usual width of the trail
+    bend: 0,               // how sharply the trail turns (0 = straight)
+    bendEvery: 90,         // metres from one bend to the next
+    widths: null,          // [narrowest, widest] half width; null = halfWidth everywhere
+    forkEvery: 0,          // metres of trail for each split around forest (0 = none)
+    scrape: 0.996,         // speed kept in every step spent against the edge
     slope: 0.27,           // slope angle (about 15 degrees)
 
     startSpeed: 6,
@@ -377,10 +370,13 @@ Turn the phone sideways for a wider view.</p>
 
   // Each mountain changes some of the settings above.
   WH.LEVELS = Object.freeze([
-    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy' },
+    { id: 'pine', name: 'Pine Valley', difficulty: 'Easy',
+      bend: 0.3, bendEvery: 95, widths: [15, 20], forkEvery: 500 },
     { id: 'ridge', name: 'Rock Ridge', difficulty: 'Medium', seed: 22, courseLength: 1400,
+      bend: 0.4, bendEvery: 85, widths: [13, 19], forkEvery: 480,
       rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85 },
     { id: 'peak', name: 'Horizon Peak', difficulty: 'Hard', seed: 33, courseLength: 2000,
+      bend: 0.48, bendEvery: 75, widths: [12, 18], forkEvery: 560,
       rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115 }
   ].map(Object.freeze));
 
@@ -409,45 +405,221 @@ Turn the phone sideways for a wider view.</p>
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
-// Builds a mountain: obstacles, ramps, stars and a route that is guaranteed to be free.
+// The shape of a mountain trail: how it bends, how wide it is and where it splits
+// around a patch of forest. No drawing here.
+//
+// d = distance down the mountain, x = across. All values change smoothly with d.
 (function (root) {
   const WH = root.WH || (root.WH = {});
-  if (typeof require !== 'undefined') { require('./config.js'); require('./random.js'); }
+  if (typeof require !== 'undefined') require('./random.js');
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const smooth = (v) => { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); };
+
+  const START = 40;        // straight metres at the top ...
+  const FINISH = 50;       // ... and before the finish line
+  const BEYOND = 220;      // the trail goes on past the finish, for the view
+  const FORK_HALF = 23;    // half width of the trail where it splits
+  const ISLAND_HALF = 8;   // half width of the forest in the middle of a split
+  const TIP = 28;          // metres over which that forest grows from nothing
+
+  // Smooth line through [distance, value] points.
+  function through(points) {
+    let i = 1;
+    return (d) => {
+      if (d <= points[0][0]) return points[0][1];
+      while (i > 1 && d < points[i - 1][0]) i--;
+      while (i < points.length && d > points[i][0]) i++;
+      if (i >= points.length) { i = points.length - 1; return points[i][1]; }
+      const [d0, v0] = points[i - 1];
+      const [d1, v1] = points[i];
+      return v0 + (v1 - v0) * smooth((d - d0) / (d1 - d0));
+    };
+  }
+
+  // config.bend: how sharply the trail turns (0 = straight). config.widths: [narrowest,
+  // widest] half width. config.forkEvery: metres of trail for each split (0 = none).
+  WH.createCourse = function (seed, config) {
+    const c = config || WH.CONFIG;
+    const random = WH.createRandom(seed + 500);
+    const between = (lo, hi) => lo + random() * (hi - lo);
+    const end = c.courseLength - FINISH;
+
+    // ---------- bends ----------
+    const middle = [[0, 0], [START, 0]];
+    let side = random() < 0.5 ? -1 : 1;
+    let d = START;
+    while (c.bend && end - d > 35) {
+      let step = c.bendEvery * between(0.75, 1.25);
+      if (end - d - step < 35) step = end - d;      // no very short last bend
+      const x = middle[middle.length - 1][1];
+      // mostly left and right in turn, and back when the trail has wandered far
+      if (Math.abs(x) > 22) side = -Math.sign(x);
+      else if (random() < 0.85) side = -side;
+      // a smooth step is at its steepest 1.5 times its average steepness
+      d += step;
+      middle.push([d, x + side * step * c.bend / 1.5 * between(0.65, 1)]);
+    }
+
+    // ---------- splits ----------
+    const islands = [];
+    let richSide = random() < 0.5 ? -1 : 1;
+    const room = c.courseLength - 100 - FINISH;
+    const count = c.forkEvery && room > 150
+      ? Math.max(1, Math.floor(room / c.forkEvery)) : 0;
+    for (let i = 0; i < count; i++) {
+      const slot = room / count;
+      const length = between(100, 125);
+      const from = 100 + slot * i + between(0.2, 0.8) * Math.max(0, slot - length - 40);
+      islands.push(Object.freeze({
+        from, to: from + length,
+        offset: between(-2, 2),                  // where its middle lies, from the trail's middle
+        rich: richSide                           // the side with more stars and a ramp
+      }));
+      richSide = -richSide;
+    }
+
+    // ---------- width ----------
+    const widths = c.widths || [c.halfWidth, c.halfWidth];
+    const wide = [[0, widths[1]], [START, widths[1]]];
+    for (let at = START + between(60, 110); at < end - 30; at += between(60, 110)) {
+      wide.push([at, between(widths[0], widths[1])]);
+    }
+    wide.push([end, widths[1]]);
+
+    const center = through(middle);
+    const base = through(wide);
+
+    // The nearest split around distance d, and how strongly the trail opens for it.
+    function opening(d) {
+      for (const f of islands) {
+        if (d > f.from - 40 && d < f.to + 40) {
+          return smooth((d - f.from + 40) / 40) * smooth((f.to + 40 - d) / 40);
+        }
+      }
+      return 0;
+    }
+    function half(d) {
+      const normal = base(d);
+      return normal + (Math.max(normal, FORK_HALF) - normal) * opening(d);
+    }
+
+    // The forest in the middle of a split at distance d, or null.
+    function island(d) {
+      for (const f of islands) {
+        if (d > f.from && d < f.to) {
+          return {
+            x: center(d) + f.offset,
+            half: ISLAND_HALF * smooth((d - f.from) / TIP) * smooth((f.to - d) / TIP)
+          };
+        }
+      }
+      return null;
+    }
+
+    // The open snow at distance d on the side where x is: from "lo" to "hi".
+    function channel(d, x) {
+      const mid = center(d);
+      const w = half(d);
+      let lo = mid - w;
+      let hi = mid + w;
+      const forest = island(d);
+      if (forest) {
+        if (x < forest.x) hi = forest.x - forest.half;
+        else lo = forest.x + forest.half;
+      }
+      return { lo, hi };
+    }
+
+    return Object.freeze({
+      center, half, island, channel, islands: Object.freeze(islands),
+      length: c.courseLength, end: c.courseLength + BEYOND
+    });
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Builds a mountain: its trail, obstacles, ramps, stars and a route that is
+// guaranteed to be free.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+  if (typeof require !== 'undefined') { require('./config.js'); require('./random.js'); require('./course.js'); }
 
   WH.createWorld = function (seed, config) {
     const c = config || WH.CONFIG;
     const random = WH.createRandom(seed);
     const between = (lo, hi) => lo + random() * (hi - lo);
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    const edge = c.halfWidth - 4;
+    const mix = (a, b, t) => a + (b - a) * t;
+    const course = WH.createCourse(seed, c);
+    const splitAt = (d, before, after) =>
+      course.islands.find((f) => d > f.from - before && d < f.to + after);
 
-    // Safe route: points that drift left and right as the mountain goes down.
-    const route = [{ d: 0, x: 0 }];
+    // Safe route: points that drift left and right as the mountain goes down,
+    // measured from the middle of the trail. Where the trail splits, the route
+    // takes the quieter side, moving over well before the split.
+    const APPROACH = 90;
+    const route = [{ d: 0, off: 0 }];
     for (let d = c.firstRow; d < c.courseLength + c.rowSpacing; d += c.rowSpacing) {
-      const x = clamp(route[route.length - 1].x + between(-3, 3), -edge, edge);
-      route.push({ d, x });
+      const edge = course.half(d) - 4;
+      let low = -edge;
+      let high = edge;
+      const split = splitAt(d, APPROACH, 0);
+      if (split) {
+        const calm = -split.rich;
+        const forest = course.island(d);
+        const width = forest ? forest.half : 0;
+        // how far towards the calm side the route must be here
+        const near = d < split.from
+          ? mix(-edge, 5, (d - split.from + APPROACH) / APPROACH)
+          : width + 4;
+        const limit = split.offset * calm + near;
+        if (calm > 0) low = Math.max(low, Math.min(limit, high));
+        else high = Math.min(high, Math.max(-limit, low));
+      }
+      const off = clamp(route[route.length - 1].off + between(-3, 3), low, high);
+      route.push({ d, off });
     }
 
     function safeX(d) {
-      if (d <= 0) return route[0].x;
+      if (d <= 0) return course.center(0) + route[0].off;
       // points after the first are evenly spaced, so the right pair is found directly
       let i = d <= c.firstRow ? 1 : 2 + Math.floor((d - c.firstRow) / c.rowSpacing);
-      if (i >= route.length) return route[route.length - 1].x;
+      if (i >= route.length) return course.center(d) + route[route.length - 1].off;
       if (d <= route[i - 1].d) i--;
       const a = route[i - 1];
       const b = route[i];
-      return a.x + (b.x - a.x) * (d - a.d) / (b.d - a.d);
+      return course.center(d) + mix(a.off, b.off, (d - a.d) / (b.d - a.d));
+    }
+
+    // The middle of one side of a split.
+    function branchMiddle(split, d, side) {
+      const forest = course.island(d);
+      const outer = course.center(d) + side * course.half(d);
+      const inner = forest ? forest.x + side * forest.half : course.center(d) + split.offset;
+      return (outer + inner) / 2;
     }
 
     // Ramps stand beside the free route, so jumping is a choice.
     const ramps = [];
     for (let d = c.firstRow + 45; d < c.courseLength - 60; d += c.rampSpacing + between(-20, 20)) {
-      const route0 = safeX(d);
+      const route0 = safeX(d) - course.center(d);
       let side = random() < 0.5 ? -1 : 1;
       const gap = between(5.5, 8);
-      if (Math.abs(route0 + side * gap) > c.halfWidth - 3) side = -side;
-      ramps.push({ x: route0 + side * gap, d });
+      const room = course.half(d) - 3;
+      if (Math.abs(route0 + side * gap) > room) side = -side;
+      const off = clamp(route0 + side * gap, -room, room);
+      if (!splitAt(d, 45, 25)) ramps.push({ x: course.center(d) + off, d });
     }
+    // Each split has a ramp on its richer side.
+    for (const split of course.islands) {
+      const d = mix(split.from, split.to, 0.6);
+      ramps.push({ x: branchMiddle(split, d, split.rich), d });
+    }
+    ramps.sort((a, b) => a.d - b.d);
+
     // Obstacles stay away from the run-up and the landing of every ramp.
     const onRamp = (x, d, radius) => ramps.some(
       (r) => d > r.d - 12 && d < r.d + 24 && Math.abs(x - r.x) < c.rampHalfWidth + radius + 1.5);
@@ -456,38 +628,56 @@ Turn the phone sideways for a wider view.</p>
     for (let rowD = c.firstRow; rowD < c.courseLength - 25; rowD += c.rowSpacing) {
       // rows get a little busier in the last third of the mountain
       const extra = rowD > c.courseLength * 0.66 && random() < 0.5 ? 1 : 0;
-      const wanted = c.minPerRow + extra +
+      const most = c.minPerRow + extra +
         Math.floor(random() * (c.maxPerRow - c.minPerRow + 1));
+      // a narrow trail gets fewer, so there is always room to turn
+      const wanted = Math.max(1, Math.round(most * clamp(course.half(rowD) / 20, 0.7, 1.1)));
       let placed = 0;
       for (let attempt = 0; attempt < 30 && placed < wanted; attempt++) {
         const type = random() < c.rockShare ? 'rock' : 'tree';
         const size = between(0.8, 1.3);
         const radius = (type === 'tree' ? 0.6 : 0.8) * size;
-        const x = between(-c.halfWidth + 1, c.halfWidth - 1);
         const d = rowD + between(-2, 2);
+        const room = course.half(d) - 1;
+        const x = course.center(d) + between(-room, room);
+        const forest = course.island(d);
+        const inForest = forest && Math.abs(x - forest.x) < forest.half + radius + 0.3;
+        // the calm side of a split has fewer obstacles
+        const split = splitAt(d, 0, 0);
+        const quiet = split && (x - course.center(d) - split.offset) * split.rich < 0 &&
+          random() < 0.6;
         const blocksRoute = Math.abs(x - safeX(d)) < c.clearHalfWidth + radius;
         const overlaps = obstacles.some(
           (o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + radius + 0.5);
-        if (!blocksRoute && !overlaps && !onRamp(x, d, radius)) {
-          const height = (type === 'tree' ? 3.5 : 0.85) * size;
-          obstacles.push({ type, x, d, radius, size, height });
+        if (!blocksRoute && !overlaps && !inForest && !onRamp(x, d, radius)) {
+          if (!quiet) {
+            const height = (type === 'tree' ? 3.5 : 0.85) * size;
+            obstacles.push({ type, x, d, radius, size, height });
+          }
           placed++;
         }
       }
     }
     obstacles.sort((a, b) => a.d - b.d);
 
-    // Stars: short lines along the route, and one high above the landing of each ramp.
+    // Stars: short lines along the route, a long line on the richer side of each
+    // split, and one high above the landing of each ramp.
     const stars = [];
     for (let d = c.firstRow + 15; d < c.courseLength - 40; d += c.starSpacing + between(-15, 15)) {
       for (let i = 0; i < 4; i++) {
-        stars.push({ x: safeX(d + i * 4), d: d + i * 4, y: 0 });
+        if (!splitAt(d + i * 4, 10, 10)) stars.push({ x: safeX(d + i * 4), d: d + i * 4, y: 0 });
+      }
+    }
+    for (const split of course.islands) {
+      for (let i = 0; i < 6; i++) {
+        const d = split.from + 24 + i * 4.5;
+        stars.push({ x: branchMiddle(split, d, split.rich), d, y: 0 });
       }
     }
     for (const r of ramps) stars.push({ x: r.x, d: r.d + 8, y: 2.0 });
     stars.sort((a, b) => a.d - b.d);
 
-    return { seed, obstacles, ramps, stars, safeX };
+    return { seed, course, obstacles, ramps, stars, safeX };
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
@@ -539,6 +729,7 @@ Turn the phone sideways for a wider view.</p>
     const c = (options && options.config) || WH.CONFIG;
     const seed = options && options.seed !== undefined ? options.seed : c.seed;
     const world = (options && options.world) || WH.createWorld(seed, c);
+    const course = world.course || (world.course = WH.createCourse(seed, c));
     let state;
 
     function reset() {
@@ -548,6 +739,7 @@ Turn the phone sideways for a wider view.</p>
         y: 0, vy: 0, airborne: false, spin: 0, offRamp: false,
         time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
+        scraping: false,    // touching the edge of the trail
         hit: new Set(), taken: new Set(),
         stars: 0, jumps: 0, trickPoints: 0,
         event: null,        // last thing worth announcing: { id, text }
@@ -652,11 +844,18 @@ Turn the phone sideways for a wider view.</p>
       state.x += Math.sin(state.heading) * state.speed * dt;
       state.d += Math.cos(state.heading) * state.speed * dt;
 
-      if (Math.abs(state.x) > c.halfWidth) {   // soft wall at the track edge
-        state.x = Math.sign(state.x) * c.halfWidth;
-        state.heading = 0;
-        state.speed = Math.max(c.minSpeed, state.speed * 0.97);
+      // Soft walls at the edges of the trail and around forest in the middle of it.
+      const open = course.channel(state.d, state.x);
+      const wall = state.x < open.lo ? 'lo' : state.x > open.hi ? 'hi' : null;
+      if (wall) {
+        state.x = open[wall];
+        // turn the board along the edge, and slow down (most on first contact)
+        const next = course.channel(state.d + 1, state.x)[wall];
+        state.heading = clamp(Math.atan(next - open[wall]), -c.maxHeading, c.maxHeading);
+        const kept = state.scraping ? c.scrape : 0.97;
+        state.speed = Math.max(c.minSpeed, state.speed * kept);
       }
+      state.scraping = Boolean(wall);
 
       if (!state.airborne) {
         for (const r of world.ramps) {       // reaching the lip of a ramp
@@ -754,6 +953,9 @@ Turn the phone sideways for a wider view.</p>
   const FAR = 24;
   const DECIDE_EVERY = 6;   // game steps between two decisions (10 decisions per second)
 
+  const AHEAD = 14;         // how far down the trail the rider looks for its direction
+  const WALL = 4;           // "near the edge" starts this close to it
+
   // Parts of what the rider sees: 5 lanes (3 values each), direction (5), edge (3), speed (2).
   const STATES = 3 ** 5 * 5 * 3 * 2;
 
@@ -781,15 +983,34 @@ Turn the phone sideways for a wider view.</p>
     return lanes;
   }
 
-  function observe(sim) {
+  // Where the open trail leads, seen from the board: negative = to the left (radians).
+  // Where the trail is split, this follows the side the rider is on.
+  function bearing(sim) {
     const s = sim.state;
-    const c = sim.config;
+    const course = sim.world.course;
+    const middle = (d) => {
+      const open = course.channel(d, s.x + Math.tan(s.heading) * (d - s.d) * 0.5);
+      return (open.lo + open.hi) / 2;
+    };
+    return Math.atan((middle(s.d + AHEAD) - middle(s.d)) / AHEAD) - s.heading;
+  }
+
+  // 0 = the left edge is close just ahead, 2 = the right edge, 1 = neither.
+  function nearEdge(sim) {
+    const s = sim.state;
+    const open = sim.world.course.channel(s.d + 8, s.x);
+    const left = s.x - open.lo;
+    const right = open.hi - s.x;
+    if (left < WALL && left <= right) return 0;
+    return right < WALL ? 2 : 1;
+  }
+
+  function observe(sim) {
     const lanes = seeLanes(sim);
-    const h = s.heading;
-    const direction = h < -0.45 ? 0 : h < -0.12 ? 1 : h <= 0.12 ? 2 : h <= 0.45 ? 3 : 4;
-    const edge = s.x < -c.halfWidth + 4 ? 0 : s.x > c.halfWidth - 4 ? 2 : 1;
-    const fast = s.speed < 13 ? 0 : 1;
-    return encode(lanes, direction, edge, fast);
+    const b = bearing(sim);
+    const direction = b < -0.45 ? 0 : b < -0.12 ? 1 : b <= 0.12 ? 2 : b <= 0.45 ? 3 : 4;
+    const fast = sim.state.speed < 13 ? 0 : 1;
+    return encode(lanes, direction, nearEdge(sim), fast);
   }
 
   function encode(lanes, direction, edge, fast) {
@@ -829,7 +1050,8 @@ Turn the phone sideways for a wider view.</p>
     return pilot;
   }
 
-  WH.ai = { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, seeLanes, mirror, createPilot };
+  WH.ai = { ACTIONS, MIRROR_ACTION, STATES, DECIDE_EVERY, observe, seeLanes, bearing, nearEdge,
+    mirror, createPilot };
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -838,7 +1060,7 @@ Turn the phone sideways for a wider view.</p>
 // Generated by training/train.js. Do not edit.
 (function (root) {
   const WH = root.WH || (root.WH = {});
-  WH.AI_MODEL = {"stages":[{"name":"Beginner","episodes":500,"finishShare":[0.18,0.07,0.08],"policy":"..312.3.2.0.0.302.2.0.3.0.31....102.1.0.3.3.2.1.0.3...0.0.....1.0...3.1.0.3.1.3.1.0.2.2.1...2.1.1.2.3.3.1...3.1...2.3.....101.1.1.0.1.111.2.20..1.2.....3.1...3.2.2.3.2.0.3.0.3.2.....30..3.3...2.2...3.1...1.0...1.223.1.3.1.3.22..0.20..1.0...2.2.3.1.220.2.130.1.1.313.2.0...3.1...1.2.1.1.1.0.1...1.3.................................................................202...1...1.2...2.0...0.11..0.231.0.1.0.1.2.3.1.3...3.30....3.3...300.3.1.0.3.311.2.2.....3.....2.....2...0.3...1.2.....3.3...1.0.2.2...1.0.....0.....1.2...230...3.0.0.2.3.3.2.3...3.....1.1...1...1.1.....3.................................................................300.1.2...1.0.....3...0.0.....233.2.130.0.3.0.0.12..3.0...................................1.....1...2.1.....0...3.2...3.133...1.3...30..0.13..3.3...1.330.0.333.2.230.2.210.1.3.1...3.0...1.3...1.3.3.0.1.1.0.....0.....3.0...1.0...1.....0.....3.1...3.3...0.0...0.1...2.........................................................................................................................................................................................112...2.0...0.1...1...0.02................................................................2.....1.....3.....1.....0.....2.2...300...1.0...1.....0.....233...1.0...0.3...3.3...2.....2.1...3.....3.....3.....2.....102...0.0...1.....0...2.3.....3.2...330...1.01..1.0.1.1.0...2.2...3.....2.1...0.1.2.32................................................................1.....2.....0.....0.....1.....2.0...1.2...3.....0.....1...................................1.....3.....2.....2.....3.....0.....3.....3.....0.....0.....1.3...100...310.2.3.2.1.3.0...2.1...1.3...0.0...3.3...32....1.2...2.2...0.0...3.....0.....1.....1.3...1.0...3.1.0.1.1.......................................................................................................................................................................................0.1...3.2...0.....0.....3.................................................................0.....3.....3.....3...1.0.....3.0...1.0...1.0...32..0.1.....2.....3.0...100...033...0...............................................................................................0.3...2.....1.0...1.....1.................................................................3.....0.....0.....3.....1.....202...110...0.1...1.....3...................................0.2...10....1.....12..0.2.....0.1...331...2.....31..0.1.....331...030...230...311.0.1.3...2.2...3.2.1.0.3.3.2.1.0.10....122...2.1.1.1.1.1.0...0.10....0.2...3.0.1.2.2.2.1.1.2.3.3...2.....1...2.1...0.3.....2.....2.1...201.2.1.1.1.3.....2.....2.3...2.0...2.0.2.2.....3.....2.....3...2.2...0.0...0.1.....2.2...2...1.2...2.2.....0.....2.1...1.3.2.2.2.2.2.2.2.2.1...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.1...020.1.111.2.1.1.1.12....0.....3.1.1.1.0.1.02..1.0.....1.3...0.1.2.211.2.332.1.0.........................................................................................................................................................................................323...3.1.3.0.1.2.1.2.1.032...............................................................2.....1...2.1...2.32..0.0.....1.0...3.1.3.3.3.1.3...2.1.....1.0...130.3.0.0.3.2.1.3.0.....1.2...30..2.1...2.1...2.3.....331...1.3.1.0...1.2...2.1.....302.0.330.2.111.2.1.0.2.3.3...2.3...102.2.3.2.2.130.3.03................................................................1.....2.....3...0.1...2.0.....1.3...1.1.2.3.0.1.1...3.1...................................3.....1...1.2...2.11..0.02....3.3...131.3.1...2.20..3.12....0.1...020.2.120.2.12012.131...2.1...022...003.1.3.1.3.001...2.....0.0...0.1...0...0.0.....2.1...1.0.2.3.0...2.0.3.2.0.......................................................................................................................................................................................2.....2.1...0.0.2.1...3.3.................................................................3.0...2.....1...2.2...0.12....1.0...0.1...2.1.3.1...1.33....3.2...3.0...1.0.2.1...2.2...............................................................................................3.3...132...32..3.1...3.133...............................................................2.....2.....3.....3.....2.....103...020...1.3.1.13..3.3...................................1.2...31....0...1.33..1.2.....3.0...032...30..0.23..2.3.....0.2...310.3.030.2.123.0.1.2.1.0.0.2.1.3.1.3.2.1.3...2.1...3.3.0.1.1.0.0.0.1.2.3...0.2...2.3.0.3.1.1.3.1.3.1.1.3.2.3.0...0...1.2...2.2...3.3...1.3.....2.1.0.330.1.010.1.2...3.1.....3.0.1.2.3.2.2.0.2.2.0.3.3...1.1.2.1.3...2.1...3.1.....1...2.0.3.2.0...2.3.0.2.1...1.0...1.323.3.1.1.2.3.0.1.332.2.1.3...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.3.2.3.2.0.3.0.0.3...1.3.....3.....0.0.2.0...2.0...3.0.....3.3.2.0.0.2.0.0.3.0.1.2.3.........................................................................................................................................................................................0.0.1.313.2.1.3.2.32..3.3.................................................................0...3.3...3.2...2.1...3.03....2.3.1.0.3.2.2.3.2.13..2.1.....3.0.2.111.3.1.3.1.110.2.3.....2...3.23..2.12..2.3.....0.....0.0...1.0.2.1...2.3...0.3.....1.0.2.1.0.2.0.0.2.1.0.0.323...............................................................................................................................................................................................................................................................................2.0.3.311.1.2.130.2.001.3.0.0.1.0.0.0.0.0.0.0.0.3.1...1.0...3.1.0.0.331.2.3.0.1.1.3.3.301.....................................................................................................................................................................................3.0.3.3.0.2.2.3...2.03..0.1...............................................................2.1.1.2.1...211...2.33..0.3...3.3.0.2.1.0.1.110.2.332.0.32..3.302.2.1.0.2.2.0.2.1.0.2.1.............................................................................................1.3.1.2.010.2.030.3.332.2.331.............................................................2.3.1.0.3.0.2.31..2.12..3.1...1.130.21100.2.100.2.20..1.2.................................3.1.2.1.31..2.03..2.23..1.33..0.1.2.3.100.2.233.2.31..0.2...3.130.2.032.1.131.0.230.2.133."},{"name":"Improving","episodes":5000,"finishShare":[0.765,0.475,0.29],"policy":"1.201.2.232.0.332.0.030.1.021.2.300.2.022123223.1.3.3.3.2...3.332.1.232.3.03213132212.310.3.312.3.1.3.2130..1.11..1.2...23222.30131.20332.3.213.2.3.....30012.131.2.23312.203.3.1...2.321.1.213.2.11..2.2...2.2...0202112.132.2.130.2.13..3.20..3.232030031232131333230130232...010.1.331.2.100.1.331.2.21................................................................333.3.20..2.2...3.33..0.31..0.121.2.133.2.133.1.233.1.11....120.2.330.2.231.3.230.3.20....2.0...32..2.23..1.23..1.22....322...231.0.21..2.3...2.2.....313.1.12002.131.2.110.1.203.3.311.2.333.1.331.3.330.1.313.............................................................1.210.2.312.2.13..2.31..1.13..2.230.2.130.21130.0.30..0.31................................0.333.2.333.2.21..2.12..0.12..3.333.3.130.23202.1.13..0.2...3.133.1.1300231123131311312310..0.1...111...32013.1.3.0.313...0.0...0.0...1.0...0.1...0.....0.3...2102..12322.1.011.3.0.......................................................................................................................................................................................312...333...0.0...023.3.33................................................................3.1...0.....00....2...1.3.....231...200...0302..332.1.10....231...320...130...23003.211...2.1...13....30....23..2.21....133...123...20..0.2...3.0.....330...0321..23031.22031.2.1...131...310...130.0.310.2.011...............................................................0.0...3.....1.....3...2.2.....303...111...3.0.2.2.....13..................................3.2...33....23....21..2.2.....331...101...20..3.23..1.1.....320...320...13212.13001.2.0...0.0...0.0...110.3.011.1.300...0.0...021...033...3.0.3.2.....0.0...031...010...003.0.0313......................................................................................................................................................................................001...031...030...30..2.0.................................................................010...03....32....13..1.0.....303...130...33111.331.3.13....1.0...330...220.1.231.1.01..............................................................................................102...100...010.3.330.3.332...............................................................0.0...01....03....33..0.3.....033...003...130...31..1.11..................................133...133...00..3.13..3.13....021...133...33..2.33..1.20....332...3332..13033.03130.3131..0.3.3.3.1.3.000301200.2.320...220...0.0.2.0.0.2.2...2.00....221...203.2.13012.22013.200...2...1.2...2.1...2.2...2.2.....102.1.130.2.1.3.2.2.1.2.23....2.1...1.2.2.232.2.2.3.2.2.....0.3.2.3...3.23..1.20..2.2.....1.2...3.0.3.3...2.22..3.31....2.2...33012.321.02212.2.102...............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.0.3.013.0.33021.13320.0003..030.1.0.0.3.1.0.2.131.0.10....020...100.2.03011.11012.112.......................................................................................................................................................................................111.3.031.3.130.3.130.1.102...............................................................121.0.33..2023..2.02..1.03....120.3.020.1.131.2.203.2.10....120...13032.231.2.130030201...133.1.331.1133..2.13..3.32....122.3.233.2.13..2312..2.13....033.3.030.1302202323023.300...312...322.2.13012.130.2.030...............................................................13....0.0.2.3...1.11..3.32....101...323.2.030.3.30..1.12..................................111...31..2.13..3.22..3.23....112...330.0.330.3.20..3.02....031...030.2.33032.2323222311..023...130.2.130.0.130.112020..313...000...3.3.2.3...0.1.....0.0...0.012.00031.330.1.101.......................................................................................................................................................................................0.0...3.0...012.1.03..0.30................................................................2.3...0.2...02..3.10..3.13....130...1003..130.3.033.0.10....232...1.0...22012.2.0.2.0...............................................................................................0.2...131.0.02032.133.3.333...............................................................1.1...033...02..1.12..1.33....203...023.2.332.2.33..0.11..................................021...330...33..3.13..1.20....032...131...33..1.13..0.23....032...112.3.12021.21031.23022.310.01303101233.0.031.0.333.2.023.21000.21130.3.02..1.00..0.2.0.0.012.0103210.212.2.0.2.2.3.1.211.0.3010..2001..3.2...0.110.21111.21230.2.10..2.20....230.0.30312.001.2.3.0.2.0.3.13232.3.22..2.21..1.23..2.2...1.121.2.331.23220.212...2.2...2.330.32110.2312012.232.2.2221..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................1.3.3.020.31030.1.130.2132....0.0.3.0.0.0.030.0.1...1.0...3.2.0.2.3.0.1.220.31322.2.03........................................................................................................................................................................................023.2.033.1.030.2.330.2.10..............................................................1.013.2203..2.13..2.30..1.03..1.023222130.1.030.2313..2.10..1.321.1.220.2301032.001.1.301...211.1.031.2.00..2.33..2.1.....2.0.2.0.0.2100..2.1...0.03....110.3.010.20120021120.2.310...............................................................................................................................................................................................................................................................................0.033221033313133010233202033.0.120.0.01201.300.2133..0.0...01000.0.030.2110032.11302.330.....................................................................................................................................................................................3.021.2.110.1.130.22101.3.31..............................................................1.0.1.23001.2303..0123..2.33..2.323.2003030220132.233.3.23..2.310.2.10012210022.213.2.11............................................................................................12033111131303110322131.3.133.............................................................2.0.1.22130.0113..2.30..2.30..11030003030.23330.2.23..1.23................................31312.13233.2313..3033..0.33..20031.23011.20103.0.11..0.23..230302131103201102231113202303"},{"name":"Trained","episodes":30000,"finishShare":[1,0.96,0.865],"policy":"2032111101102200001221111130023003132100202200000222232222..3.20010213000000003202232220201021201132133222..2212..2322..2122222223322022222022122122..3.220320220132220223222233323.2122231223302222..0222..1321..1232323111210222012222..3123..231212322130222202122222212222011311033303230003233323111321..............................................................22322122112222..3123..2222..3.33102032230222002221302212..1.2221212230222220212222212230..323111321.2322..2322..2122....22232.21312222..2122..2120....2222113202232202112222212232012121211131013321311101010121............................................................11123131112.3031..1111..3133..3133303323012311102101..3111................................02311121113.1211..2211..1113..3113213321210131211111..0110..212321312223221111313122210121..0003..1000..0030133011020110..0120..0030..22120.221.3213....2330..0000..00003.0330101001......................................................................................................................................................................................0000..0331..00001100013000................................................................0211..2320..00..0203..1120....2100..2202..00120001312120....2333..2100..220011222201222...1121..1201..22..2.22..2122....3333..2232..213.2.22..2323....2211..2300..22001.2222212212..3331..1111..31320.1131311011..............................................................3101..331...13..1.33..2131....2213..2213..11132.31..2.33..................................3221..2121..22..2122..2121....3131..2210..111.3122..2133....1132..2202..1202211102313212..0113..0020..0000300310030001..0032..0001..02000.321.2302....0011..1300..02001.2003023212......................................................................................................................................................................................0001..0003..00031.30113130................................................................0001..000...00..2110..0111....0001..0001..00310130110100....1210..1121..10001.20311213..............................................................................................1311..1100..11103.1101113120..............................................................0101..0001..00..0101..0130....1330..3001..10023.00..1111..................................1131..3231..11..3130..3111....1211..3333..10212131..3110....3132..1202..1100313031121011..0000030020222200022201132330..00321.000020000222221.3022....31023.0103200202223222222133..13301.002.1000..3222..0221....12300.100222220023220.0223....030...31002122022222232223....20031.300.2220..2122..3022....3033..323222220.3222..2203....0200..1202222202220222212220..............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0001100002000002300300000001..03202.000322000020120.3210....10001.0100220000031230222020......................................................................................................................................................................................100032010022002003300212333...............................................................02013121221022..2000..2201....01013011002200002211322121....320311220022220012223023023...22211132213122..2122..2122....211131133123221.2322..2122....1302211300222200222231212202..1131..2101121103210333323331..............................................................330...310.1311..1300..1300....1211..32102211001230..1110..................................1111..223.2012..2132..3213....1110..121332120.2322..3331....3102..1102211201221132123130..0331..0000210020011131303010..2300..00302.00003030..3332....2210..00002.0000321133030203......................................................................................................................................................................................0201..0001..000031010.0300................................................................0303..000.3.01..3000..3333....0001..00031.00033113311101....3303..3001..00032002012131..............................................................................................1221..1111013121010133011331..............................................................3301..00311.11..1200..3131....3133..00032.10301310..1211..................................1231..31010112..3333..1110....0110..31211110110131..1221....3121..220231120012301312110102020003203022222222132021023.33010000300020200223213.2031..20013201300022000022322130210221121032233.2222..2222..3203..00020032102322220022211.2212..1.213.31130022202012220101223.10302023021.2220..2213..1122..23202333113022220.2222..1200..233202233300222202222221322132............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.303300000320003021000223003...03000300002000012231..2.23..3.00212100100202002213313.011.....................................................................................................................................................................................30000100000102000032000101001.............................................................0.00210000112200..2201..3303..3.20033200102200002200112330..1.000111200022000022021121221...131031021.2212..0111..1210....31012120022322..2132..2333....130321130022220022220122203...............................................................................................................................................................................................................................................................................0000010000102000003201301010030200010020002000002010..2220..300130010000200000223303203003....................................................................................................................................................................................3000010000112000032030110000..............................................................10000100001.2200..2203..1100..2000013100002200002213012013..3.02002100002200002213012313............................................................................................012101003131111100030031010301............................................................1030312011012010..2000..3011..3231103011002110012011..2031................................1112103132312211..2010..3031..2111101332102210312000..0131..121100121200220100221010221110"}]};
+  WH.AI_MODEL = {"stages":[{"name":"Beginner","episodes":500,"finishShare":[0.525,0.155,0.05],"policy":"0.2.1.3.2.3.3.3.3.3.0.3.1.0.2.0.3...3.3.2.2.030.2.1.0.1.0.0.1.0.1.2.230.2.2.0.2.1.030.3.0.3.2...1.1.1.2.3...2.1.1.0.2.1.0.2...2.2.3.3.3.3.1.2.0.3.2.1.3.1...2.2.3.2.2.0.3.2.3...2.0.2.0.0.2.2.3.1.3.3.0.1.1.3.2.2.1.1...0.3...2.3.0.2.3.3.1.3.1.3.3.0.2.20312.2.201.2.0.2.2.0.0.3...1.1.3.3.3.3.3.1.1...3.2.............................................................0.3...3.3.3.2.2.3.1.3.1.2.2.3.3.1...2.1.1.1.2.0.1.2.2...1.0.1.3.1.0.2.1.1.2.1.2.2.0.2.2.0.1.2...2.1.....2...3.1.2.3.3...2.0...1.3.2.0.2.0...2.0...3.0.1.2.1.3.230.2.1.1.2.2.0...2.0.1.3.1.3.1.1.2.1.0.1.1.3.1.3.1...............................................................3...3.0...3.2...1.3.2...3.2.3.0...0.3.3.1.3.0.1.2.0.3.2.1...............................0.2.3.1.3.0.1.1.3.1.1...3.3.0.1.1...3.3.1.2.3.0.1.3.1.0.1.0.1.2.011.3.312.3.0.3.1.0.3.3.2.1.0.2.1.1.0...3.0.1.1.1...0.3...0.....3.3...3.1.3.0.3...3.0.1.0.0...2.3...1.0...3.2...0.2.....................................................................................................................................................................................3.0.0.1.3.1.3.0.0.3.3.3...3.2.............................................................0.0.....1.1...3...1.1.....2.2.0.1.....1.3.2.3.1...2.0...3.0...0.1...2.1.0.3.0.0.3.3...3.2...2.3...2.1...2.....2.....3.3...3...0.1.....0.1...0.1...0.3.2.2.3...2.3.3.1.0.1.3.0...3.3.0.3...0.3.1...0.3...2.3...3.................................................................2.....2.....3.....0.....0...3.1.....2.1...0.0...2.1...0.0.................................0.....3.3...3...3.1.1...2.....1...3.2.....2.1...0.3...0.3.3.2.0.3.3.0.1.2.0.3.1.0...113.0.0.3.1.1.2.3.3.1.3.0.0.2.2.0...2.....0...3.1.3.0.2.3...2.2.2.2.2...1.3.2.2.0.1.0.0...2.2.......................................................................................................................................................................................3.3.0.1.3...0.....1.0...0.1.............................................................3.3.....0.....0...1.0...3.0...1.3.....3.1...0.3.2.2.0.1.2.2.1.1.2.0.2.1...1.1.1.2.0...2.3...........................................................................................2.3.3...1.1.3.1.1.0.3.1.3.0.2...............................................................0...1.1.3...3...3.3.....2...0.3.1.0.1.1...3.2.3.0.1.3.0.2...............................0.0.3.2.3.3.0.0.0.3.3.0.3.2.2.0.0...1.1.1.1.1.3.1.1.1.2.0.3.0.0.213.13210.1.3.0.3.2.1.130.2.2.1.2.1.0.2.230.0.3.3...3.2.1.1...1.1.2.2.3.0.0.1.1...1.1.2.0.1.1.3.0.3.1.1...1.0...0.2.2.3...3.2.3.1.3...3.3.....2...0.2...1.2.1.2.1.0.2.2.2...3.3.0.2...2.2.0.2.2.3.2.2.0...2.0.0.0...3.0.0.3.1.3...2.....0...2.2...2.2.....0...1.3.3...1.1.3.2.2.2.2.1.2.1.3.3.3.1...2.3.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................1.0.3.2.0.1.3.3.3.3.0.0...0.2.3.3...0.0.0.2.1.0.1.0.1...0.2.0.1.3.0.1.3.3.0.0.0.200...1.0.....................................................................................................................................................................................2.1...0.0.1.2.0.1.1.1.0...1.3.............................................................2.3...2.0...1.3.0.3.1.....1.2.2.0...2.1.1.2.1.0.1.1.0...2.0.1.201.2.232.2.1.1.2.1.3...3.3.0.0.1.2.0.0.3.2...1.3.....3.1.3.3...2.0.1.0.0.1.1.0.1...0.2.2.110.2.2.003.3.3.0.1.0.3.3.3.1.0.3.2.0.1.2.3.1.3.3.2...2.3.............................................................2.2...1.0...2.2...1.0.....1.3.2.3...2.0.1.2.3.0.1.2.0...3.0...............................0.2.3.1.2.3.0.3...1.1.2.1.3.2.2.3...0.3.1.3.2.0.0.1.0...0.2.1.1.3.3.3.012.1.013.2.0.0.3.0.1.3.1.3.3.0.2.3.0...3.2...1.1.1.1...3.3.1...2.....0.0...0.0.0.2.1.2.2.2...0.0...1.2...0.0.....................................................................................................................................................................................2.3...2.0...2.0.2.0.3.1...2.0.............................................................3.2...1.2...1.2.....1.2...3...0.2...1.2.1.1.2.2.1.2.0...3.3.0.2.2.2.0.2.3.2.0.2.2.0...3.0...........................................................................................2.1.2.1.3.1.2.3.0.1.3.3...1.1.............................................................3.2...3.2...1.0.....0.3...1...0.2...2.1.2.2.0.3.1.3.2...3.0...............................3.2.0.1.1.1.3.1.1.1.1.1...2.2.0.2...0.1.2.0.3.2.0.1.2...0.2.0.2.1.3.1.313.1.0.2.1.0.0.1.1.2.3.2.231.0.2.0.0.2.030.1.2.1.0.2...2.1...1.1.3.2.3.1.1.2.0.3.0.0.3.2.0.3.3.3.2.0.3.2.2.3.0.2...0.3...2.1...3.0...2.2.1.2.1...2.022.2.2.3.3.1.2.3.1.2.2.2...2.221.1.2.0.3.2.0.3.2.0.0.0...2.2.1.2.0.0.3.1...0.0.0.2.2...0.1...2.2...0.0.0.1.0.2.2.0.3.2.2.232.2.1.0.2.3.2.1.0.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................2.0...3.0.3.2.0.0.3.0.0...1.3.2.0...2.0.0.3.0.0.2.0.0...0.2.2.0.3.2.0.3.2.0.1.1.000...0.0.....................................................................................................................................................................................2.0.0.2.0.0.1.0.1.1.0.2.1.3.1.............................................................0.3...3.3.2.2.3.2.1.0...1.2...3.3...3.1.0.1.1.0.0.030.1.021.2.3.0.3.1.0.2.1.0.2.1.3.2.3.0.3.0...2.0.1.1.1...1.0.2.0.1.1.2.3...2.0.0.2.0.3.0.2.0.0.0.2.2.1.0.1.3.111.1.0.1.1.0.1.1.0...............................................................................................................................................................................................................................................................................2.0.0.2.0.1.020.0.31020.2.3.3.3.0...1.3.3.3.1.0.1.0.0.0.0.3.2.1.0.3.0.2.1.0.0.030.0.3.2.0.....................................................................................................................................................................................2.0...2.0.0.1.1.0.2.033.1.0.1.............................................................3.3...2.3.1.2.1.3.3.0...3.0.0.3.3.3.2.1.2.3.3.3.220.0.2.110.2.1.1.2.1.1.2.1.1.113.1.2.1.0...........................................................................................0.3.3.2.1.3.2.3.0.313.1.210.1.............................................................3.11..2.1.3.2.0.1.2.3.3.2.0.3.2.3.2.2.0.3.211.0.213.3.3.1.1...............................2.131.0.3.2.3.1.2.01133.012.2.1.1.2.2.1.0.2.1.3.311.3.1.0.2.3.332023203.2213003.020302333."},{"name":"Improving","episodes":5000,"finishShare":[0.54,0.165,0.04],"policy":"2.221.3.213.1.031.3.013.1.000.3.0.1.2.0.1.0.330.3.221.0.003.2.1.2.1.20022.220.1.22331.211.1.2...2.2.3.2.2.0.3.1.0.2.331.1.3.1.3.222.22101.2.232.3.333.2.1.0.2.303.222.1022320.3.1.1.3.2.1.2.220.2.3.0.2.331.1.0.2.2.2.0.3.221.2.221.3.031.3.222.1123321.10322.33012.13123322211.1.3.2.300.1.1.1.2.320.3.1.1.............................................................0.31..1.1.1.2.1.0.2.3.1.0.1.1.1.3.1.0.321.2.231.2.230.2.233.1.230.2.133.2.2.0.2.230.3.210.1.2.2.1.2.2.2.100.0.1.2.3.3.0.3.3...2.1.0.0.1.1.0.122...1.2.1.3.0.2.231.213.0.2.130.0.130.1.3.2.3.101.3.133.1.123.0.3.1.............................................................1.1...1.3...3.3.2.1.1.0.1.2.3.1.031.1.121.2.120.3.112.0.203...............................3.1.1.2.103.3.3.3.0.231.0.230.3.3.2.1.132.1.333.3.332.0.113.3.23313110303.33032113012.21331.330.2.1.3.2.0.0.3.0.0...0.1.0.2.0.0.1.0.1.0.3.2.0.0...2.0.3.1.3.1.0.1.0.2.2.1.0.0...0.0.....................................................................................................................................................................................1.1.2.1.3.0.2.1.0.1.1.1...312.............................................................0.2...0.1.2.2.110.0.1.2...0.2.2.0.0.1.1.1.0.301.2.3.002.233.023.0.0.213.2.120.2.3.021.110.3.021.0.100.3.3.1...133.2.201.0.3.1.0.1.....1.3.0.333...231.2.311.2.321.3.23003.230.0.230.3.0.1.2.1.1.0.3.3...3.1...1.1.............................................................3.0.....3.....1.....3.....2.3.2.0...2.3.1.2.313...3.3...210...............................0.3.2.2.2.2...112.3.113...3.1.1.3...3.1.2.3.302.2.233.1.313.20303.2.20302.2.0.0.130.3.220.0.2.1.1.330.2.3.0.2.000.1.0.3.0.2...1.0.3.3.2.2.0.3.0...0.0.0.2.1.1.3.3.2.2.0.3.021.0.2.1.....................................................................................................................................................................................2.3.3.0.1.2.2.120.0.0.1.0.0.1.............................................................1.020.3.13..1.3.3.2.122.1.203.0.3.1.1.1.1.0.003.2.010.1.1.0.3.2.1.0.100.3.320.3.3.0...130...........................................................................................2.032.1.032.3.3.3.3.120.1.1.3.............................................................1.3...3.113.0.11..0.0.0.0.3.2.3.0.3.2.0.0.2.121.3.13302.300...............................3.222.0.113.0.032.3.112.0.003.1.3.2.2.131.0.131.0.233.02313.30232321232023130131330303232.3.222.1.003.2.332.1.2.0.1.2.3.2.1...3.300.2.030.2.323...1.0.2.2.0.03012.3.321.2.0.0.2.030.2.0...2.2.0.3.2.1.2.1.2.2.0.2.3.3...0.303.1.2.3.2.3.3.1.1.2.2.230.2.2.1.3.2.1.1.3.3.0.3.0.2.2...2.3.2.0.0.3.3.2.1...0.2.3.1.0.2.2.0.2.3.1.1.1.2.0.3.0.30213.2.230.2.101.2.3.1.2.131.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.333.0.030.1.12000.003.1.3.1.0.1.1.3.3.0.3.0.1.3.322...3.3.2.1.0.0.3.0.1.020.2.310.0.2.0.....................................................................................................................................................................................3.030.2.030.1.030.1.302.1.3.1.............................................................3.030.223.0.1.322.1.1.1.2.2.0.21213.203.0.3.303.2.3.023.01012.202.2.330.21333.2.2200..3.3.2.1.1.2.210.3.222.1.1.1.1.3.2.2.3.0.2.1.0.2.121.0.1.1.2.303.2.022.1120103213032.330.2.230.3.022.0.113.2.100.1.101.1.231.............................................................2.01..3.3...3.310.1.3.0...2.0.2.1.2.233.0.2.300.2.3.030.1.0...............................2.320.32133.1.100.2.2.0.3.2.3.1.022.0.301.3.323.0.202.0.021.1.23012.33332202012.13033212110.003.1.233.1.000.1.003.2.0.0.2.3.2.0.1.1.1.3.0.2.0.0.2.1.3.1.3.0.0.3.1.2.332.0.000.1.010.....................................................................................................................................................................................0.1...0.102.1.1.2.2.1.0...3.3.............................................................1.03..3.332.3.1.....1.2.1.3.2.3.320.1.1.2.1.100.2.1.0.2.3.0.2.3.2.2.1.0.1.2.0.2.3.0.3.2.0...........................................................................................3.112.0.333.3.331.0.131.0.3.3.............................................................3.311.3.030.0.323.0.1.3...3.1.1.202.0.022.3.303.1.322.0.201...............................3.31203.032.1.132.1.130.0.3.1.1.302.1.122.2.000.0.101.0.321.1133013113031213003012020213031.011.33001.2.000.20021.0.1.0.2.230.2.2.0.1.303.0.21232.0.0.20113.3.030.1.301.2.233.3.11022.2...2.2.1.0.0.2.1.2.1.3.1.3.2.0.2.2.310.2.201.2.3.2.2.1.0.2.1.1.2.203.2.2.303.10312.3.0.1.0.2.1.203.2.0.0.3.3.1.1.0.2.2.211.2.202.0.330.1.3.2.2.3.1.2.223.2.21222.223.13323.232203............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................1.1.3.2.3000120.003.320.2.1.0.2.3.2.3.3.1.1.0.3.1.0.0.2.030.2.3.0.31123.320.0.3.020.1.1.0.....................................................................................................................................................................................2.013.2.030.2.0.0.3.130.2.031.............................................................2.111.203.0.2.100.3.012.2.3.203.3...22000.3.33012.330.0.020.2.032.23300.3303332.32030.230.2.13..2.3.3.2.303.2.122.1.0.3.2.0.3.2.3.0.2.0.1.2.1.0.0.3.0.2.031.2.23322.120321330.1.130...............................................................................................................................................................................................................................................................................01003310130.21330.30121.3003111.130.1.3.0.1.120.2.030.3.01322300033.30133.000.00010.3.000.....................................................................................................................................................................................2.132.2.130.2.3.011.030.2.3.1.............................................................2.032.2.033.22033.1.300.1.310.2.030.2.330.2313301202110.200.2.131.2.330123100.30030.1.230...........................................................................................33010.21130123333.32123131033.............................................................2.003.2.132.2.0.0.32020.3.320211103023130.21200033330.21031...............................0.0323233331211303020301030330231320201032221310231331213311113303231301221300211303233311"},{"name":"Trained","episodes":100000,"finishShare":[1,0.96,0.86],"policy":"010300022002220000200220222321222201320202022200002002000020222212222202022000002000023000122210222221232203212212222232222202222222222212222220332210212202222220222222222220122202212222222222222213223233232212202222212232332222222212223222222222222222222211222220212203033022121312211001101310003223............................................................222213120021223221022212202222120010222223222200002212232232212202222212222202222201222211222222122222222221322231133211223222212222222211222222222212222222231222221200312222212222131121131131331133311113011113............................................................113123333101111322111121131132110120300100111011311331001211..............................1131212211222221223122212212113111211111222211232112131233311200222233223311212222221212223000001000012300030100001200103220302220131010000100001.0310330003310200120000000001300100....................................................................................................................................................................................000002100020013000012210130000............................................................120122010021210001012221002110112010220011122010222200002230122201200202222200202200222100123212212222222221223211223211222212212212222232222221212231230222332232212200222200112222301113011111001311213133033111............................................................1003..310020221000002231..2312130311321321113112311111011231..............................112212113212002201112222011331312232221212202231212122113211322202110212201201332201111211100003333000130000000000000001000032300013300002220000010030102230220000020000300000100100....................................................................................................................................................................................113013310030010000000010000000............................................................113000113000010000000001103010111030200000230000200000100000120301220001200200202200230202..........................................................................................111000010031000100001100013111............................................................311321000011210022103011100011011021030001210010000030000031..............................31012210000112301021221200213130102201012121011100112300103311201231001132110002220100222102222220022222002020203021000022321002020120000221202010300022222222220022020011020013021212231.2222212212121302003002302222032222220222202222022.210012222222223021222232220220223132222122220020223213223230222232232.222202331221302220200120232222222222022231222230201200............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................12003302000010000000000020000022010.200000020020000000230000023000020200222000010000020001....................................................................................................................................................................................300003100022220000030000122210............................................................320022220000120210112200120211223001220010220000122200213200222200222200222200222200211330222212222202222203222202321211222111222202222212222222323232222202222222222200222200222202111022311331111211222132022111............................................................311021111131103111011330112313110000101111300032111112222211..............................3122223222221222012122230112213131231122111211100121213111311112122102022212002322001322120030001000000000333000010000020221000200300110332000000.0330220300120000100000120001100100....................................................................................................................................................................................100000000000110000000001003000............................................................310001010000300000100001100000303030000000100000200000110100000000220000200000312230323330..........................................................................................313310131001031100001111011131............................................................113011000101310002101000300031311131010121121110110011033131..............................331222031122112101012121001232101122101112030323101112001112311202010002121100031202001122223220220222220220200000100000102013222011222000220000000000222222222200220000220000000000222130212220222210222031232233212220222221220200222020223220111223222212222200022002211011222112222232222220222200320012222110212210222212222210222300222222222222222222222200221212............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................200010020000000000020000200001310000200030000001320000000010111201200220220000100000031011....................................................................................................................................................................................110000210000200000100000200001............................................................220100220002220000202002210010321301220000220000220000220000220200220000220000222200222000202003220002222002212200212310323330320031222202222200222222221200220000222100222200222200..............................................................................................................................................................................................................................................................................230001020000110000000000000000221000320000310020000000000003101000220000000000000000000000....................................................................................................................................................................................000001000031221000001003000000............................................................000011220000220001300033002003200000220000220000000000200000220000220000220100222200221000..........................................................................................001010000000011133003300002210............................................................111011210033211002102011200030100013220003221000202001101011..............................010022210020221130112231100211001122201023221110202221201031223001220000220100222200213200"}]};
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -1926,47 +2148,82 @@ Turn the phone sideways for a wider view.</p>
     return a + (b - a) * fy;
   }
 
-  // Height of the snow above the slope. The track is flat; banks and drifts lie outside it.
-  WH.snowHeight = function (x, d, config) {
-    const outside = Math.abs(x) - (config.halfWidth + 0.6);
-    if (outside <= 0) return 0;
-    const bank = Math.sin(clamp(outside / 3.5, 0, 1) * Math.PI) * (0.35 + 0.45 * noise(d * 0.12, x));
+  // Height of the snow above the slope. The trail is flat; banks and drifts lie
+  // outside it, and a low mound lies under the forest where the trail splits.
+  WH.snowHeight = function (x, d, config, course) {
+    const mid = course.center(d);
+    const outside = Math.abs(x - mid) - (course.half(d) + 0.6);
+    if (outside <= 0) {
+      const forest = course.island(d);
+      if (!forest) return 0;
+      const inside = forest.half - 0.4 - Math.abs(x - forest.x);
+      return inside > 0 ? smooth(inside / 2.5) * (0.5 + 0.5 * noise(d * 0.14, x * 0.2)) : 0;
+    }
+    const across = x - mid;
+    const bank = Math.sin(clamp(outside / 3.5, 0, 1) * Math.PI) *
+      (0.35 + 0.45 * noise(d * 0.12, across > 0 ? 7.3 : 2.1));
     const drifts = noise(x * 0.11, d * 0.07) * 2.2 + noise(x * 0.33, d * 0.21) * 0.6;
     return bank + drifts * smooth((outside - 1) / 8);
   };
 
-  // One piece of ground from distance "from" to "to".
-  WH.groundShape = function (from, to, config) {
-    const drop = Math.tan(config.slope);
-    const half = config.halfWidth + 0.6;
-    const columns = [];
-    for (let x = -110; x < -half - 14; x += 7) columns.push(x);
-    for (let x = -half - 14; x < -half; x += 0.9) columns.push(x);
-    for (let x = -half; x < half; x += half / 8) columns.push(x);
-    for (let x = half; x < half + 14; x += 0.9) columns.push(x);
-    for (let x = half + 14; x < 110; x += 7) columns.push(x);
-    columns.push(110);
+  // Columns of ground across the mountain: x = middle + u * (half width) + e.
+  const COLUMNS = (() => {
+    const list = [];
+    for (let e = 96; e > 14; e -= 7) list.push({ u: -1, e: -e });
+    for (let e = 14; e > 0.4; e -= 0.9) list.push({ u: -1, e: -e });
+    for (let i = 0; i <= 24; i++) list.push({ u: i / 12 - 1, e: 0 });
+    for (let e = 0.9; e < 14.5; e += 0.9) list.push({ u: 1, e });
+    for (let e = 21; e <= 98; e += 7) list.push({ u: 1, e });
+    return list;
+  })();
 
-    const corner = (x, d) => {
-      const h = WH.snowHeight(x, d, config);
+  // One piece of ground from distance "from" to "to".
+  WH.groundShape = function (from, to, config, course) {
+    const drop = Math.tan(config.slope);
+    // The trail's shape is asked for many times at the same distance, so remember it.
+    const known = new Map();
+    const at = (d) => {
+      let found = known.get(d);
+      if (!found) {
+        known.set(d, found = { mid: course.center(d), half: course.half(d), forest: course.island(d) });
+      }
+      return found;
+    };
+    const shape = {
+      center: (d) => at(d).mid, half: (d) => at(d).half, island: (d) => at(d).forest
+    };
+    const height = (x, d) => WH.snowHeight(x, d, config, shape);
+
+    const corner = (x, d, tint, open) => {
+      if (open) {          // flat snow in the middle of the trail: nothing to work out
+        const l = Math.hypot(1, drop);
+        return [x, -d * drop, -d, 0, 1 / l, -drop / l, tint, tint, tint];
+      }
       const e = 0.4;
-      const dx = (WH.snowHeight(x + e, d, config) - WH.snowHeight(x - e, d, config)) / (2 * e);
-      const dd = (WH.snowHeight(x, d + e, config) - WH.snowHeight(x, d - e, config)) / (2 * e);
+      const dx = (height(x + e, d) - height(x - e, d)) / (2 * e);
+      const dd = (height(x, d + e) - height(x, d - e)) / (2 * e);
       const n = [-dx, 1, -(drop - dd)];
       const l = Math.hypot(n[0], n[1], n[2]);
-      const tint = Math.abs(x) <= half ? 1 : 0.975;
-      return [x, -d * drop + h, -d, n[0] / l, n[1] / l, n[2] / l, tint, tint, tint];
+      return [x, -d * drop + height(x, d), -d, n[0] / l, n[1] / l, n[2] / l, tint, tint, tint];
+    };
+    const rowAt = (d) => {
+      const { mid, half } = at(d);
+      const wide = half + 0.6;
+      const forest = [d - 0.4, d, d + 0.4].some((v) => at(v).forest);
+      return COLUMNS.map((c) => corner(mid + c.u * wide + c.e, d, c.e === 0 ? 1 : 0.975,
+        !forest && c.e === 0 && Math.abs(c.u) < 0.9));
     };
 
-    const v = [];
     const stepD = 2;
-    const add = (p) => { for (let k = 0; k < 9; k++) v.push(p[k]); };
+    const strips = Math.ceil((to - from) / stepD);
+    const v = new Float32Array(strips * (COLUMNS.length - 1) * 6 * 9);
+    let used = 0;
+    const add = (p) => { for (let k = 0; k < 9; k++) v[used++] = p[k]; };
     // Each row of corners is shared by the strip before it and the strip after it.
-    let row = columns.map((x) => corner(x, from));
+    let row = rowAt(from);
     for (let d = from; d < to; d += stepD) {
-      const next = Math.min(d + stepD, to);
-      const after = columns.map((x) => corner(x, next));
-      for (let i = 1; i < columns.length; i++) {
+      const after = rowAt(Math.min(d + stepD, to));
+      for (let i = 1; i < COLUMNS.length; i++) {
         const a = row[i - 1];
         const b = after[i - 1];
         const c = row[i];
@@ -1978,20 +2235,31 @@ Turn the phone sideways for a wider view.</p>
     return v;
   };
 
-  // Trees beside the track. They are decoration and cannot be hit.
-  WH.createForest = function (seed, config) {
+  // Trees beside the trail and in the forest where it splits. The rider cannot
+  // reach them, so they are decoration only.
+  WH.createForest = function (seed, config, course) {
     const random = WH.createRandom(seed + 1000);
-    const half = config.halfWidth + 1;
     const trees = [];
-    for (let d = -30; d < config.courseLength + 200; d += 3.6) {
+    const plant = (x, d, size) => trees.push({
+      x, d, size, variant: Math.floor(random() * TREES.length), turn: random() * 6.28
+    });
+    for (let at = -30; at < course.end; at += 3.6) {
       for (const side of [-1, 1]) {
-        const x = side * (half + 3.5 + Math.pow(random(), 1.4) * 32);
-        trees.push({
-          x, d: d + random() * 3,
-          variant: Math.floor(random() * TREES.length),
-          size: 0.9 + random() * 1.3,
-          turn: random() * 6.28
-        });
+        const out = 4.5 + Math.pow(random(), 1.4) * 32;
+        const d = at + random() * 3;
+        plant(course.center(d) + side * (course.half(d) + out), d, 0.9 + random() * 1.3);
+      }
+    }
+    for (const split of course.islands) {
+      for (let at = split.from + 14; at < split.to - 6; at += 2.4) {
+        for (let k = 0; k < 2; k++) {
+          const d = at + random() * 1.5;
+          const forest = course.island(d);
+          const size = 0.6 + random() * 0.6;
+          const room = forest ? forest.half - 1.2 * size - 0.2 : 0;
+          const x = (random() * 2 - 1) * room;
+          if (room > 0) plant(forest.x + x, d, size);
+        }
       }
     }
     return trees;
@@ -2000,15 +2268,17 @@ Turn the phone sideways for a wider view.</p>
   // Joins all forest trees between "from" and "to" into one shape, with their shadows.
   // Drawing a few big shapes is much faster than drawing every tree separately.
   let simpleShapes = null;      // made once, then copied for every tree
-  WH.forestShape = function (trees, from, to, config) {
+  WH.forestShape = function (trees, from, to, config, course) {
     const drop = Math.tan(config.slope);
     if (!simpleShapes) simpleShapes = TREES.map((_, i) => WH.treeShape(i, true));
     const circle = WH.shadowShape();
-    const solid = [];
+    const here = trees.filter((t) => t.d >= from && t.d < to);
+    const solid = new Float32Array(
+      here.reduce((sum, t) => sum + simpleShapes[t.variant].length, 0));
+    let used = 0;
     const shade = [[], []];     // wide faint shadow, small darker middle
-    for (const t of trees) {
-      if (t.d < from || t.d >= to) continue;
-      const y = -t.d * drop + WH.snowHeight(t.x, t.d, config);
+    for (const t of here) {
+      const y = -t.d * drop + WH.snowHeight(t.x, t.d, config, course);
       const cos = Math.cos(t.turn);
       const sin = Math.sin(t.turn);
       const shape = simpleShapes[t.variant];
@@ -2019,17 +2289,22 @@ Turn the phone sideways for a wider view.</p>
         const nx = shape[i + 3];
         const ny = shape[i + 4];
         const nz = shape[i + 5];
-        solid.push(
-          t.x + (px * cos + pz * sin) * t.size, y + py * t.size,
-          -t.d + (pz * cos - px * sin) * t.size,
-          nx * cos + nz * sin, ny, nz * cos - nx * sin,
-          shape[i + 6], shape[i + 7], shape[i + 8]);
+        solid[used] = t.x + (px * cos + pz * sin) * t.size;
+        solid[used + 1] = y + py * t.size;
+        solid[used + 2] = -t.d + (pz * cos - px * sin) * t.size;
+        solid[used + 3] = nx * cos + nz * sin;
+        solid[used + 4] = ny;
+        solid[used + 5] = nz * cos - nx * sin;
+        solid[used + 6] = shape[i + 6];
+        solid[used + 7] = shape[i + 7];
+        solid[used + 8] = shape[i + 8];
+        used += 9;
       }
       [1, 0.65].forEach((part, layer) => {
         for (let i = 0; i < circle.length; i += 9) {
           const x = t.x + 0.45 * t.size + circle[i] * 1.25 * t.size * part;
           const d = t.d + 0.3 * t.size - circle[i + 2] * 0.95 * t.size * part;
-          shade[layer].push(x, -d * drop + WH.snowHeight(x, d, config) + 0.08, -d,
+          shade[layer].push(x, -d * drop + WH.snowHeight(x, d, config, course) + 0.08, -d,
             0, 1, 0, circle[i + 6], circle[i + 7], circle[i + 8]);
         }
       });
@@ -2097,23 +2372,60 @@ Turn the phone sideways for a wider view.</p>
     return v;
   };
 
-  // Edge poles and the finish gate.
-  WH.markerShape = function (config) {
+  // Edge poles, signs where the trail splits, and the finish gate.
+  WH.markerShape = function (config, course) {
     const v = [];
     const drop = Math.tan(config.slope);
     const at = (x, d, up) => [x, -d * drop + (up || 0), -d];
-    const half = config.halfWidth + 1;
-    for (let d = 0; d <= config.courseLength; d += 12) {
-      for (const side of [-1, 1]) {
-        const p = at(side * half, d, WH.snowHeight(side * half, d, config));
-        box(v, p[0], p[1] + 0.7, p[2], 0.14, 1.5, 0.14,
-          side < 0 ? [0.88, 0.18, 0.16] : [0.10, 0.40, 0.85]);
-        box(v, p[0], p[1] + 1.5, p[2], 0.2, 0.16, 0.2, [1.0, 0.75, 0.1]);
-      }
+    const pole = (x, d, color) => {
+      const p = at(x, d, WH.snowHeight(x, d, config, course));
+      box(v, p[0], p[1] + 0.7, p[2], 0.14, 1.5, 0.14, color);
+      box(v, p[0], p[1] + 1.5, p[2], 0.2, 0.16, 0.2, [1.0, 0.75, 0.1]);
+    };
+    for (let d = 0; d <= config.courseLength; d += 9) {
+      const mid = course.center(d);
+      const half = course.half(d) + 1;
+      pole(mid - half, d, [0.88, 0.18, 0.16]);
+      pole(mid + half, d, [0.10, 0.40, 0.85]);
     }
+
+    const ORANGE = [1.0, 0.50, 0.08];
+    for (const split of course.islands) {
+      for (let d = split.from + 8; d < split.to - 6; d += 7) {
+        const forest = course.island(d);
+        for (const side of [-1, 1]) pole(forest.x + side * (forest.half - 0.15), d, ORANGE);
+      }
+      // a board at the tip: the arrow and the star point to the richer side
+      const d = split.from + 11;
+      const x = course.island(d).x;
+      const p = at(x, d, WH.snowHeight(x, d, config, course));
+      const s = split.rich;
+      for (const post of [-1.5, 1.5]) box(v, x + post, p[1] + 1.2, p[2], 0.18, 2.6, 0.18, [0.33, 0.22, 0.15]);
+      box(v, x, p[1] + 2.7, p[2], 3.8, 1.5, 0.12, [0.07, 0.13, 0.30]);
+      const front = p[2] + 0.09;
+      const y = p[1] + 2.7;
+      const flat = (a, b, c, color) => {      // a triangle facing the rider
+        const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const corners = turn > 0 ? [a, b, c] : [a, c, b];
+        triangle(v, ...corners.map(([cx, cy]) => [cx, cy, front]), color);
+      };
+      flat([x + s * 1.65, y], [x + s * 0.8, y + 0.55], [x + s * 0.8, y - 0.55], ORANGE);
+      flat([x + s * 0.2, y - 0.17], [x + s * 0.9, y - 0.17], [x + s * 0.9, y + 0.17], ORANGE);
+      flat([x + s * 0.2, y - 0.17], [x + s * 0.9, y + 0.17], [x + s * 0.2, y + 0.17], ORANGE);
+      const star = [x - s * 0.9, y];
+      const rim = Array.from({ length: 10 }, (_, i) => {
+        const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
+        const r = i % 2 ? 0.24 : 0.56;
+        return [star[0] + Math.cos(angle) * r, star[1] + Math.sin(angle) * r];
+      });
+      rim.forEach((corner, i) => flat(star, corner, rim[(i + 1) % 10], [1.0, 0.80, 0.12]));
+    }
+
     const L = config.courseLength;
+    const mid = course.center(L);
+    const half = course.half(L) + 1;
     for (const side of [-1, 1]) {
-      const p = at(side * half, L);
+      const p = at(mid + side * half, L);
       box(v, p[0], p[1] + 3.9, p[2], 0.6, 8.4, 0.6, [0.12, 0.16, 0.28]);
     }
     const squares = 28;
@@ -2121,10 +2433,10 @@ Turn the phone sideways for a wider view.</p>
     for (let i = 0; i < squares; i++) {
       for (let row = 0; row < 2; row++) {
         const color = (i + row) % 2 ? [0.08, 0.08, 0.10] : [0.98, 0.98, 0.98];
-        const p = at(-half + width * (i + 0.5), L);
+        const x0 = mid - half + width * i;
+        const p = at(x0 + width / 2, L);
         // high above the camera, so the banner never fills the screen
         box(v, p[0], p[1] + 7.0 + row * 0.6, p[2], width, 0.6, 0.2, color);
-        const x0 = -half + width * i;
         quad(v, at(x0, L + row, 0.03), at(x0 + width, L + row, 0.03),
           at(x0 + width, L + row + 1, 0.03), at(x0, L + row + 1, 0.03), color);
       }
@@ -2163,7 +2475,7 @@ Turn the phone sideways for a wider view.</p>
       gl_Position = viewProjection * world;
     }`;
 
-  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects;
+  // surface = 1 draws snow ground (grain and sparkles); 0 draws objects;
   // -1 draws glowing objects (stars). With PLAIN_SNOW the fine snow detail is left
   // out, which is much less work for a slow graphics chip.
   const FRAGMENT = `
@@ -2176,7 +2488,6 @@ Turn the phone sideways for a wider view.</p>
     uniform vec3 eye;
     uniform float surface;
     uniform float alpha;
-    uniform float trackHalf;
     varying vec3 vColor;
     varying vec3 vWorld;
     varying vec3 vNormal;
@@ -2207,9 +2518,6 @@ Turn the phone sideways for a wider view.</p>
         result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
         if (near > 0.0) {   // fine detail only close to the camera, to stay fast
           result += (noise(vWorld.xz * 2.3) - 0.5) * 0.028 * near;
-          if (abs(vWorld.x) < trackHalf) {   // faint lines left by the snow groomer
-            result += sin(vWorld.x * 9.0) * 0.006 * near * near;
-          }
           vec2 cell = vWorld.xz * 38.0;   // tiny ice crystals
           float spark = hash(floor(cell));
           float glint = 1.0 - smoothstep(0.15, 0.45, length(fract(cell) - 0.5));
@@ -2323,7 +2631,7 @@ Turn the phone sideways for a wider view.</p>
     }
     const solidProgram = (extra) => createProgram(VERTEX, extra + FRAGMENT,
       [['position', 3], ['normal', 3], ['color', 3]],
-      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf', 'fogRange']);
+      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'fogRange']);
     const fineSnow = solidProgram('');
     const plainSnow = solidProgram('#define PLAIN_SNOW\n');
     let solid = fineSnow;
@@ -2409,9 +2717,9 @@ Turn the phone sideways for a wider view.</p>
       config = newConfig;
       drop = Math.tan(config.slope);
       level = {
-        markers: upload(WH.markerShape(config)),
+        markers: upload(WH.markerShape(config, world.course)),
         ramp: upload(WH.rampShape(config)),
-        trees: WH.createForest(world.seed, config),
+        trees: WH.createForest(world.seed, config, world.course),
         pieces: new Map()
       };
       actors = [];
@@ -2424,9 +2732,9 @@ Turn the phone sideways for a wider view.</p>
       if (!p) level.pieces.set(index, p = {});
       const from = index * PIECE;
       if (!p.snow) {
-        p.snow = upload(WH.groundShape(from, from + PIECE, config));
+        p.snow = upload(WH.groundShape(from, from + PIECE, config, world.course));
       } else if (!p.forest) {
-        const forest = WH.forestShape(level.trees, from, from + PIECE, config);
+        const forest = WH.forestShape(level.trees, from, from + PIECE, config, world.course);
         p.forest = upload(forest.solid);
         p.shade = forest.shade.map(upload);
       } else {
@@ -2535,8 +2843,20 @@ Turn the phone sideways for a wider view.</p>
 
       const groundY = -state.d * drop;
       const up = state.airborne ? state.y : 0;
-      const eye = [state.x * 0.85, groundY + 5.2 + up * 0.5, -state.d + 7.6];
-      const target = [state.x * 0.93, groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
+      // The camera follows the bends of the trail and, a little less, the rider.
+      const mid = world.course.center;
+      const aside = state.x - mid(state.d);
+      let across = mid(state.d - 7.6) + aside * 0.85;
+      // never let the camera sit among the trees of a split
+      const forest = world.course.island(state.d - 7.6);
+      if (forest) {
+        const clear = forest.half + Math.min(2, forest.half);
+        across = state.x < forest.x ? Math.min(across, forest.x - clear)
+          : Math.max(across, forest.x + clear);
+      }
+      const eye = [across, groundY + 5.2 + up * 0.5, -state.d + 7.6];
+      const target = [mid(state.d + 11) + aside * 0.93,
+        groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
       const aspect = width / Math.max(height, 1);
       const fov = aspect < 1 ? 1.25 : 0.95;
       const viewProjection = m.multiply(
@@ -2548,7 +2868,6 @@ Turn the phone sideways for a wider view.</p>
       gl.uniform2fv(solid.uniform.fogRange, quality.fog);
       gl.uniform3fv(solid.uniform.eye, eye);
       gl.uniform3fv(solid.uniform.sky, SKY);
-      gl.uniform1f(solid.uniform.trackHalf, config.halfWidth + 0.6);
 
       const still = m.model(0, 0, 0);
       const first = Math.floor((state.d - 30) / PIECE);
@@ -2646,6 +2965,167 @@ Turn the phone sideways for a wider view.</p>
 
     return { render, setWorld, setQuality };
   };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// The corner map: the trail ahead with its bends and splits, what is on it, both
+// riders, and a thin line showing how far down the mountain they are.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+  if (typeof require !== 'undefined') require('./simulation.js');
+
+  const BEHIND = 35;       // metres shown behind the rider ...
+  const AHEAD = 230;       // ... and ahead
+  const ACROSS = 96;       // metres shown from side to side
+  const BAR = 14;          // pixels kept on the right for the progress line
+
+  // Where a point of the mountain appears on a map of the given size.
+  WH.mapView = function (course, d, width, height) {
+    const middle = course.center(d);
+    const across = (width - BAR) / ACROSS;
+    const down = height / (BEHIND + AHEAD);
+    return {
+      from: d - BEHIND, to: d + AHEAD, across, down,
+      x: (x) => (width - BAR) / 2 + (x - middle) * across,
+      y: (at) => height - (at - d + BEHIND) * down
+    };
+  };
+
+  WH.createMinimap = function (canvas) {
+    const g = canvas.getContext('2d');
+
+    function dot(x, y, r, color) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // The area between two lines running down the mountain.
+    function ribbon(view, from, to, left, right, color) {
+      if (to <= from) return;
+      const steps = Math.ceil((to - from) / 4);
+      const at = (i) => from + ((to - from) * i) / steps;
+      g.fillStyle = color;
+      g.beginPath();
+      for (let i = 0; i <= steps; i++) g.lineTo(view.x(left(at(i))), view.y(at(i)));
+      for (let i = steps; i >= 0; i--) g.lineTo(view.x(right(at(i))), view.y(at(i)));
+      g.closePath();
+      g.fill();
+    }
+
+    // An arrow head showing a rider and the way the board points.
+    function arrow(x, y, angle, color) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(angle);
+      g.beginPath();
+      g.moveTo(0, -7);
+      g.lineTo(5, 5);
+      g.lineTo(0, 2);
+      g.lineTo(-5, 5);
+      g.closePath();
+      g.fillStyle = color;
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2;
+      g.stroke();
+      g.fill();
+      g.restore();
+    }
+
+    // view: { world, config, you, rival }: you and rival are rider states or null
+    function draw({ world, config, you, rival }) {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (!width || !height) return;
+      const ratio = Math.min(root.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(width * ratio)) {
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+      }
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, width, height);
+
+      const main = you || rival;
+      const course = world.course;
+      const view = WH.mapView(course, main.d, width, height);
+      const seen = (list) => {
+        const out = [];
+        for (let i = WH.firstFrom(list, view.from); i < list.length && list[i].d <= view.to; i++) {
+          out.push(list[i]);
+        }
+        return out;
+      };
+
+      const bottom = Math.max(0, view.from);
+      const top = Math.min(view.to, config.courseLength);
+      ribbon(view, bottom, top, (d) => course.center(d) - course.half(d),
+        (d) => course.center(d) + course.half(d), '#f2f7ff');
+      for (const split of course.islands) {
+        const forest = (side) => (d) => {
+          const f = course.island(d);
+          return f ? f.x + side * f.half : course.center(d) + split.offset;
+        };
+        ribbon(view, Math.max(split.from, view.from), Math.min(split.to, view.to),
+          forest(-1), forest(1), '#2f6b4f');
+      }
+      if (config.courseLength <= view.to) {          // the finish line
+        const L = config.courseLength;
+        const left = view.x(course.center(L) - course.half(L));
+        const right = view.x(course.center(L) + course.half(L));
+        for (let i = 0; i < 10; i++) {
+          g.fillStyle = i % 2 ? '#fff' : '#111';
+          g.fillRect(left + ((right - left) * i) / 10, view.y(L) - 5, (right - left) / 10, 5);
+        }
+      }
+      for (const r of seen(world.ramps)) {
+        g.fillStyle = '#ff7a14';
+        g.fillRect(view.x(r.x) - 4, view.y(r.d) - 1, 8, 3);
+      }
+      for (const o of seen(world.obstacles)) {
+        dot(view.x(o.x), view.y(o.d), 1.7, o.type === 'tree' ? '#1d5a40' : '#6d7787');
+      }
+      const taken = main.taken;
+      for (const s of seen(world.stars)) {
+        if (!taken.has(s)) dot(view.x(s.x), view.y(s.d), 1.9, '#f2a900');
+      }
+
+      const heading = (s) => Math.atan2(Math.sin(s.heading) * view.across,
+        Math.cos(s.heading) * view.down);
+      if (you && rival) {
+        // a rider outside the map is shown at its edge, with the distance between
+        const y = view.y(rival.d);
+        if (y > 6 && y < height - 6) arrow(view.x(rival.x), y, heading(rival), '#1d5bd8');
+        else {
+          const above = y <= 6;
+          const x = Math.max(24, Math.min(width - BAR - 24, view.x(rival.x)));
+          dot(x, above ? 9 : height - 9, 4, '#4f8cff');
+          g.fillStyle = '#8fb6ff';
+          g.font = '600 10px system-ui, sans-serif';
+          g.textAlign = 'left';
+          g.fillText(`${Math.round(Math.abs(rival.d - you.d))} m`, x + 7, above ? 13 : height - 6);
+        }
+      }
+      arrow(view.x(main.x), view.y(main.d), heading(main), you ? '#e5391f' : '#1d5bd8');
+
+      // how far down the mountain
+      const x = width - BAR / 2 - 1;
+      g.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      g.fillRect(x - 2, 8, 4, height - 16);
+      const place = (s) => height - 8 - (height - 16) * Math.min(1, s.d / config.courseLength);
+      g.fillStyle = '#8fd3a8';
+      for (const split of course.islands) {
+        const from = place({ d: split.to });
+        g.fillRect(x - 3, from, 6, place({ d: split.from }) - from);
+      }
+      if (rival) dot(x, place(rival), 4, '#4f8cff');
+      if (you) dot(x, place(you), 4, '#ff5a3d');
+    }
+
+    return { draw };
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
   <script>
@@ -2852,9 +3332,9 @@ Turn the phone sideways for a wider view.</p>
   function mainMenu() {
     screen = 'start';
     newRun();
-    for (const id of ['hud', 'progress', 'brain', 'popup']) byId(id).hidden = true;
+    for (const id of ['hud', 'map', 'brain', 'popup']) byId(id).hidden = true;
     showPanel('White Horizon',
-      'Dodge trees and rocks, jump the ramps and collect stars.', 'Start',
+      'Follow the winding trail. Where it splits, one side hides more stars.', 'Start',
       { menu: true, controls: !watching(), settings: true });
     drawMenu();
   }
@@ -2866,9 +3346,8 @@ Turn the phone sideways for a wider view.</p>
     screen = 'playing';
     panel.hidden = true;
     hud.hidden = false;
-    byId('progress').hidden = false;
-    byId('progress-ai').hidden = !rival;
-    byId('progress-you').hidden = !player;
+    byId('map').hidden = false;
+    mapWait = 0;
     byId('brain').hidden = !watching();
     showTouchButtons();
     quality.restart();
@@ -2879,6 +3358,7 @@ Turn the phone sideways for a wider view.</p>
     newRun();
     shownEvent = 0;
     popupLeft = 0;
+    toldSplit = null;
     startPlaying();
     if (touchScreen && swiping() && !watching()) {
       popupLeft = 2.5;
@@ -3061,6 +3541,9 @@ Turn the phone sideways for a wider view.</p>
   }
 
   // ---------- on-screen information ----------
+  const minimap = WH.createMinimap(byId('map'));
+  let mapWait = 0;
+  let toldSplit = null;
   let shownEvent = 0;
   let popupLeft = 0;
   const ACTION_NAMES = ['turning left', 'straight', 'turning right', 'braking'];
@@ -3082,8 +3565,22 @@ Turn the phone sideways for a wider view.</p>
     put('hud-lives', s.lives);
     put('hud-stars', s.stars);
     put('hud-score', s.score);
-    if (player) byId('progress-you').style.left = `${(100 * player.state.d) / length}%`;
-    if (rival) byId('progress-ai').style.left = `${(100 * rival.state.d) / length}%`;
+    mapWait -= dt;
+    if (mapWait <= 0) {          // 20 times a second is enough for a map
+      mapWait = 0.05;
+      minimap.draw({
+        world: sim.world, config: sim.config,
+        you: player && player.state, rival: rival && rival.state
+      });
+    }
+
+    // warn shortly before the trail splits
+    const split = sim.world.course.islands.find((f) => f.from - s.d > 0 && f.from - s.d < 70);
+    if (split && split !== toldSplit) {
+      toldSplit = split;
+      popupLeft = 2.2;
+      byId('popup').textContent = `Split ahead: stars ${split.rich < 0 ? 'left' : 'right'}`;
+    }
 
     if (s.event && s.event.id !== shownEvent) {
       shownEvent = s.event.id;

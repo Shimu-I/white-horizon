@@ -38,7 +38,14 @@ function replay(WH, level, runs) {
 function mountain(WH, level) {
   const config = WH.levelConfig(level);
   const w = WH.createWorld(config.seed, config);
+  const trail = [];              // the shape of the trail every 10 m
+  for (let d = 0; d <= config.courseLength; d += 10) {
+    const split = w.course.island(d);
+    trail.push([round(w.course.center(d)), round(w.course.half(d)),
+      split ? round(split.x) : 0, split ? round(split.half) : 0]);
+  }
   return {
+    trail,
     obstacles: w.obstacles.map((o) => [o.type, round(o.x), round(o.d), round(o.radius), round(o.height)]),
     ramps: w.ramps.map((r) => [round(r.x), round(r.d)]),
     stars: w.stars.map((t) => [round(t.x), round(t.d), round(t.y)])

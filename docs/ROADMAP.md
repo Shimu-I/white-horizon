@@ -67,7 +67,8 @@ The current game keeps working on `main` until its replacement passes the same c
 
 ## Added on 2026-12-01
 Shimu asked for a game unlike others: a path that is not straight and a map in a bottom corner.
-This is built before the TypeScript port (task U1.9) and changes the rules, so the AI is retrained.
+This was built before the TypeScript port (tasks U1.9 and U1.10). It changed the rules, so the AI was
+retrained and the recorded rides were made again. The TypeScript port must now include `course.js`.
 
 ## U1 progress (2026-12-01)
 | Part | State |

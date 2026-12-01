@@ -43,6 +43,7 @@
     const c = (options && options.config) || WH.CONFIG;
     const seed = options && options.seed !== undefined ? options.seed : c.seed;
     const world = (options && options.world) || WH.createWorld(seed, c);
+    const course = world.course || (world.course = WH.createCourse(seed, c));
     let state;
 
     function reset() {
@@ -52,6 +53,7 @@
         y: 0, vy: 0, airborne: false, spin: 0, offRamp: false,
         time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
+        scraping: false,    // touching the edge of the trail
         hit: new Set(), taken: new Set(),
         stars: 0, jumps: 0, trickPoints: 0,
         event: null,        // last thing worth announcing: { id, text }
@@ -156,11 +158,18 @@
       state.x += Math.sin(state.heading) * state.speed * dt;
       state.d += Math.cos(state.heading) * state.speed * dt;
 
-      if (Math.abs(state.x) > c.halfWidth) {   // soft wall at the track edge
-        state.x = Math.sign(state.x) * c.halfWidth;
-        state.heading = 0;
-        state.speed = Math.max(c.minSpeed, state.speed * 0.97);
+      // Soft walls at the edges of the trail and around forest in the middle of it.
+      const open = course.channel(state.d, state.x);
+      const wall = state.x < open.lo ? 'lo' : state.x > open.hi ? 'hi' : null;
+      if (wall) {
+        state.x = open[wall];
+        // turn the board along the edge, and slow down (most on first contact)
+        const next = course.channel(state.d + 1, state.x)[wall];
+        state.heading = clamp(Math.atan(next - open[wall]), -c.maxHeading, c.maxHeading);
+        const kept = state.scraping ? c.scrape : 0.97;
+        state.speed = Math.max(c.minSpeed, state.speed * kept);
       }
+      state.scraping = Boolean(wall);
 
       if (!state.airborne) {
         for (const r of world.ramps) {       // reaching the lip of a ramp

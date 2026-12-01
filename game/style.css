@@ -86,28 +86,18 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
 #menu-note { min-height: 1.5em; margin: 0 0 8px; font-size: 13px; }
 #panel button.quiet { margin-left: 8px; background: #5d768f; }
 
-#progress {
+/* the map in the bottom left corner */
+#map {
   position: fixed;
-  left: 50%;
-  bottom: 16px;
-  width: min(420px, calc(100% - 48px));
-  height: 8px;
-  transform: translateX(-50%);
-  border-radius: 4px;
-  background: rgba(18, 38, 58, 0.22);
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 150px;
+  height: 210px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(18, 38, 58, 0.72);
   pointer-events: none;
 }
-#progress i {
-  position: absolute;
-  top: -4px;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-}
-#progress-you { background: #e5391f; }
-#progress-ai { background: #1d5bd8; }
 
 #popup {
   position: fixed;
@@ -209,12 +199,12 @@ body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
 body.touch .stat { min-width: 0; padding: 3px 8px; }
 body.touch .stat span { font-size: 10px; }
 body.touch .stat strong { font-size: 14px; }
-/* the progress bar and the AI panel move away from the thumbs */
-body.touch #progress { bottom: auto; top: 62px; width: min(300px, calc(100% - 48px)); }
+body.touch #map { width: 100px; height: 138px; }
+/* with buttons, the map and the AI panel move away from the thumbs */
+body.touch:not(.swipe) #map { bottom: 108px; }
 body.touch #brain { bottom: 12px; }
 
 @media (orientation: portrait) {
-  body.touch #progress { top: 108px; }
   #touch .pad { gap: 8px; }
   #touch button { min-width: 60px; }
   #touch .left button { width: 66px; height: 72px; }

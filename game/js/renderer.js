@@ -25,7 +25,7 @@
       gl_Position = viewProjection * world;
     }`;
 
-  // surface = 1 draws snow ground (grain, groomed lines, sparkles); 0 draws objects;
+  // surface = 1 draws snow ground (grain and sparkles); 0 draws objects;
   // -1 draws glowing objects (stars). With PLAIN_SNOW the fine snow detail is left
   // out, which is much less work for a slow graphics chip.
   const FRAGMENT = `
@@ -38,7 +38,6 @@
     uniform vec3 eye;
     uniform float surface;
     uniform float alpha;
-    uniform float trackHalf;
     varying vec3 vColor;
     varying vec3 vWorld;
     varying vec3 vNormal;
@@ -69,9 +68,6 @@
         result += (noise(vWorld.xz * 0.35) - 0.5) * vec3(0.075, 0.065, 0.045);
         if (near > 0.0) {   // fine detail only close to the camera, to stay fast
           result += (noise(vWorld.xz * 2.3) - 0.5) * 0.028 * near;
-          if (abs(vWorld.x) < trackHalf) {   // faint lines left by the snow groomer
-            result += sin(vWorld.x * 9.0) * 0.006 * near * near;
-          }
           vec2 cell = vWorld.xz * 38.0;   // tiny ice crystals
           float spark = hash(floor(cell));
           float glint = 1.0 - smoothstep(0.15, 0.45, length(fract(cell) - 0.5));
@@ -185,7 +181,7 @@
     }
     const solidProgram = (extra) => createProgram(VERTEX, extra + FRAGMENT,
       [['position', 3], ['normal', 3], ['color', 3]],
-      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'trackHalf', 'fogRange']);
+      ['viewProjection', 'model', 'eye', 'sky', 'surface', 'alpha', 'fogRange']);
     const fineSnow = solidProgram('');
     const plainSnow = solidProgram('#define PLAIN_SNOW\n');
     let solid = fineSnow;
@@ -271,9 +267,9 @@
       config = newConfig;
       drop = Math.tan(config.slope);
       level = {
-        markers: upload(WH.markerShape(config)),
+        markers: upload(WH.markerShape(config, world.course)),
         ramp: upload(WH.rampShape(config)),
-        trees: WH.createForest(world.seed, config),
+        trees: WH.createForest(world.seed, config, world.course),
         pieces: new Map()
       };
       actors = [];
@@ -286,9 +282,9 @@
       if (!p) level.pieces.set(index, p = {});
       const from = index * PIECE;
       if (!p.snow) {
-        p.snow = upload(WH.groundShape(from, from + PIECE, config));
+        p.snow = upload(WH.groundShape(from, from + PIECE, config, world.course));
       } else if (!p.forest) {
-        const forest = WH.forestShape(level.trees, from, from + PIECE, config);
+        const forest = WH.forestShape(level.trees, from, from + PIECE, config, world.course);
         p.forest = upload(forest.solid);
         p.shade = forest.shade.map(upload);
       } else {
@@ -397,8 +393,20 @@
 
       const groundY = -state.d * drop;
       const up = state.airborne ? state.y : 0;
-      const eye = [state.x * 0.85, groundY + 5.2 + up * 0.5, -state.d + 7.6];
-      const target = [state.x * 0.93, groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
+      // The camera follows the bends of the trail and, a little less, the rider.
+      const mid = world.course.center;
+      const aside = state.x - mid(state.d);
+      let across = mid(state.d - 7.6) + aside * 0.85;
+      // never let the camera sit among the trees of a split
+      const forest = world.course.island(state.d - 7.6);
+      if (forest) {
+        const clear = forest.half + Math.min(2, forest.half);
+        across = state.x < forest.x ? Math.min(across, forest.x - clear)
+          : Math.max(across, forest.x + clear);
+      }
+      const eye = [across, groundY + 5.2 + up * 0.5, -state.d + 7.6];
+      const target = [mid(state.d + 11) + aside * 0.93,
+        groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
       const aspect = width / Math.max(height, 1);
       const fov = aspect < 1 ? 1.25 : 0.95;
       const viewProjection = m.multiply(
@@ -410,7 +418,6 @@
       gl.uniform2fv(solid.uniform.fogRange, quality.fog);
       gl.uniform3fv(solid.uniform.eye, eye);
       gl.uniform3fv(solid.uniform.sky, SKY);
-      gl.uniform1f(solid.uniform.trackHalf, config.halfWidth + 0.6);
 
       const still = m.model(0, 0, 0);
       const first = Math.floor((state.d - 30) / PIECE);

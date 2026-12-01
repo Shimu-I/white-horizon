@@ -6,19 +6,26 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-01
 
-**Last done:** swipe controls and a faster game for phones.
+**Last done:** winding trails that split, a corner map and a retrained AI.
 
 **Planned next:**
-1. A path that bends and splits, with a map in a bottom corner; retrain and measure the AI on it.
-2. Fix what Shimu reports from T-009.
+1. Fix what Shimu reports from T-009 and T-010.
+2. Move the AI's "Improving" stage to a later saved moment (it equals "Beginner" now).
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- T-009 on the phone, with the drawing speed shown on the pause screen; phone browser.
+- T-009 and T-010 on the phone and laptop, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 013: winding trails, splits and corner map (2026-12-01)
+- **Asked by Shimu:** a path that is not straight, a map in a bottom corner, a game unlike others.
+- **Did:** bending trails with splits, signs, a map, camera that follows, AI retrained on them, rides recorded again.
+- **Checked by Claude:** 69 tests, 43 browser checks, many generated trails, pictures; AI measured with 3 seeds.
+- **Not checked:** anything on Shimu's laptop or phone.
+- **Details:** [update 013](updates/013-winding-trails-and-map.md)
 
 ### 012: swipe controls and phone speed (2026-12-01)
 - **Reported by Shimu:** web link works on laptop and phone; smooth on the laptop, not on the Huawei Y6 Pro;

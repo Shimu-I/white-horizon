@@ -20,6 +20,8 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 ## Working now
 
 - Three mountains: easy, medium and hard (900 m to 2000 m)
+- Winding trails that split around forest, with a risky side full of stars
+- A corner map of the trail ahead, with the AI rider on it
 - Steering, tuck, brake, jumps, spins, ramps and stars
 - Ride alone, race the AI or watch it
 - Q-learning AI rider with three learning stages ([results](docs/ML.md))
