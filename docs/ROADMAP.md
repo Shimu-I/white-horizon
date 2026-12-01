@@ -70,6 +70,9 @@ Shimu asked for a game unlike others: a path that is not straight and a map in a
 This was built before the TypeScript port (tasks U1.9 and U1.10). It changed the rules, so the AI was
 retrained and the recorded rides were made again. The TypeScript port must now include `course.js`.
 
+She also asked for flips and dramatic landings (tasks U1.11 to U1.13, also built before the port).
+The port must include the new air and landing rules.
+
 ## U1 progress (2026-12-01)
 | Part | State |
 |---|---|

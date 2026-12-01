@@ -113,6 +113,27 @@ with sync_playwright() as p:
     shot(page, "6b-jump")
     check(True, "Space makes the rider jump")
 
+    page.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
+
+    # a backflip: jump, then tap the down arrow in the air
+    page.evaluate("() => { const w = WH.app.simulation.world; w.obstacles.length = 0; w.ramps.length = 0; WH.app.simulation.state.lives = 3; }")
+    page.keyboard.press("Space")
+    # a longer jump than normal, so that a slow test computer has time to react
+    page.wait_for_function("() => { const s = WH.app.simulation.state; if (!s.airborne) return false; if (s.airTime < 0.1) s.vy = 11; return !document.getElementById('air').hidden; }", timeout=5000)
+    check("Flip" in page.locator("#air").inner_text(), "in the air the trick keys are shown")
+    page.keyboard.press("ArrowDown")
+    page.wait_for_function("() => WH.app.simulation.state.flip < -2.2", timeout=15000)
+    shot(page, "6c-backflip")
+    page.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
+    s = page.evaluate("() => ({ ...WH.app.simulation.state.landing, bad: WH.app.simulation.state.badLandings })")
+    # (on a slow test computer the key can arrive late, so "clean" is accepted too)
+    check(s["bad"] == 0 and s["quality"] in ("perfect", "clean"), f"a tapped backflip lands safely ({s['quality']})")
+    page.wait_for_timeout(150)
+    popup = page.locator("#popup")
+    check("Backflip" in popup.inner_text() and "great" in popup.get_attribute("class"), "the trick is celebrated")
+    shot(page, "6d-perfect")
+    check(page.locator("#air").is_hidden(), "the air sign disappears on the snow")
+
     page.keyboard.press("p")
     page.click("#menu-button")
     page.click("#menu-modes button:nth-child(3)")
@@ -222,6 +243,21 @@ with sync_playwright() as p:
     check(True, "phone swipe: a tap jumps")
     mobile.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
 
+    # a swipe down in the air is a backflip
+    clear()
+    now = time.time()
+    touch("touchStart", thumb, at=now)
+    touch("touchEnd", at=now + 0.1)
+    mobile.wait_for_function("() => { const s = WH.app.simulation.state; if (s.airTime > 0.05 && s.airTime < 0.3 && s.airborne) s.vy = 11; return s.airborne && s.airTime > 0.05; }", timeout=5000)
+    touch("touchStart", moved(0, -60))
+    touch("touchMove", moved(0, 20))
+    touch("touchEnd")
+    mobile.wait_for_function("() => WH.app.simulation.state.flip < -2.2", timeout=15000)
+    check("Flipping" in mobile.locator("#air").inner_text(), "phone swipe: swiping down in the air flips")
+    shot(mobile, "13d-phone-flip")
+    mobile.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
+    check(mobile.evaluate("() => WH.app.simulation.state.badLandings") == 0, "phone swipe: the flip lands safely")
+
     # change to buttons from the pause screen
     mobile.tap("#pause-button")
     shot(mobile, "13b-phone-paused-swipe")
@@ -256,6 +292,8 @@ with sync_playwright() as p:
     fingers.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [dict(right, id=0), dict(jump, id=1)]})
     mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
     check(mobile.locator("#touch button.held").count() == 2, "phone: steering and jumping work together")
+    mobile.wait_for_function("() => document.getElementById('button-down').textContent === 'Back flip'", timeout=5000)
+    check(True, "phone: in the air the buttons show the flips")
     shot(mobile, "14-phone-jump")
     touch("touchEnd")
 
@@ -280,6 +318,13 @@ with sync_playwright() as p:
     mobile.tap("#panel-button")
     mobile.wait_for_timeout(600)
     shot(mobile, "18-phone-upright-riding")
+    mobile.evaluate("() => { const w = WH.app.simulation.world; w.obstacles.length = 0; w.ramps.length = 0; }")
+    mobile.tap('[data-key="Space"]')
+    mobile.wait_for_function("() => { const s = WH.app.simulation.state; if (s.airborne && s.airTime < 0.2) s.vy = 11; return !document.getElementById('air').hidden; }", timeout=15000)
+    sign, numbers, chart = (mobile.locator(f"#{name}").bounding_box() for name in ("air", "hud", "map"))
+    check(sign["y"] >= numbers["y"] + numbers["height"] and sign["y"] + sign["height"] < chart["y"],
+          "phone upright: the air sign covers neither the numbers nor the map")
+    shot(mobile, "19-phone-upright-air")
     boxes = [mobile.locator(f"#touch .{side}").bounding_box() for side in ("left", "right")]
     check(boxes[0]["x"] + boxes[0]["width"] < boxes[1]["x"], "phone upright: button groups do not overlap")
     chart = mobile.locator("#map").bounding_box()

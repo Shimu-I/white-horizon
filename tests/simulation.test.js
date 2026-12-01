@@ -252,24 +252,135 @@ test('a ramp launches the rider higher than a hop and gives points', () => {
   assert.strictEqual(sim.state.trickPoints, c.rampPoints);
 });
 
-test('a full spin scores and a crooked landing costs a life', () => {
-  const ride = (spinFor) => {
-    const sim = emptyWorld({ ramps: [{ x: 0, d: 60 }] });
-    let air = 0;
-    run(sim, (s) => {
-      if (s.state.airborne) air++;
-      return { steer: s.state.airborne && air <= spinFor ? 1 : 0 };
-    });
-    return sim.state;
-  };
-  const full = Math.round(2 * Math.PI / c.spinRate / c.timeStep);   // frames for 360
-  const clean = ride(full);
-  assert.strictEqual(clean.badLandings, 0);
-  assert.strictEqual(clean.trickPoints, c.rampPoints + 2 * c.halfTurnPoints);
-  const crooked = ride(Math.round(full / 4));
-  assert.strictEqual(crooked.badLandings, 1);
-  assert.strictEqual(crooked.lives, c.lives - 1);
-  assert.strictEqual(crooked.trickPoints, 0);
+// Rides over a ramp (or hops) and chooses the keys by the time spent in the air.
+function jumpRide(inAir, { hop = false, before = {} } = {}) {
+  const sim = emptyWorld({ ramps: hop ? [] : [{ x: 0, d: 60 }] });
+  let frames = 0;
+  let jumped = false;
+  for (let i = 0; i < 60 * 60 && !(jumped && !sim.state.airborne); i++) {
+    const s = sim.state;
+    if (s.airborne) { jumped = true; frames++; }
+    sim.step(s.airborne ? inAir(frames) : { ...before, jump: hop && !jumped && s.d > 60 });
+    if (s.airborne) jumped = true;
+  }
+  return { state: sim.state, frames };
+}
+const frames = (seconds) => Math.round(seconds / c.timeStep);
+const air = jumpRide(() => ({})).frames;
+const press = (kind, ...at) => (f) => ({ [kind]: at.some((start) => f >= start && f < start + 4) });
+const fullTurn = frames(2 * Math.PI / c.spinRate);
+
+test('a full spin scores a perfect landing', () => {
+  const { state } = jumpRide((f) => ({ steer: f > 2 && f <= 2 + fullTurn ? 1 : 0 }));
+  assert.strictEqual(state.badLandings, 0);
+  assert.strictEqual(state.landing.quality, 'perfect');
+  assert.strictEqual(state.trickPoints, c.rampPoints + 2 * c.halfTurnPoints + c.perfectPoints);
+  assert.match(state.event.text, /Perfect! 360 spin/);
+});
+
+test('letting go in time always lands safely, however long the arrow was held', () => {
+  for (const hop of [false, true]) {
+    const total = jumpRide(() => ({}), { hop }).frames;
+    for (let held = 0; held <= total - frames(0.4); held++) {
+      const { state } = jumpRide((f) => ({ steer: f > 2 && f <= 2 + held ? 1 : 0 }), { hop });
+      assert.strictEqual(state.badLandings, 0, `held ${held} frames, hop ${hop}`);
+      assert.ok(['clean', 'perfect'].includes(state.landing.quality), `held ${held}`);
+    }
+  }
+});
+
+test('still holding the arrow with the board sideways at touchdown is a crooked landing', () => {
+  const quarter = frames(Math.PI / 2 / c.spinRate);
+  const { state } = jumpRide((f) => ({ steer: f > air - quarter ? 1 : 0 }));
+  assert.strictEqual(state.badLandings, 1);
+  assert.strictEqual(state.lives, c.lives - 1);
+  assert.strictEqual(state.trickPoints, 0);
+  assert.strictEqual(state.event.text, 'Crooked landing!');
+});
+
+test('an arrow already held at take-off does not spin until it is pressed again', () => {
+  const sim = emptyWorld();
+  for (let i = 0; i < 30; i++) sim.step({ steer: 1 });
+  sim.step({ steer: 1, jump: true });
+  for (let i = 0; i < 20; i++) sim.step({ steer: 1 });
+  assert.ok(sim.state.airborne && sim.state.spin === 0);
+  sim.step({});
+  for (let i = 0; i < 10; i++) sim.step({ steer: 1 });
+  assert.ok(sim.state.spin > 0.5);
+});
+
+test('one press makes one whole flip, forwards or backwards', () => {
+  for (const [key, name, sign] of [['brake', 'Backflip', -1], ['tuck', 'Frontflip', 1]]) {
+    let lowest = 0;
+    const held = jumpRide((f) => { return { [key]: f > 3 }; });   // held all the way down
+    const { state } = jumpRide(press(key, 4));
+    for (const s of [state, held.state]) {
+      assert.strictEqual(s.badLandings, 0, name);
+      assert.strictEqual(s.trickPoints, c.rampPoints + c.flipPoints + c.perfectPoints, name);
+      assert.match(s.event.text, new RegExp(name));
+    }
+    const sim = emptyWorld();
+    sim.step({ jump: true });
+    for (let i = 0; i < 30; i++) { sim.step({ [key]: i === 0 }); lowest = Math.min(lowest, sim.state.flip * sign); }
+    assert.ok(lowest >= 0 && Math.abs(sim.state.flip) > 3, 'turns the expected way');
+  }
+});
+
+test('keys already held at take-off do not flip', () => {
+  const sim = emptyWorld({ ramps: [{ x: 0, d: 60 }] });
+  run(sim, () => ({ tuck: true }));
+  assert.strictEqual(sim.state.trickPoints, c.rampPoints);
+  assert.strictEqual(sim.state.badLandings, 0);
+});
+
+test('two presses off a ramp make a double flip, and a hop has room for one', () => {
+  const double = jumpRide(press('brake', 3, 14)).state;
+  assert.strictEqual(double.trickPoints, c.rampPoints + 2 * c.flipPoints + c.perfectPoints);
+  assert.match(double.event.text, /Double backflip/);
+  const hop = jumpRide(press('brake', 4), { hop: true }).state;
+  assert.strictEqual(hop.trickPoints, c.flipPoints + c.perfectPoints);
+});
+
+test('a flip started too late is a fall', () => {
+  const { state } = jumpRide(press('brake', air - frames(0.3)));
+  assert.strictEqual(state.badLandings, 1);
+  assert.strictEqual(state.event.text, 'Flip not finished!');
+});
+
+test('a nearly finished flip is a sketchy landing: half points, slower, no life lost', () => {
+  const late = frames((2 * Math.PI - 1.0) / c.flipRate);
+  const { state } = jumpRide(press('brake', air - late));
+  assert.strictEqual(state.landing.quality, 'sketchy');
+  assert.strictEqual(state.lives, c.lives);
+  assert.strictEqual(state.trickPoints, Math.round((c.rampPoints + c.flipPoints) / 2));
+  assert.ok(state.speed < jumpRide(press('brake', 4)).state.speed * 0.8);
+});
+
+test('spinning and flipping in one jump scores more than both apart', () => {
+  const { state } = jumpRide((f) => ({ brake: f > 3 && f < 8, steer: f > 3 && f <= 3 + fullTurn ? 1 : 0 }));
+  assert.strictEqual(state.badLandings, 0);
+  assert.strictEqual(state.trickPoints, c.rampPoints + c.perfectPoints +
+    Math.round((c.flipPoints + 2 * c.halfTurnPoints) * c.comboFactor));
+  assert.match(state.event.text, /Backflip \+ 360 spin/);
+});
+
+test('riders land clear of obstacles after a ramp', () => {
+  let landed = 0;
+  let hit = 0;
+  for (let level = 0; level < WH.LEVELS.length; level++) {
+    const config = WH.levelConfig(level);
+    for (let seed = 1; seed <= 30; seed++) {
+      const world = WH.createWorld(seed, config);
+      for (const ramp of world.ramps) {
+        const sim = WH.createSimulation({ config, world });
+        Object.assign(sim.state, { d: ramp.d - 0.5, x: ramp.x, speed: 18 });
+        for (let i = 0; i < 100; i++) sim.step({});
+        landed++;
+        if (sim.state.collisions) hit++;
+      }
+    }
+  }
+  assert.ok(hit / landed < 0.04, `${hit} of ${landed} hit something`);
 });
 
 test('stars are collected once, and high stars need a jump', () => {

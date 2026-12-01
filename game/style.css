@@ -110,9 +110,38 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   color: #fff;
   font-size: 22px;
   font-weight: 700;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
   pointer-events: none;
 }
+#popup.pop { animation: pop 0.35s ease-out; }
+#popup.great { background: #ffc53d; color: #12263a; font-size: 28px; }
+#popup.bad { background: #b3261e; }
+@keyframes pop {
+  from { transform: translateX(-50%) scale(1.6); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+/* shown while in the air */
+#air {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94vw;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(18, 38, 58, 0.7);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+#air[data-tone="wait"] { background: #e8710a; }
+#air[data-tone="ready"] { background: #1b7f3b; }
 
 #brain {
   position: fixed;
@@ -203,11 +232,20 @@ body.touch #map { width: 100px; height: 138px; }
 /* with buttons, the map and the AI panel move away from the thumbs */
 body.touch:not(.swipe) #map { bottom: 108px; }
 body.touch #brain { bottom: 12px; }
+body.touch #popup { font-size: 16px; }
+body.touch #popup.great { font-size: 19px; }
+body.touch #air { bottom: 12px; font-size: 13px; }
+body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
 
 @media (orientation: portrait) {
   #touch .pad { gap: 8px; }
   #touch button { min-width: 60px; }
   #touch .left button { width: 66px; height: 72px; }
+}
+
+/* upright, the air sign sits under the numbers, away from the map and buttons */
+@media (orientation: portrait) {
+  body.touch #air, body.touch:not(.swipe) #air { top: 116px; bottom: auto; }
 }
 
 /* a phone held sideways is wide but not tall */

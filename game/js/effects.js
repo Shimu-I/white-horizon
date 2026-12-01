@@ -38,12 +38,13 @@
       });
     }
 
-    function burst(state, count, spread) {
+    // carry: how much of the rider's speed the snow takes with it
+    function burst(state, count, spread, carry = 0.4) {
       for (let i = 0; i < count * api.amount; i++) {
         const angle = random() * Math.PI * 2;
         const power = random() * spread;
         add(i % 3 === 0, state.x + Math.cos(angle) * 0.3, state.d + Math.sin(angle) * 0.3, 0.1,
-          Math.cos(angle) * power, Math.sin(angle) * power + state.speed * 0.4,
+          Math.cos(angle) * power, Math.sin(angle) * power + state.speed * carry,
           0.5 + random() * 2.5);
       }
     }
@@ -56,7 +57,10 @@
       const forwardX = Math.sin(state.heading);
       const forwardD = Math.cos(state.heading);
 
-      if (wasAirborne && grounded) burst(state, 90, 4);      // landing
+      if (wasAirborne && grounded) {                         // landing: more air, more snow
+        const strength = state.landing ? state.landing.strength : 0.5;
+        burst(state, 60 + 320 * strength * strength, 3.5 + 4 * strength, 0.8);
+      }
       if (down && !wasDown) burst(state, 130, 4.5);          // falling
       wasAirborne = Boolean(state.airborne);
       wasDown = down;
@@ -166,6 +170,66 @@
     // amount: how much snow flies (1 = all of it; less on slow devices)
     const api = { amount: 1, update, particles, groove, reset, spray, track };
     return api;
+  };
+
+  // How the camera reacts: it pulls back while the rider is in the air and
+  // shakes when a landing hits.
+  WH.CAMERA_BACK = 7.6;
+  WH.createCameraFeel = function () {
+    let back;
+    let shake;
+    let seen;
+    let time;
+    function reset() {
+      back = WH.CAMERA_BACK;
+      shake = 0;
+      seen = 0;
+      time = 0;
+    }
+    function update(state, dt) {
+      if (dt > 0) {
+        const landing = state.landing;
+        if (landing && landing.id !== seen) {
+          seen = landing.id;
+          shake = landing.quality === 'crash' ? 1 : 0.15 + 0.85 * landing.strength ** 2;
+        }
+        const high = state.airborne ? Math.min(1, state.y / 2) : 0;
+        back += (WH.CAMERA_BACK + 2.4 * high - back) * (1 - Math.exp(-4 * dt));
+        shake *= Math.exp(-6 * dt);
+        time += dt;
+      }
+      return { back, x: Math.cos(time * 47) * 0.07 * shake, y: Math.sin(time * 61) * 0.24 * shake };
+    }
+    reset();
+    return { update, reset };
+  };
+
+  // The rules move in fixed steps, but screens refresh at their own pace. Drawing a
+  // point between the last two steps keeps movement even, also in slow motion.
+  // Big jumps (a restart, a landing that resets a turn) are not blended.
+  WH.blend = function (before, state, share) {
+    const shown = Object.assign({}, state);
+    if (before) {
+      for (const [key, limit] of [['d', 2], ['x', 2], ['y', 1], ['heading', 1],
+        ['spin', 1], ['flip', 1]]) {
+        const change = state[key] - before[key];
+        if (Math.abs(change) < limit) shown[key] = before[key] + change * share;
+      }
+    }
+    return shown;
+  };
+
+  // What the little air display says: how it would go if the rider landed now.
+  WH.airStatus = function (state, config) {
+    if (!state.airborne || state.status !== 'riding') return null;
+    const turned = Math.abs(state.spin) > 0.3 || Math.abs(state.flip) > 0.3 ||
+      state.flipTarget !== 0;
+    if (!turned) return { tone: 'hint' };
+    const { spinOff, flipOff } = WH.landingCheck(state);
+    if (Math.abs(state.flipTarget - state.flip) > config.landingTolerance ||
+        flipOff > config.landingTolerance) return { tone: 'wait', text: 'Flipping\u2026' };
+    if (spinOff > config.landingTolerance) return { tone: 'wait', text: 'Board sideways' };
+    return { tone: 'ready', text: 'Ready to land' };
   };
 
   // Snow falling around the rider. "time" in seconds; the same inputs give the same picture.

@@ -328,6 +328,9 @@
       seeThrough(false);
     }
 
+    const feel = WH.createCameraFeel();
+    let followedRun = null;
+
     function actorFor(index, state) {
       let actor = actors[index];
       if (!actor) {
@@ -351,17 +354,21 @@
       const groundY = -state.d * drop;
       const onSlope = m.chain(m.translate(state.x, groundY + lifted, -state.d),
         m.rotateX(-config.slope), m.translate(0, 0, pose.fall * 0.9));
-      const yaw = -state.heading + pose.brake * 1.25 - (state.spin || 0);
+      const turned = pose.brake * 1.25 - pose.turn;
+      const yaw = turned - state.heading;
       const blink = state.safeTimer > 0 && Math.floor(state.safeTimer * 10) % 2 === 0;
       if (blink) return;
       const high = 1 / (1 + lifted * 0.35);       // the shadow shrinks as the rider rises
       drawShadow(state.x + 0.12, state.d - pose.fall * 0.9, 0.04,
         0.55 * high, 1.1 * high, yaw, high);
       const standing = 1 - pose.fall;
-      const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38;
+      const roll = -pose.lean * 0.5 * standing + pose.fall * 1.38 +
+        Math.sin(pose.time * 17) * 0.32 * pose.wobble;
       const lift = Math.abs(Math.sin(roll)) * 0.18 + pose.fall * 0.2;
-      const place = m.chain(onSlope, m.translate(0, lift, 0),
-        m.rotateY(yaw + pose.fall * 0.9), m.rotateZ(roll));
+      // a flip turns the rider head over heels around the middle of the body
+      const place = m.chain(onSlope, m.translate(0, lift, 0), m.rotateY(-state.heading),
+        m.translate(0, 0.8, 0), m.rotateX(-pose.pitch), m.translate(0, -0.8, 0),
+        m.rotateY(turned + pose.fall * 0.9), m.rotateZ(roll));
       draw(boards[style === 'robot' ? 'robot' : 'player'], place);
       refill(body, WH.buildBody(pose, style, quality.detail, bodyShape), 9);
       draw(body, place);
@@ -371,7 +378,7 @@
     function render(view) {
       const dt = view.dt || 0;
       const riders = view.riders.map((rider, i) => {
-        const actor = actorFor(i, rider.state);
+        const actor = actorFor(i, rider.run || rider.state);
         const pose = actor.animator.update(rider.state, rider.action, dt);
         actor.effects.update(rider.state, pose, dt);
         return { state: rider.state, style: rider.style, pose, effects: actor.effects };
@@ -394,19 +401,24 @@
       const groundY = -state.d * drop;
       const up = state.airborne ? state.y : 0;
       // The camera follows the bends of the trail and, a little less, the rider.
+      const run = view.riders[0].run || state;
+      if (run !== followedRun) { followedRun = run; feel.reset(); }
+      const motion = feel.update(state, dt);
       const mid = world.course.center;
       const aside = state.x - mid(state.d);
-      let across = mid(state.d - 7.6) + aside * 0.85;
+      let across = mid(state.d - motion.back) + aside * 0.85;
       // never let the camera sit among the trees of a split
-      const forest = world.course.island(state.d - 7.6);
+      const forest = world.course.island(state.d - motion.back);
       if (forest) {
         const clear = forest.half + Math.min(2, forest.half);
         across = state.x < forest.x ? Math.min(across, forest.x - clear)
           : Math.max(across, forest.x + clear);
       }
-      const eye = [across, groundY + 5.2 + up * 0.5, -state.d + 7.6];
-      const target = [mid(state.d + 11) + aside * 0.93,
-        groundY - 11 * drop + 0.5 + up * 0.6, -state.d - 11];
+      const pulled = motion.back - WH.CAMERA_BACK;
+      const eye = [across + motion.x, groundY + 5.2 + up * 0.5 + pulled * 0.35 + motion.y,
+        -state.d + motion.back];
+      const target = [mid(state.d + 11) + aside * 0.93 + motion.x,
+        groundY - 11 * drop + 0.5 + up * 0.6 + motion.y * 0.5, -state.d - 11];
       const aspect = width / Math.max(height, 1);
       const fov = aspect < 1 ? 1.25 : 0.95;
       const viewProjection = m.multiply(

@@ -3,7 +3,8 @@
 **Last updated:** 2026-12-01
 **Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu tries swipe controls (T-009) and the new trails (T-010). See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu tries the tricks and landings (T-011), swipe controls (T-009) and the new trails
+(T-010). See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -32,7 +33,7 @@ Values: `Not started`, `In progress`, `Done`, `Passed`, `Failed`, `Partly checke
 | 1.7 | Animated snowboarder, spray and track | Done | Passed | Partly checked (rider appears) |
 | 1.8 | Better snow, trees and rocks | Done | Passed | Partly checked (snow effects reported as not real) |
 | 1.9 | New snowboard and more real snow effects | Done | Passed | Passed (laptop) |
-| 1.10 | Jumps, spins, ramps and stars | Done | Passed | Partly checked (stars and trick points) |
+| 1.10 | Jumps, spins, ramps and stars | Done | Passed | Partly checked (stars and trick points; landing reported as failing too often) |
 | 1.11 | Three longer mountains, menu and best scores | Done | Passed | Partly checked (finish and best score) |
 
 ## Stage 2: Q-learning rider
@@ -73,6 +74,9 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.8 | Faster drawing and graphics settings | Done | Passed (slowed test computer) | Not tested |
 | U1.9 | Path that bends and splits, with a corner map | Done | Passed (browser check and pictures) | Not tested |
 | U1.10 | AI retrained and measured on the new trails | Done | Passed ([ML.md](ML.md)) | Not tested |
+| U1.11 | Fairer landings: letting go straightens the board, sketchy landings | Done | Passed | Not tested |
+| U1.12 | Backflips, front flips, combined tricks, air sign | Done | Passed (browser check) | Not tested |
+| U1.13 | Dramatic landings: snow, knees, camera, slow motion | Done | Passed (tests and pictures) | Not tested |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

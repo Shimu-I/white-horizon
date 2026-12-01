@@ -123,3 +123,49 @@ test('after landing the finger keeps the direction the rider already has', () =>
   ride(sim, g, 30);
   assert.ok(Math.abs(sim.state.heading - before) < 0.05);
 });
+
+test('in the air a flick up or down asks for one flip, even if the finger leaves at once', () => {
+  const sim = fresh();
+  const g = WH.createGestures();
+  g.down(1, 300, 200, 0);
+  g.up(1, 0.1, false);
+  ride(sim, g, 5);
+  assert.ok(sim.state.airborne);
+  g.down(2, 400, 250, 0.3);
+  g.move(2, 404, 300);                     // a quick flick down: backflip
+  g.up(2, 0.4, false);
+  const action = g.action(sim.state, config);
+  assert.ok(action.brake && !action.tuck);
+  assert.ok(!g.action(sim.state, config).brake);
+  g.down(3, 400, 250, 0.5);
+  g.move(3, 405, 200);                     // flick up and keep holding: front flip
+  assert.ok(g.action(sim.state, config).tuck);
+  assert.strictEqual(g.action(sim.state, config).steer, 0, 'straight up does not spin');
+});
+
+test('a finger that was tucking at take-off does not flip, and stops tucking after landing', () => {
+  const sim = fresh();
+  const g = WH.createGestures();
+  g.down(1, 300, 300, 0);
+  g.move(1, 300, 220);
+  assert.ok(ride(sim, g, 3).tuck);
+  g.down(2, 600, 300, 1);                  // jump
+  ride(sim, g, 5);
+  assert.ok(sim.state.airborne);
+  assert.ok(!g.action(sim.state, config).tuck);
+  while (sim.state.airborne) ride(sim, g, 1);
+  assert.strictEqual(sim.state.flip, 0);
+  assert.ok(!ride(sim, g, 2).tuck);
+});
+
+test('a sideways slide in the air spins without flipping, even if it drifts', () => {
+  const sim = fresh();
+  const g = WH.createGestures();
+  g.down(1, 300, 200, 0);
+  g.up(1, 0.1, false);
+  ride(sim, g, 5);
+  g.down(2, 300, 250, 0.3);
+  g.move(2, 380, 295);
+  const action = g.action(sim.state, config);
+  assert.ok(action.steer > 0.9 && !action.tuck && !action.brake);
+});

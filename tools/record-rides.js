@@ -22,7 +22,13 @@ function scriptedRide(level, seed, style) {
       steer: Math.abs(error) < 0.03 ? 0 : Math.sign(error),
       tuck: false, brake: s.speed > 12, jump: random() < style.hops
     };
-    if (s.airborne && s.offRamp) action.steer = s.spin < style.spin ? 1 : 0;
+    if (s.airborne) {
+      // let go at take-off, then spin and flip as this style likes to
+      const settled = s.airTime > 0.05;
+      action.brake = settled && s.offRamp && style.flips > 0 &&
+        s.airTime < style.flips && s.airTime % 0.2 < 0.1;
+      action.steer = settled && s.offRamp && s.spin < style.spin ? 1 : 0;
+    }
     if (holdFor > 0) { action = hold; holdFor--; }
     else if (random() < style.chaos) {
       hold = decode(Math.floor(random() * 12));
@@ -38,10 +44,11 @@ function scriptedRide(level, seed, style) {
 }
 
 const STYLES = {
-  careful: { ramps: false, hops: 0, spin: 0, chaos: 0 },
-  jumper: { ramps: true, hops: 0.004, spin: 6.2, chaos: 0 },
-  sloppy: { ramps: true, hops: 0.01, spin: 4.5, chaos: 0.004 },
-  wild: { ramps: false, hops: 0.02, spin: 3, chaos: 0.03 }
+  careful: { ramps: false, hops: 0, spin: 0, flips: 0, chaos: 0 },
+  jumper: { ramps: true, hops: 0.004, spin: 6.2, flips: 0, chaos: 0 },
+  flipper: { ramps: true, hops: 0, spin: 0, flips: 0.15, chaos: 0 },
+  sloppy: { ramps: true, hops: 0.01, spin: 99, flips: 1.3, chaos: 0.004 },
+  wild: { ramps: false, hops: 0.02, spin: 3, flips: 0.6, chaos: 0.03 }
 };
 
 const rides = [];

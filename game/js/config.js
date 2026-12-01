@@ -33,7 +33,13 @@
     rampLength: 3.2,
     rampHalfWidth: 1.8,
     spinRate: 7.0,         // rad/s while steering in the air
-    landingTolerance: 0.7, // how crooked a landing may be
+    flipRate: 9.5,         // rad/s while flipping
+    airDeadZone: 0.15,     // steering less than this in the air counts as letting go
+    alignRate: 5.0,        // how fast the board straightens in the air when let go
+    perfectTolerance: 0.15,// a trick landed this straight is "perfect"
+    landingTolerance: 0.75,// up to this crooked is a clean landing,
+    crashTolerance: 1.25,  // up to this is a sketchy one, and beyond it a fall
+    sketchySpeed: 0.7,     // speed kept after a sketchy landing
 
     riderRadius: 0.5,
     lives: 3,
@@ -51,6 +57,9 @@
 
     starPoints: 25,
     halfTurnPoints: 150,
+    flipPoints: 400,
+    comboFactor: 1.5,      // spinning and flipping in one jump
+    perfectPoints: 100,
     rampPoints: 50,
     finishBonus: 500,
     crashPenalty: 50,
