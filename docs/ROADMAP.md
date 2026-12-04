@@ -14,6 +14,18 @@ a public web game where visitors can play, race trained AI riders and inspect ho
 | Deadline | None |
 | Devices | Laptop and phone |
 
+## Decision of 2026-12-05: modern web stack, a database, no Unity
+Shimu asked why the game uses plain HTML, CSS and JavaScript, and asked for a current framework and a database, without Unity. Decided:
+1. **First: TypeScript and Vite.** The rules move to TypeScript and are compared with the recorded rides. The game stays a static site on GitHub Pages.
+2. **Second: a Supabase (Postgres) database** for leaderboards and anonymous ride logs, called straight from the browser with row-level security.
+3. **Third: the ML dashboard** using those logs (play-style grouping, adaptive difficulty).
+Three.js can replace the hand-written drawing later as its own update, because rules and drawing are separate.
+
+Why not Unity: the AI trains on the plain rules in code, and the recorded-rides tests protect them. An engine would hide them, and the web build is large and slow on a phone.
+The rule "opens from `play.html` without a server or internet" stays: **the game must still play offline; the database only adds online features and must fail quietly.**
+
+**Needed before it can start:** package downloads allowed in the network setting (then a new chat); a Supabase project made by Shimu (only the public URL and the public "anon" key are shared, never the service key); no personal data without consent, limits on how many scores one player can send, and checks that a score is possible.
+
 ## Planned technology
 Versions marked "found" were looked up on 2026-11-30. Check them again when installing.
 Only GitHub Actions and the Pages workflow have been added so far.
@@ -45,6 +57,7 @@ The current game keeps working on `main` until its replacement passes the same c
 | U6 | Player ML | Difficulty adapts and can be turned off. Play styles are grouped with consent |
 | U7 | Dashboard and portfolio | Dashboard of results, model cards, architecture diagram, demo clip, README for recruiters |
 | U8 | Optional | Computer vision experiment |
+| U9 | Database and online features | Leaderboard and anonymous ride logs work with row-level security, the game still plays offline, scores are checked for plausibility, and the dashboard reads the logs |
 
 ## Plan for fair experiments
 - Training and test mountains use separate seeds. Test mountains are fixed before training.

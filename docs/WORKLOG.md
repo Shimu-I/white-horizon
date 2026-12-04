@@ -6,9 +6,10 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-04
 
-**Last done:** update 016: a game-style start screen with a logo, and a sharper picture on phones. Swipe problem on Shimu's phone not yet found.
+**Last done:** update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
+0. **Blocked on Shimu:** allow package downloads (then a new chat), and make a Supabase project. Then start U1.6 (TypeScript rules) and U9.
 1. Find the swipe problem on Shimu's phone (T-013, needs her answer). Then fix what she reports from T-012, T-011, T-009 and T-010.
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
@@ -21,6 +22,13 @@ It is updated with **every** change to the project.
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 017: plan for TypeScript, Vite and a database (2026-12-05)
+- **Asked by Shimu:** why plain HTML and CSS; she wants a current framework and a database, without Unity.
+- **Did:** answered with the trade-offs and wrote the decision, the order and the requirements into [ROADMAP.md](ROADMAP.md) (new stage U9). No game code changed.
+- **Found:** `tsc` (TypeScript 7.0.2) is installed here, but npm cannot reach the registry, so Vite and the database client cannot be installed yet.
+- **Not checked:** nothing was built, so nothing was tested.
+- **Details:** [update 017](updates/017-plan-typescript-and-database.md)
 
 ### 016: start screen with a logo, sharper phone picture (2026-12-04)
 - **Reported by Shimu (phone screenshots):** swipe gestures do not work; resolution is low; the start screen is not readable and has no logo.

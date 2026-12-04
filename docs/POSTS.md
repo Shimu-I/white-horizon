@@ -8,6 +8,19 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 17 — Choosing a Modern Stack and a Database
+
+I (Shimu) asked why the game is plain HTML and CSS and not a modern framework or a database, and said I want to avoid Unity but still deploy with a database.
+Claude explained the trade-offs and I chose the plan: TypeScript and Vite first, then a Supabase (Postgres) database for leaderboards and ride logs, then the ML dashboard. Claude wrote the decision into the roadmap and found that package downloads are off in its workspace, so nothing was built yet. This update is a plan, not code.
+
+**AI / ML idea:** a database of real rides gives real data for player grouping and adaptive difficulty, instead of simulated players. Plan the data before the model.
+
+The game stays playable offline and in a laptop or phone browser with nothing to download. The database only adds online features.
+
+**Tested by Shimu:** nothing to test yet.
+
+---
+
 ## #Update 16 — A Start Screen with a Logo, and a Sharper Phone
 
 I (Shimu) played Update 15 on my phone and sent two screenshots. I said the swipe gestures did not work, the picture was low resolution, and the start screen was unreadable with no logo.
