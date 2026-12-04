@@ -8,6 +8,18 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 18 — A Real Database, Locked Down First
+
+I (Shimu) made a free Supabase project, fixed a few settings Claude suggested (project name, a strong password kept private, RLS on) and shared the public URL and key. Claude wrote the tables and the security rules before any game code: players can add a score and read the leaderboard, but nobody with the public key can change or delete anything or read the ride logs. Claude could not run the SQL here, so I am the one who runs it next.
+
+**AI / ML idea:** the ride logs are the future training data for player grouping and adaptive difficulty. Decide what to collect, and keep it anonymous, before building models on it.
+
+Nothing changes in the game yet, so it still plays offline in a laptop or phone browser.
+
+**Tested by Shimu:** not yet (T-014).
+
+---
+
 ## #Update 17 — Choosing a Modern Stack and a Database
 
 I (Shimu) asked why the game is plain HTML and CSS and not a modern framework or a database, and said I want to avoid Unity but still deploy with a database.
