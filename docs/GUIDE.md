@@ -1,6 +1,6 @@
 # How we build White Horizon: a learning guide
 
-**Last updated:** 2026-12-05 (update 017)
+**Last updated:** 2026-12-05 (update 018)
 
 This guide is for Shimu. It explains **how** we make this game, **how** the AI is trained, and above all
 **why** we do things this way. It is written from two points of view:
@@ -339,6 +339,7 @@ phone, turn it sideways for the wider view. It also works offline from the singl
 | Hearts missing in many mountains | Placement collided with star lines and ramp zones | Tried several spots; tests count them | Procedural content needs tests on many seeds |
 | Slower start changed ramp jump height | Ramp lift depends on speed | Tests set the speed they need | Tests should state their assumptions |
 | Plain JavaScript looked too simple for a portfolio | It was the fastest way to a playable, testable game, and the rules had to stay separate for the AI | Plan: TypeScript and Vite first, then a Supabase database; Unity rejected (017) | Start simple to learn fast, then upgrade the parts that earn it, and write why |
+| A public key is visible to everyone | Any web game sends its key to the browser | Safety comes from row level security: read only the leaderboard, add rows, never change or delete; ride logs are not readable (018) | Never rely on hiding a key; design the rules as if the key is known |
 | A test passed but the real phone failed | Tests run on a fast simulated phone, upright and sideways, and cannot cover every real device | Wrote the report as an open task (T-013), asked Shimu what she sees, did not claim a fix (016) | A passing test means "works where tested"; the real device is the final test |
 | The start screen was still full of words | Only the in-game display was redesigned in 015 | Logo, icon tiles, big Start (016) | Finish the whole screen flow, not only the part you were looking at |
 | Too much text on screen | Six labelled boxes and long lists | Game-style display with icons (015) | Show, do not tell |

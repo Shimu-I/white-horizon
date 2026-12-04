@@ -6,15 +6,16 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-04
 
-**Last done:** update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
+**Last done:** update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
-0. **Blocked on Shimu:** allow package downloads (then a new chat), and make a Supabase project. Then start U1.6 (TypeScript rules) and U9.
+0. Shimu runs `database/schema.sql` in the Supabase SQL Editor (T-014). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9).
 1. Find the swipe problem on Shimu's phone (T-013, needs her answer). Then fix what she reports from T-012, T-011, T-009 and T-010.
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
+- T-014: run the SQL in Supabase and report the result.
 - T-013: what happens on the phone when she touches the screen while riding (see [TESTING.md](TESTING.md)).
 - T-012 (start, hearts, creatures, sound, display) and T-011 (tricks) on the laptop and the phone.
 - T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
@@ -22,6 +23,13 @@ It is updated with **every** change to the project.
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 018: Supabase database set up, schema written (2026-12-05)
+- **Shimu did:** made the Supabase project `white-horizon` (free, Seoul) and shared the public URL and public key.
+- **Claude did:** `database/schema.sql` (tables, row level security, checks) and [DATABASE.md](DATABASE.md).
+- **Checked by Claude:** 104 tests (no game code changed). The SQL was **not run** (no Postgres server here).
+- **Not checked:** the SQL, any row, the game talking to the database.
+- **Details:** [update 018](updates/018-database-schema.md)
 
 ### 017: plan for TypeScript, Vite and a database (2026-12-05)
 - **Asked by Shimu:** why plain HTML and CSS; she wants a current framework and a database, without Unity.

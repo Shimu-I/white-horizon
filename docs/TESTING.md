@@ -330,6 +330,13 @@ Laptop and phone. Reload the web link, or `git pull` and open `play.html`. Turn 
 **Date:**
 **Notes:**
 
+## T-014: run the database SQL
+Steps: Supabase project > SQL Editor > New query > paste `database/schema.sql` > Run. Then Table Editor.
+Expected result: "Success"; tables `scores` and `ride_logs` exist with RLS enabled.
+Result: Not tested
+Date:
+What happened (error text or screenshot):
+
 ## T-013: swipe on the phone (reported broken)
 Shimu reported on 2026-12-04 that the hand gestures do not work on her phone, with two screenshots (game running, start screen).
 Steps: start a ride, put one finger on the mountain and slide right, then left, then tap.
