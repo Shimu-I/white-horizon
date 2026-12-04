@@ -35,6 +35,10 @@
   function save(key, value) {
     try { localStorage.setItem(key, value); } catch (error) { /* not saved */ }
   }
+  const audio = WH.createAudio(() => {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    return Context ? new Context() : null;
+  }, read('white-horizon-sound') === 'off');
   const gestures = WH.createGestures();
   let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
   const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
@@ -48,6 +52,7 @@
     settingsOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
+    byId('result').hidden = !parts.result;
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
@@ -55,6 +60,7 @@
     panel.hidden = false;
     byId('touch').hidden = true;
     byId('pause-button').hidden = true;
+    byId('sound-button').hidden = true;
     byId('popup').hidden = true;
     byId('air').hidden = true;
     releaseTouch();
@@ -66,7 +72,7 @@
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
     byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen;
+    byId('panel-text').hidden = settingsOpen || !byId('panel-text').textContent;
     byId('settings-button').hidden = !panelParts.settings;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
     showControls(panelParts.controls && !settingsOpen);
@@ -87,6 +93,7 @@
     const playing = screen === 'playing';
     byId('touch').hidden = !playing || !touchScreen || swiping() || watching();
     byId('pause-button').hidden = !playing || !touchScreen;
+    byId('sound-button').hidden = !playing;
     document.body.classList.toggle('touch', touchScreen);
     document.body.classList.toggle('swipe', swiping());
   }
@@ -210,7 +217,50 @@
     drawMenu();
   }
 
+  // What changed since the last picture decides which sounds play.
+  const heard = { pickup: 0, landing: 0, collisions: 0, lives: 0, status: '', streakAt: -9, streak: 0,
+    flipping: false };
+  function listen(sim) {
+    const s = sim.state;
+    if (s.pickup && s.pickup.id !== heard.pickup) {
+      heard.pickup = s.pickup.id;
+      if (s.pickup.kind === 'heart') {
+        audio.play('heart');
+      } else {
+        heard.streak = s.time - heard.streakAt < 1.6 ? heard.streak + 1 : 0;
+        heard.streakAt = s.time;
+        audio.play('star', heard.streak);
+      }
+    }
+    if (s.landing && s.landing.id !== heard.landing) {
+      heard.landing = s.landing.id;
+      const q = s.landing.quality;
+      if (q === 'crash') audio.play('crash');
+      else {
+        audio.play('land', s.landing.strength);
+        if (q === 'perfect') audio.play('perfect');
+        else if (q === 'sketchy') audio.play('sketchy');
+      }
+    }
+    if (s.collisions > heard.collisions) {
+      audio.play(s.lastHit === 'creature' ? 'creature' : 'crash');
+    }
+    heard.collisions = s.collisions;
+    const flipping = s.airborne && s.flipTarget !== 0;
+    if (flipping && !heard.flipping) audio.play('flip');
+    heard.flipping = Boolean(flipping);
+    if (s.status === 'finished' && heard.status !== 'finished') audio.play('finish');
+    heard.status = s.status;
+  }
+
   function startPlaying() {
+    audio.resume();
+    shownScore = followed().state.score;
+    shownPickup = followed().state.pickup ? followed().state.pickup.id : 0;
+    shownTricks = followed().state.trickPoints;
+    shownLives = -1;
+    Object.assign(heard, { pickup: 0, landing: 0, collisions: 0, status: '', streak: 0, streakAt: -9,
+      flipping: false });
     keys.clear();
     releaseTouch();
     jumpWanted = false;
@@ -254,15 +304,20 @@
       : `reached ${Math.floor(s.d)} m of ${sim.config.courseLength} m`;
   }
 
+  // The result is a big score and a few icons, not a list of sentences.
+  function chip(kind, icon, value) {
+    return `<span class="rchip ${kind}"><svg class="icon"><use href="#i-${icon}"/></svg>${value}</span>`;
+  }
+
   function showResult() {
     screen = 'over';
     const main = followed();
     const s = main.state;
     let title = s.status === 'finished' ? 'You reached the finish!' : 'No lives left';
-    const lines = [];
+    let versus = '';
     if (watching()) {
       title = s.status === 'finished' ? 'The AI reached the finish' : 'The AI ran out of lives';
-      lines.push(`It ${describe(main)}`);
+      versus = describe(main);
     } else if (rival) {
       while (rival.state.status === 'riding') rival.step(pilot(rival));   // let the AI finish
       const a = rival.state;
@@ -270,25 +325,20 @@
       const aiDone = a.status === 'finished';
       const won = done !== aiDone ? done : done ? s.time < a.time : s.d > a.d;
       title = won ? 'You beat the AI!' : 'The AI wins';
-      lines.push(`You ${describe(player)}`, `The AI ${describe(rival)}`);
-    } else {
-      lines.push(`You ${describe(player)}`);
+      versus = `You ${describe(player)}. The AI ${describe(rival)}.`;
     }
-    lines.push(`Collisions: ${s.collisions}`);
-    if (!watching()) {
-      lines.push(`Failed landings: ${s.badLandings}`, `Stars: ${s.stars}`,
-        `Trick points: ${s.trickPoints}`);
-    }
-    if (s.status === 'finished') {
-      lines.push(`Finish bonus: ${s.finishBonus}`, `Time bonus: ${s.timeBonus}`);
-    }
-    lines.push(`Score: ${s.score}`);
+    let best = false;
     if (!watching() && s.score > readBest()) {
       saveBest(s.score);
-      lines.push('New best score!');
+      best = true;
     }
+    const chips = [chip('clock', 'clock', `${s.time.toFixed(1)}`), chip('skull', 'skull', s.collisions + s.badLandings)];
+    if (!watching()) chips.unshift(chip('star', 'star', s.stars), chip('heart', 'heart', s.lives));
+    byId('result').innerHTML = `<div class="big"><svg class="icon"><use href="#i-trophy"/></svg>${s.score.toLocaleString('en')}</div>` +
+      `<div class="row">${chips.join('')}</div>` + (best ? '<div class="badge">New best!</div>' : '') +
+      (versus ? `<div class="versus">${versus}</div>` : '');
     byId('popup').hidden = true;
-    showPanel(title, lines.join('\n'), 'Ride again', { back: true, speed: true });
+    showPanel(title, '', 'Ride again', { back: true, speed: true, result: true });
   }
 
   byId('settings-button').addEventListener('click', () => {
@@ -321,6 +371,8 @@
       else if (screen === 'paused') startPlaying();
     } else if (event.code === 'KeyR' && screen !== 'start' && !event.repeat) {
       restart();
+    } else if (event.code === 'KeyM' && !event.repeat) {
+      toggleSound();
     }
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
@@ -365,6 +417,20 @@
   }
   touchBox.addEventListener('contextmenu', (event) => event.preventDefault());
   byId('pause-button').addEventListener('click', pause);
+  function toggleSound() {
+    audio.muted = !audio.muted;
+    save('white-horizon-sound', audio.muted ? 'off' : 'on');
+    drawSoundButton();
+    audio.resume();
+  }
+  function drawSoundButton() {
+    const b = byId('sound-button');
+    b.dataset.muted = String(audio.muted);
+    byId('sound-use').setAttribute('href', audio.muted ? '#i-sound-off' : '#i-sound-on');
+    b.setAttribute('aria-pressed', String(!audio.muted));
+  }
+  byId('sound-button').addEventListener('click', toggleSound);
+  drawSoundButton();
   window.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' || touchScreen) return;
     touchScreen = true;
@@ -462,16 +528,77 @@
     put('button-down', flying ? 'Back flip' : 'Brake');
   }
 
+  let shownScore = 0;
+  let shownPickup = 0;
+  let shownTricks = 0;
+  let shownLives = -1;
+  function bump() {
+    const box = byId('score-box');
+    box.classList.remove('bump');
+    void box.offsetWidth;
+    box.classList.add('bump');
+  }
+
+  // Hearts: one for each life, and grey ones for the room that is left.
+  function showLives(s, room) {
+    const box = byId('hud-lives');
+    const most = Math.max(room, s.lives);
+    if (box.children.length !== most) {
+      box.textContent = '';
+      for (let i = 0; i < most; i++) {
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        heart.setAttribute('class', 'icon');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#i-heart');
+        heart.append(use);
+        box.append(heart);
+      }
+      shownLives = -1;
+    }
+    if (s.lives === shownLives) return;
+    Array.from(box.children).forEach((heart, i) => {
+      const full = i < s.lives;
+      heart.setAttribute('class', `icon${full ? '' : ' empty'}${shownLives >= 0 && full && i >= shownLives ? ' gain' : ''}` +
+        `${shownLives >= 0 && !full && i < shownLives ? ' lose' : ''}`);
+    });
+    box.classList.toggle('last', s.lives === 1);
+    box.setAttribute('aria-label', `${s.lives} lives`);
+    shownLives = s.lives;
+  }
+
   function updateHud(dt) {
     const sim = followed();
     const s = sim.state;
     const length = sim.config.courseLength;
-    put('hud-distance', `${Math.floor(s.d)} / ${length} m`);
-    put('hud-speed', `${Math.round(s.speed * 3.6)} km/h`);
-    put('hud-time', `${s.time.toFixed(1)} s`);
-    put('hud-lives', s.lives);
+    shownScore = Math.abs(s.score - shownScore) < 1 ? s.score
+      : s.score < shownScore ? s.score : shownScore + Math.max(1, (s.score - shownScore) * 0.25);
+    put('hud-score', Math.round(shownScore).toLocaleString('en'));
     put('hud-stars', s.stars);
-    put('hud-score', s.score);
+    put('hud-time', s.time.toFixed(1));
+    put('hud-distance', Math.floor(s.d));
+    put('hud-speed', Math.round(s.speed * 3.6));
+    const speedLook = byId('speed-fill');
+    const ratio = Math.min(1, s.speed / 26);
+    speedLook.style.width = `${((1 - ratio) * 100).toFixed(1)}%`;
+    byId('trail-fill').style.width = `${(Math.min(1, s.d / length) * 100).toFixed(1)}%`;
+    const move = actions[0] || {};
+    byId('speedo').className = s.status === 'riding' && !s.airborne
+      ? (move.brake ? 'brake' : move.tuck ? 'tuck' : '') : '';
+    showLives(s, sim.config.maxLives);
+    if (s.pickup && s.pickup.id !== shownPickup) {      // a pop above the score, and a bump
+      shownPickup = s.pickup.id;
+      const gain = byId('hud-gain');
+      gain.textContent = s.pickup.kind === 'heart' ? (s.pickup.points ? `+${s.pickup.points}` : '+1 \u2665')
+        : `+${s.pickup.points}`;
+      gain.className = '';
+      void gain.offsetWidth;
+      gain.className = `show ${s.pickup.kind === 'heart' ? 'heart' : ''}`;
+      bump();
+    }
+    if (s.trickPoints !== shownTricks) {
+      if (s.trickPoints > shownTricks) bump();
+      shownTricks = s.trickPoints;
+    }
     mapWait -= dt;
     if (mapWait <= 0) {          // 20 times a second is enough for a map
       mapWait = 0.05;
@@ -549,6 +676,7 @@
         waiting -= WH.CONFIG.timeStep;
       }
       updateHud(elapsed);
+      if (!watching()) listen(player);
       if (followed().state.status !== 'riding') showResult();
     } else {
       waiting = 0;

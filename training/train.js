@@ -9,7 +9,7 @@ const { WH, SETTINGS, train, evaluate, pilots } = require('./qlearning.js');
 const root = path.join(__dirname, '..');
 const results = path.join(__dirname, 'results');
 const SEEDS = [1, 2, 3];                 // three separate training runs
-const SNAPSHOTS = [500, 5000];             // saved moments that can be watched in the game
+const SNAPSHOTS = [500, 30000];           // saved moments that can be watched in the game
 const TEST_RUNS = 200;
 const testSeeds = Array.from({ length: TEST_RUNS }, (_, i) => SETTINGS.testSeedFrom + i);
 

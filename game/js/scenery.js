@@ -155,6 +155,156 @@
     return v;
   };
 
+  // ---------- snow creatures ----------
+  // They face +Z, towards the rider coming down the mountain, and stand on the snow at y = 0.
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+  // A triangle that is turned to face away from "inside", whatever order it was given in.
+  function outward(list, a, b, c, inside, color) {
+    const n = cross3(minus(b, a), minus(c, a));
+    const middle = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+    if (dot3(n, minus(middle, inside)) < 0) triangle(list, a, c, b, color);
+    else triangle(list, a, b, c, color);
+  }
+
+  // A lumpy ball (an ellipsoid). centre and radii are [x, y, z]; jitter makes it fluffy.
+  function ball(list, centre, radii, color, options = {}) {
+    const sides = options.sides || 10;
+    const rings = options.rings || 5;
+    const random = options.random;
+    const jitter = options.jitter || 0;
+    const levels = [];
+    for (let k = 1; k < rings; k++) {
+      const theta = Math.PI - (k / rings) * Math.PI;      // from the bottom to the top
+      const row = [];
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const j = 1 + (random ? (random() - 0.5) * jitter : 0);
+        row.push([centre[0] + Math.sin(a) * Math.sin(theta) * radii[0] * j,
+          centre[1] + Math.cos(theta) * radii[1] * j,
+          centre[2] + Math.cos(a) * Math.sin(theta) * radii[2] * j]);
+      }
+      levels.push(row);
+    }
+    for (let k = 0; k + 1 < levels.length; k++) band(list, levels[k], levels[k + 1], color);
+    fan(list, levels[levels.length - 1], [centre[0], centre[1] + radii[1], centre[2]], color);
+    const low = levels[0];
+    for (let i = 0; i < sides; i++) {
+      triangle(list, low[(i + 1) % sides], low[i], [centre[0], centre[1] - radii[1], centre[2]], color);
+    }
+  }
+
+  // A four-sided stick or limb from a to b.
+  function stick(list, a, b, width, color, width2) {
+    const along = unit3(minus(b, a));
+    const side = unit3(Math.abs(along[1]) > 0.95 ? cross3(along, [1, 0, 0]) : cross3(along, [0, 1, 0]));
+    const up = cross3(along, side);
+    const corner = (end, k, w) => {
+      const sx = k === 0 || k === 3 ? -1 : 1;
+      const sy = k < 2 ? -1 : 1;
+      return [end[0] + (side[0] * sx + up[0] * sy) * w, end[1] + (side[1] * sx + up[1] * sy) * w,
+        end[2] + (side[2] * sx + up[2] * sy) * w];
+    };
+    const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    for (let k = 0; k < 4; k++) {
+      const n = (k + 1) % 4;
+      const p = [corner(a, k, width), corner(a, n, width), corner(b, n, width2 || width), corner(b, k, width2 || width)];
+      outward(list, p[0], p[1], p[2], middle, color);
+      outward(list, p[0], p[2], p[3], middle, color);
+    }
+    const end = corner(b, 0, 0);
+    for (const [first, second] of [[0, 1], [1, 2], [2, 3], [3, 0]]) {
+      outward(list, corner(b, first, width2 || width), corner(b, second, width2 || width), end, middle, color);
+    }
+  }
+
+  // A cone from a round base at "base" to the point "tip" (noses, claws, horns).
+  function cone(list, base, tip, radius, color, sides = 6) {
+    const along = unit3(minus(tip, base));
+    const side = unit3(Math.abs(along[1]) > 0.95 ? cross3(along, [1, 0, 0]) : cross3(along, [0, 1, 0]));
+    const up = cross3(along, side);
+    const rim = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      rim.push([base[0] + (side[0] * Math.cos(a) + up[0] * Math.sin(a)) * radius,
+        base[1] + (side[1] * Math.cos(a) + up[1] * Math.sin(a)) * radius,
+        base[2] + (side[2] * Math.cos(a) + up[2] * Math.sin(a)) * radius]);
+    }
+    for (let i = 0; i < sides; i++) outward(list, rim[i], rim[(i + 1) % sides], tip, base, color);
+  }
+
+  const lift = (points, dx, dy, dz) => points.map((p) => [p[0] + dx, p[1] + dy, p[2] + dz]);
+
+  // A snowman with a top hat, a red scarf, a carrot nose and stick arms. About 1.9 high.
+  WH.snowmanShape = function () {
+    const random = WH.createRandom(1300);
+    const v = [];
+    const white = [0.96, 0.98, 1.0];
+    const cool = [0.86, 0.91, 0.99];
+    ball(v, [0, 0.46, 0], [0.54, 0.5, 0.52], cool, { random, jitter: 0.06, sides: 12, rings: 6 });
+    ball(v, [0, 1.02, 0], [0.4, 0.38, 0.38], white, { random, jitter: 0.05, sides: 12, rings: 5 });
+    ball(v, [0, 1.46, 0], [0.29, 0.28, 0.28], white, { random, jitter: 0.04, sides: 10, rings: 5 });
+    const coal = [0.1, 0.1, 0.13];
+    for (const side of [-1, 1]) box(v, side * 0.11, 1.53, 0.25, 0.07, 0.07, 0.05, coal);   // eyes
+    for (const k of [-2, -1, 0, 1, 2]) {                                                    // smile
+      box(v, k * 0.062, 1.36 - 0.015 * (k * k) * 0.5 + 0.03, 0.26, 0.04, 0.04, 0.04, coal);
+    }
+    cone(v, [0, 1.46, 0.26], [0, 1.43, 0.62], 0.055, [1.0, 0.5, 0.1], 6);                 // carrot
+    for (const y of [0.86, 1.04, 1.2]) box(v, 0, y, 0.37, 0.07, 0.07, 0.05, coal);         // buttons
+    band(v, ring(10, 1.2, 0.33), ring(10, 1.34, 0.35), [0.85, 0.12, 0.15]);               // scarf
+    box(v, 0.2, 1.05, 0.34, 0.1, 0.4, 0.07, [0.85, 0.12, 0.15]);
+    band(v, ring(10, 1.69, 0.4), ring(10, 1.72, 0.4), [0.12, 0.12, 0.16]);                // hat brim
+    fan(v, ring(10, 1.72, 0.4), [0, 1.72, 0], [0.12, 0.12, 0.16]);
+    band(v, ring(10, 1.72, 0.25), ring(10, 2.05, 0.23), [0.14, 0.14, 0.19]);               // hat
+    fan(v, ring(10, 2.05, 0.23), [0, 2.05, 0], [0.18, 0.18, 0.24]);
+    band(v, ring(10, 1.74, 0.255), ring(10, 1.84, 0.255), [0.75, 0.15, 0.2]);              // hat band
+    const wood = [0.38, 0.25, 0.14];
+    for (const side of [-1, 1]) {                                                          // arms
+      stick(v, [side * 0.3, 1.04, 0.0], [side * 0.9, 1.5, 0.12], 0.035, wood);
+      stick(v, [side * 0.7, 1.35, 0.1], [side * 0.86, 1.72, 0.14], 0.025, wood, 0.015);
+    }
+    return v;
+  };
+
+  // A big, friendly-looking yeti: shaggy blue-white fur, dark face, one arm waving. About 2.9 high.
+  WH.yetiShape = function () {
+    const random = WH.createRandom(1700);
+    const v = [];
+    const fur = [0.80, 0.90, 1.0];
+    const shade = [0.60, 0.75, 0.96];
+    const belly = [0.97, 0.98, 1.0];
+    const face = [0.28, 0.34, 0.56];
+    for (const side of [-1, 1]) {                                                           // feet
+      ball(v, [side * 0.4, 0.3, 0.12], [0.36, 0.32, 0.46], shade, { random, jitter: 0.2, sides: 9, rings: 4 });
+    }
+    ball(v, [0, 1.3, 0], [0.88, 1.0, 0.74], fur, { random, jitter: 0.24, sides: 12, rings: 6 });
+    ball(v, [0, 1.2, 0.4], [0.52, 0.62, 0.4], belly, { random, jitter: 0.12, sides: 10, rings: 5 });
+    ball(v, [0, 2.45, 0.06], [0.55, 0.5, 0.5], fur, { random, jitter: 0.16, sides: 12, rings: 5 });
+    ball(v, [0, 2.4, 0.38], [0.36, 0.33, 0.2], face, { random, jitter: 0.04, sides: 10, rings: 4 });
+    for (const side of [-1, 1]) {
+      box(v, side * 0.15, 2.5, 0.54, 0.11, 0.09, 0.06, [1.0, 0.85, 0.25]);                // eyes
+      box(v, side * 0.16, 2.6, 0.55, 0.15, 0.04, 0.05, [0.12, 0.14, 0.25]);                // brows
+      cone(v, [side * 0.38, 2.82, 0], [side * 0.5, 3.15, -0.05], 0.1, [0.75, 0.85, 0.95], 5);   // horns
+      stick(v, [side * 0.1, 2.28, 0.54], [side * 0.1, 2.2, 0.57], 0.028, [1, 1, 1]);        // fangs
+    }
+    box(v, 0, 2.3, 0.55, 0.3, 0.07, 0.05, [0.35, 0.1, 0.15]);                              // mouth
+    // the right arm hangs down, the left one waves
+    stick(v, [0.85, 1.95, 0], [1.02, 1.1, 0.3], 0.2, fur, 0.17);
+    ball(v, [1.03, 0.98, 0.32], [0.2, 0.2, 0.2], shade, { random, jitter: 0.15, sides: 8, rings: 4 });
+    stick(v, [-0.85, 1.95, 0], [-1.1, 2.75, 0.25], 0.2, fur, 0.17);
+    ball(v, [-1.12, 2.9, 0.25], [0.22, 0.22, 0.2], shade, { random, jitter: 0.15, sides: 8, rings: 4 });
+    for (const side of [-1, 1]) {                                                            // fur tufts
+      for (const k of [0, 1, 2]) {
+        cone(v, [side * (0.5 + k * 0.1), 2.05 - k * 0.1, -0.05], [side * (0.75 + k * 0.1), 2.4 - k * 0.2, -0.2],
+          0.14, fur, 5);
+      }
+    }
+    return v;
+  };
+
   // ---------- soft shadow: a flat circle of radius 1 ----------
   WH.shadowShape = function () {
     const v = [];
@@ -401,6 +551,32 @@
       const b = upright[(i + 1) % upright.length];
       triangle(v, a, b, [0, 0, 0.13], [1.0, i % 2 ? 0.72 : 0.84, 0.10]);
       triangle(v, b, a, [0, 0, -0.13], [1.0, i % 2 ? 0.80 : 0.66, 0.06]);
+    }
+    return v;
+  };
+
+  // A red heart, standing upright and centred on the origin.
+  WH.heartShape = function () {
+    const v = [];
+    const outline = [];
+    const count = 28;
+    for (let i = 0; i < count; i++) {          // the classic heart curve
+      const t = (i / count) * Math.PI * 2;
+      outline.push([
+        0.032 * 16 * Math.pow(Math.sin(t), 3),
+        0.032 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + 0.05]);
+    }
+    const front = 0.16;
+    for (let i = 0; i < count; i++) {
+      const a = outline[i];
+      const b = outline[(i + 1) % count];
+      const shade = 0.78 + 0.22 * (a[1] + 0.3);
+      triangle(v, [a[0], a[1], front], [b[0], b[1], front], [0, 0.05, front + 0.09],
+        [1.0, 0.2 * shade, 0.3 * shade]);
+      triangle(v, [b[0], b[1], -front], [a[0], a[1], -front], [0, 0.05, -front - 0.09],
+        [0.85, 0.12 * shade, 0.22 * shade]);
+      quad(v, [a[0], a[1], front], [a[0], a[1], -front], [b[0], b[1], -front], [b[0], b[1], front],
+        [0.95, 0.15, 0.25]);
     }
     return v;
   };

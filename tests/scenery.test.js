@@ -70,7 +70,7 @@ test('ground, markers and shadow are valid', () => {
   assert.ok(valid(WH.groundShape(split.from - 20, split.from + 20, bendy, trail)));
   assert.ok(valid(WH.markerShape(bendy, trail)));
   assert.ok(valid(WH.shadowShape()));
-  assert.ok(valid(WH.rampShape(c)) && valid(WH.starShape()));
+  assert.ok(valid(WH.rampShape(c)) && valid(WH.starShape()) && valid(WH.heartShape()));
 });
 
 test('the forest repeats with the same seed and never stands on open snow', () => {
@@ -88,4 +88,30 @@ test('the forest repeats with the same seed and never stands on open snow', () =
     }
   }
   assert.ok(inside > 40, 'the splits have forest');
+});
+
+test('snow creatures are valid shapes, with surfaces that face outwards and the right size', () => {
+  for (const [name, make, height, width] of [['snowman', WH.snowmanShape, 1.9, 0.6], ['yeti', WH.yetiShape, 2.8, 1.1]]) {
+    const v = make();
+    assert.ok(valid(v), name);
+    assert.ok(v.length / 27 < 3000, `${name} is not too heavy`);
+    let top = -9; let low = 9; let wide = 0;
+    let out = 0; let total = 0;
+    for (let i = 0; i < v.length; i += 27) {
+      let cx = 0; let cy = 0; let cz = 0;
+      for (let k = 0; k < 3; k++) { cx += v[i + k * 9] / 3; cy += v[i + k * 9 + 1] / 3; cz += v[i + k * 9 + 2] / 3; }
+      for (let k = 0; k < 3; k++) {
+        top = Math.max(top, v[i + k * 9 + 1]); low = Math.min(low, v[i + k * 9 + 1]);
+        wide = Math.max(wide, Math.hypot(v[i + k * 9], v[i + k * 9 + 2]));
+      }
+      // do the sides face away from the vertical line through the middle?
+      const n = [v[i + 3], v[i + 4], v[i + 5]];
+      if (Math.abs(n[1]) > 0.8 || Math.hypot(cx, cz) < 0.05) continue;      // flat tops and bottoms
+      total++;
+      if (n[0] * cx + n[2] * cz > -0.01) out++;
+    }
+    assert.ok(out / total > 0.7, `${name}: ${out} of ${total} surfaces face outwards`);
+    assert.ok(Math.abs(top - height) < 0.4 && low > -0.2, `${name} height ${top.toFixed(2)}`);
+    assert.ok(wide < width + 0.55 && wide > width * 0.6, `${name} width ${wide.toFixed(2)}`);
+  }
 });

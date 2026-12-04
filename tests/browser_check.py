@@ -87,6 +87,19 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     check(page.evaluate(STATE)["status"] == "riding", "Ride again starts a new run")
 
+    # the display, sound button and hearts
+    check(page.locator("#hud-lives .icon").count() == 5 and page.locator("#hud-lives .icon:not(.empty)").count() == 3,
+          "the display shows 3 full hearts and room for 5")
+    check(page.locator("#score-box").is_visible() and page.locator("#speedo").is_visible(), "score box and speed bar are shown")
+    page.click("#sound-button")
+    check(page.evaluate("() => document.getElementById('sound-button').dataset.muted") == "true", "the sound button mutes")
+    page.keyboard.press("m")
+    check(page.evaluate("() => document.getElementById('sound-button').dataset.muted") == "false", "M turns sound back on")
+    page.evaluate("() => { const a = WH.app.simulation; a.world.obstacles.length = 0; a.world.hearts.length = 0; a.world.hearts.push({ x: a.state.x, d: a.state.d + 8, y: 0 }); }")
+    page.wait_for_function("() => WH.app.simulation.state.lives === 4", timeout=15000)
+    page.wait_for_function("() => document.querySelectorAll('#hud-lives .icon:not(.empty)').length === 4", timeout=5000)
+    check(page.locator("#hud-gain").inner_text() == "+1 \u2665", "a heart gives an extra life and the display shows it")
+
     # Ride into the first split of the trail to see it.
     page.evaluate("() => { const a = window.WH.app.simulation; a.world.obstacles.length = 0; const f = a.world.course.islands[0]; a.state.d = f.from - 45; a.state.x = a.world.course.center(a.state.d); }")
     page.wait_for_function("() => /Split ahead/.test(document.getElementById('popup').textContent)", timeout=5000)
@@ -118,8 +131,10 @@ with sync_playwright() as p:
     # a backflip: jump, then tap the down arrow in the air
     page.evaluate("() => { const w = WH.app.simulation.world; w.obstacles.length = 0; w.ramps.length = 0; WH.app.simulation.state.lives = 3; }")
     page.keyboard.press("Space")
-    # a longer jump than normal, so that a slow test computer has time to react
-    page.wait_for_function("() => { const s = WH.app.simulation.state; if (!s.airborne) return false; if (s.airTime < 0.1) s.vy = 11; return !document.getElementById('air').hidden; }", timeout=5000)
+    # a much longer jump than normal, so that a slow test computer has time to react
+    page.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
+    page.evaluate("() => { WH.app.simulation.state.vy = 14; }")
+    page.wait_for_function("() => WH.app.simulation.state.airTime > 0.3 && !document.getElementById('air').hidden", timeout=5000)
     check("Flip" in page.locator("#air").inner_text(), "in the air the trick keys are shown")
     page.keyboard.press("ArrowDown")
     page.wait_for_function("() => WH.app.simulation.state.flip < -2.2", timeout=15000)
@@ -127,6 +142,8 @@ with sync_playwright() as p:
     page.wait_for_function("() => !WH.app.simulation.state.airborne", timeout=30000)
     s = page.evaluate("() => ({ ...WH.app.simulation.state.landing, bad: WH.app.simulation.state.badLandings })")
     # (on a slow test computer the key can arrive late, so "clean" is accepted too)
+    if s["quality"] == "crash":
+        print(page.evaluate("() => JSON.stringify([WH.app.simulation.state.event, WH.app.simulation.state.flip, WH.app.simulation.state.lastHit, WH.app.simulation.state.collisions])"))
     check(s["bad"] == 0 and s["quality"] in ("perfect", "clean"), f"a tapped backflip lands safely ({s['quality']})")
     page.wait_for_timeout(150)
     popup = page.locator("#popup")
@@ -141,7 +158,7 @@ with sync_playwright() as p:
     shot(page, "8-menu-ai")
     page.click("#panel-button")
     page.wait_for_timeout(2500)
-    check(page.evaluate(STATE)["d"] > 10 and page.locator("#brain").is_visible(), "the AI rides in watch mode")
+    check(page.evaluate(STATE)["d"] > 3 and page.locator("#brain").is_visible(), "the AI rides in watch mode")
     shot(page, "9-watch")
 
     page.keyboard.press("p")
@@ -149,7 +166,7 @@ with sync_playwright() as p:
     page.click("#menu-modes button:nth-child(2)")
     page.click("#panel-button")
     page.wait_for_timeout(2000)
-    check(page.evaluate("() => WH.app.simulation.state.d > 5 && WH.app.rival.state.d > 5"), "race mode moves both riders")
+    check(page.evaluate("() => WH.app.simulation.state.d > 3 && WH.app.rival.state.d > 3"), "race mode moves both riders")
     shot(page, "10-race")
     page.evaluate("() => { const s = WH.app.simulation; s.world.obstacles.length = 0; s.state.d = s.config.courseLength - 5; }")
     page.wait_for_function("() => window.WH.app.screen === 'over'", timeout=60000)
@@ -248,7 +265,9 @@ with sync_playwright() as p:
     now = time.time()
     touch("touchStart", thumb, at=now)
     touch("touchEnd", at=now + 0.1)
-    mobile.wait_for_function("() => { const s = WH.app.simulation.state; if (s.airTime > 0.05 && s.airTime < 0.3 && s.airborne) s.vy = 11; return s.airborne && s.airTime > 0.05; }", timeout=5000)
+    mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=5000)
+    mobile.evaluate("() => { WH.app.simulation.state.vy = 14; }")
+    mobile.wait_for_function("() => WH.app.simulation.state.airTime > 0.3", timeout=5000)
     touch("touchStart", moved(0, -60))
     touch("touchMove", moved(0, 20))
     touch("touchEnd")
@@ -320,7 +339,9 @@ with sync_playwright() as p:
     shot(mobile, "18-phone-upright-riding")
     mobile.evaluate("() => { const w = WH.app.simulation.world; w.obstacles.length = 0; w.ramps.length = 0; }")
     mobile.tap('[data-key="Space"]')
-    mobile.wait_for_function("() => { const s = WH.app.simulation.state; if (s.airborne && s.airTime < 0.2) s.vy = 11; return !document.getElementById('air').hidden; }", timeout=15000)
+    mobile.wait_for_function("() => WH.app.simulation.state.airborne", timeout=15000)
+    mobile.evaluate("() => { WH.app.simulation.state.vy = 14; }")
+    mobile.wait_for_function("() => !document.getElementById('air').hidden", timeout=15000)
     sign, numbers, chart = (mobile.locator(f"#{name}").bounding_box() for name in ("air", "hud", "map"))
     check(sign["y"] >= numbers["y"] + numbers["height"] and sign["y"] + sign["height"] < chart["y"],
           "phone upright: the air sign covers neither the numbers nor the map")

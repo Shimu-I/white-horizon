@@ -229,8 +229,11 @@
     const shared = {
       trees: variants(WH.TREE_VARIANTS, WH.treeShape),
       rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
+      snowman: upload(WH.snowmanShape()),
+      yeti: upload(WH.yetiShape()),
       shadow: upload(WH.shadowShape()),
-      star: upload(WH.starShape())
+      star: upload(WH.starShape()),
+      heart: upload(WH.heartShape())
     };
     const body = dynamic();
     const bodyShape = new Float32Array(WH.BODY_ROOM);
@@ -469,7 +472,7 @@
       }
       seeThrough(false);
       for (const o of obstacles) {
-        const wide = (o.type === 'tree' ? 1.25 : 1.2) * o.size;
+        const wide = ({ tree: 1.25, snowman: 0.8, yeti: 1.5 }[o.type] || 1.2) * o.size;
         drawShadow(o.x + 0.35 * o.size, o.d + 0.25 * o.size, 0.03, wide, wide * 0.8, 0);
       }
 
@@ -478,6 +481,14 @@
         const pick = Math.floor(o.d * 7);
         if (o.type === 'tree') {
           draw(shared.trees[pick % 3], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+        } else if (o.type === 'snowman' || o.type === 'yeti') {
+          // they face the rider, look about a little and sway
+          const t = (view.time || 0) + o.d;
+          const yeti = o.type === 'yeti';
+          const sway = Math.sin(t * (yeti ? 1.3 : 1.8)) * (yeti ? 0.03 : 0.045);
+          const look = Math.sin(o.d * 3.1) * 0.35 + Math.sin(t * 0.7) * 0.12;
+          draw(shared[o.type], m.chain(m.translate(o.x, -o.d * drop, -o.d), m.rotateZ(sway),
+            m.model(0, 0, 0, look, o.size * (1 + (yeti ? 0.015 : 0) * Math.sin(t * 2.4)))));
         } else {   // rocks lie flat on the slope
           draw(shared.rocks[pick % shared.rocks.length], m.chain(
             m.translate(o.x, -o.d * drop, -o.d), m.rotateX(-config.slope),
@@ -492,6 +503,12 @@
         if (state.taken.has(s)) continue;
         const bob = 0.8 + s.y + Math.sin(time * 3 + s.d) * 0.08;
         draw(shared.star, m.model(s.x, -s.d * drop + bob, -s.d, time * 2.5 + s.d, 1), -1);
+      }
+      for (const h of seen(world.hearts, quality.stars)) {
+        if (state.taken.has(h)) continue;
+        const beat = 1 + 0.12 * Math.max(0, Math.sin(time * 5 + h.d));      // a heartbeat
+        draw(shared.heart, m.model(h.x, -h.d * drop + 1.1 + Math.sin(time * 2 + h.d) * 0.1, -h.d,
+          Math.sin(time * 1.5 + h.d) * 0.6, 1.2 * beat), -1);
       }
 
       // The groove lies on the snow, under the riders.

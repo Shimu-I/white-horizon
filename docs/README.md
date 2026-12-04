@@ -6,6 +6,8 @@
 | [ROADMAP.md](ROADMAP.md) | How do we get to a finished product? | When the plan changes |
 | [WORKLOG.md](WORKLOG.md) | What was done last and what is next? | Every update |
 | [GAME.md](GAME.md) | How does the game work? | When the game changes |
+| [GUIDE.md](GUIDE.md) | How do we build, train and ship this, and why? | Every significant update |
+| [POSTS.md](POSTS.md) | What is the short story of each update? | Every significant update |
 | [ML.md](ML.md) | What does the AI learn, and how well? | When a model changes |
 | [CHARACTER.md](CHARACTER.md) | How does the snowboarder look and move? | When the character changes |
 | [PROGRESS.md](PROGRESS.md) | How far are we? | Every update |

@@ -3,8 +3,8 @@
 **Last updated:** 2026-12-01
 **Current stage:** U1, foundation (partly done)
 **Playable game:** yes, `play.html` on `main`
-**Next step:** Shimu tries the tricks and landings (T-011), swipe controls (T-009) and the new trails
-(T-010). See [WORKLOG.md](WORKLOG.md).
+**Next step:** Shimu tries the new start, hearts, creatures, sound and display (T-012), then the tricks (T-011),
+swipe controls (T-009) and trails (T-010). See [WORKLOG.md](WORKLOG.md).
 
 ## How to read the columns
 - **Built:** the work is written.
@@ -77,6 +77,13 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.11 | Fairer landings: letting go straightens the board, sketchy landings | Done | Passed | Not tested |
 | U1.12 | Backflips, front flips, combined tricks, air sign | Done | Passed (browser check) | Not tested |
 | U1.13 | Dramatic landings: snow, knees, camera, slow motion | Done | Passed (tests and pictures) | Not tested |
+| U1.14 | Gentle start, speed grows over 6 seconds, tuck and brake control it | Done | Passed (tests, measured speeds) | Not tested |
+| U1.15 | Sound effects (made from tones) and a mute button | Done | Passed (tests with a stand-in audio, no real speakers) | Not tested |
+| U1.16 | Hearts: extra lives, 3 at the start, up to 5 | Done | Passed | Not tested |
+| U1.17 | Snow creatures (snowmen, yetis) as obstacles | Done | Passed (tests and pictures) | Not tested |
+| U1.18 | Game-style display and icon result screen | Done | Passed (browser check, pictures) | Not tested |
+| U1.19 | Learning guide and development posts | Done | Reviewed | Not needed |
+| U1.20 | AI retrained for the new game, middle stage at 30,000 runs | Done | Passed ([ML.md](ML.md)) | Not tested |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

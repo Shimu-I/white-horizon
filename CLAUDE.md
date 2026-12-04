@@ -9,6 +9,7 @@ Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`, then `docs/ROADMAP.md`.
 3. `docs/PROGRESS.md`: update statuses.
 4. `docs/TESTING.md`: record checks that were really run.
 5. `docs/HOW_TO_RUN.md`, `docs/GAME.md` and `README.md`: update if affected.
+6. `docs/GUIDE.md` and `docs/POSTS.md`: for every significant update add what changed and **why** (ML engineer and project manager view), new problems and fixes, and a short post in the format `#Update N — Title` that tells the real collaboration (Shimu's prompt, Claude's work, Shimu's review) and mentions play in a laptop or phone browser. Never write that Shimu tested something unless she reported it.
 
 ## Rules
 - The project name is **White Horizon**.

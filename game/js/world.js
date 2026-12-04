@@ -4,6 +4,14 @@
   const WH = root.WH || (root.WH = {});
   if (typeof require !== 'undefined') { require('./config.js'); require('./random.js'); require('./course.js'); }
 
+  // Size of each kind of obstacle for collisions. A hop (about 1.3 m) clears only a rock.
+  WH.OBSTACLES = Object.freeze({
+    tree: { radius: 0.6, height: 3.5 },
+    rock: { radius: 0.8, height: 0.85 },
+    snowman: { radius: 0.55, height: 1.9 },
+    yeti: { radius: 0.95, height: 2.8 }
+  });
+
   WH.createWorld = function (seed, config) {
     const c = config || WH.CONFIG;
     const random = WH.createRandom(seed);
@@ -91,9 +99,12 @@
       const wanted = Math.max(1, Math.round(most * clamp(course.half(rowD) / 20, 0.7, 1.1)));
       let placed = 0;
       for (let attempt = 0; attempt < 30 && placed < wanted; attempt++) {
-        const type = random() < c.rockShare ? 'rock' : 'tree';
+        let type = random() < c.rockShare ? 'rock' : 'tree';
+        if (type === 'tree' && random() < c.creatureShare) {
+          type = random() < c.yetiShare ? 'yeti' : 'snowman';
+        }
         const size = between(0.8, 1.3);
-        const radius = (type === 'tree' ? 0.6 : 0.8) * size;
+        const radius = WH.OBSTACLES[type].radius * size;
         const d = rowD + between(-2, 2);
         const room = course.half(d) - 1;
         const x = course.center(d) + between(-room, room);
@@ -108,7 +119,7 @@
           (o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + radius + 0.5);
         if (!blocksRoute && !overlaps && !inForest && !onRamp(x, d, radius)) {
           if (!quiet) {
-            const height = (type === 'tree' ? 3.5 : 0.85) * size;
+            const height = WH.OBSTACLES[type].height * size;
             obstacles.push({ type, x, d, radius, size, height });
           }
           placed++;
@@ -134,7 +145,37 @@
     for (const r of ramps) stars.push({ x: r.x, d: r.d + 8, y: 2.0 });
     stars.sort((a, b) => a.d - b.d);
 
-    return { seed, course, obstacles, ramps, stars, safeX };
+    // Hearts give an extra life. One waits on the richer side of every split, and a few lie a
+    // little off the free route in the open, so reaching them is a choice.
+    const hearts = [];
+    const clearSpot = (x, d) => {
+      const forest = course.island(d);
+      return !obstacles.some((o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + 2.4) &&
+        !onRamp(x, d, 1.5) && !(forest && Math.abs(x - forest.x) < forest.half + 2) &&
+        !stars.some((s) => Math.abs(s.d - d) < 3 && Math.abs(s.x - x) < 2.5) &&
+        Math.abs(x - course.center(d)) < course.half(d) - 2;
+    };
+    for (const split of course.islands) {
+      // just before the line of stars and the ramp
+      let found = false;
+      for (const [share, sideways] of [[0.2, 0], [0.15, 0], [0.25, 3], [0.25, -3], [0.1, 0], [0.3, 3], [0.3, -3]]) {
+        const d = mix(split.from, split.to, share);
+        const x = branchMiddle(split, d, split.rich) + sideways;
+        if (!found && clearSpot(x, d)) { hearts.push({ x, d, y: 0 }); found = true; }
+      }
+    }
+    for (let i = 1; i <= c.hearts; i++) {
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const d = between(c.firstRow + 60, c.courseLength - 70);
+        // not in or near a split, and not close to another heart
+        if (splitAt(d, 70, 30) || hearts.some((h) => Math.abs(h.d - d) < c.courseLength / 14)) continue;
+        const x = safeX(d) + (random() < 0.5 ? -1 : 1) * between(4, 7);
+        if (clearSpot(x, d)) { hearts.push({ x, d, y: 0 }); break; }
+      }
+    }
+    hearts.sort((a, b) => a.d - b.d);
+
+    return { seed, course, obstacles, ramps, stars, hearts, safeX };
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
