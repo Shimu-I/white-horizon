@@ -9,7 +9,7 @@
   WH.QUALITY = Object.freeze({
     high: Object.freeze({ id: 'high', pixels: 2, view: 185, objects: 170, stars: 140,
       fog: [45, 140], flakes: 320, spray: 1, detail: 1, plainSnow: false, shadows: 2 }),
-    medium: Object.freeze({ id: 'medium', pixels: 1.25, view: 150, objects: 135, stars: 120,
+    medium: Object.freeze({ id: 'medium', pixels: 1.5, view: 150, objects: 135, stars: 120,
       fog: [35, 115], flakes: 150, spray: 0.65, detail: 0.7, plainSnow: false, shadows: 1 }),
     low: Object.freeze({ id: 'low', pixels: 1, view: 115, objects: 100, stars: 100,
       fog: [25, 90], flakes: 60, spray: 0.4, detail: 0.55, plainSnow: true, shadows: 1 })

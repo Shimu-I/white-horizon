@@ -6,20 +6,28 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-04
 
-**Last done:** gentle start, hearts, snow creatures, sound, a game display, the learning guide and posts; AI retrained.
+**Last done:** update 016: a game-style start screen with a logo, and a sharper picture on phones. Swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
-1. Fix what Shimu reports from T-012, T-011, T-009 and T-010.
+1. Find the swipe problem on Shimu's phone (T-013, needs her answer). Then fix what she reports from T-012, T-011, T-009 and T-010.
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
+- T-013: what happens on the phone when she touches the screen while riding (see [TESTING.md](TESTING.md)).
 - T-012 (start, hearts, creatures, sound, display) and T-011 (tricks) on the laptop and the phone.
 - T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 016: start screen with a logo, sharper phone picture (2026-12-04)
+- **Reported by Shimu (phone screenshots):** swipe gestures do not work; resolution is low; the start screen is not readable and has no logo.
+- **Did:** new dark start screen with logo, icon tiles, trophy chip, icon help and a big Start button; phone drawing level "medium" is sharper (1.5 instead of 1.25 pixels per CSS pixel).
+- **Checked by Claude:** 104 tests, 57 browser checks, pictures of the menu on a simulated phone.
+- **Not checked:** anything on Shimu's devices. **The swipe problem could not be reproduced** on a simulated upright phone, so it is not fixed.
+- **Details:** [update 016](updates/016-start-screen-and-phone-sharpness.md)
 
 ### 015: gentle start, hearts, snow creatures, sound and display (2026-12-04)
 - **Asked by Shimu:** sound and points when collecting; extra-life hearts (3 lives to start); snow creatures; a slower, controllable start; a less wordy game-like display; a learning guide and development posts.

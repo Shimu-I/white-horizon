@@ -12,5 +12,5 @@ test('play.html matches the files in game/ (run: node tools/build.js)', () => {
 
 test('play.html needs no other file', () => {
   assert.doesNotMatch(play, /<script[^>]+src=/);
-  assert.doesNotMatch(play, /<link[^>]+href=/);
+  assert.doesNotMatch(play, /<link[^>]+href="(?!data:)/);   // a data: icon is inside the file
 });

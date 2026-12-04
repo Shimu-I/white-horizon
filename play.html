@@ -5,6 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>White Horizon</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312263a'/%3E%3Ccircle cx='44' cy='34' r='9' fill='%23ffb300'/%3E%3Cpath d='M4 54L24 18l12 20 8-10 16 26z' fill='%23fff'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#12263a">
   <style>
 * { box-sizing: border-box; }
 html, body {
@@ -419,6 +421,93 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
   justify-self: end; padding: 2px 10px; border-radius: 8px; background: #fff;
   border: 2px solid #c8d8ea; border-bottom-width: 4px; font-size: 13px; white-space: nowrap;
 }
+
+/* ---------- start screen and menus: dark card, big icons, little text ---------- */
+#panel {
+  width: min(460px, calc(100% - 24px));
+  padding: 20px 18px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  background: rgba(14, 32, 52, 0.94);
+  color: #fff;
+  box-shadow: 0 16px 48px rgba(5, 15, 30, 0.45);
+}
+#logo { display: block; width: 78px; height: 78px; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4)); }
+#logo[hidden] { display: none; }
+#panel h1 { margin: 0 0 12px; font-size: 24px; letter-spacing: 0.03em; }
+#logo:not([hidden]) + h1 { margin-bottom: 16px; font-size: 30px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+#panel p, #panel-speed { color: #d5e3f2; }
+#panel-speed { font-size: 13px; }
+
+/* the words "Mountain" and "Mode" are not needed: the icons say it; screen readers still get them */
+#menu legend {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#settings-controls { grid-template-columns: repeat(2, 1fr); }
+#panel .choices button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; min-height: 78px; margin: 0; padding: 8px 2px;
+  border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.15;
+}
+#panel .choices button .ic { display: flex; gap: 2px; min-height: 26px; font-size: 24px; color: #8fc4ff; }
+#panel .choices button small { font-size: 14px; font-weight: 600; color: #c4d6e8; }
+#panel .choices button[aria-pressed="true"] { border-color: #ffb300; background: rgba(255, 179, 0, 0.2); }
+#panel .choices button[aria-pressed="true"] .ic { color: #ffc53d; }
+
+#menu-note {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 0; margin: 6px 0 12px; padding: 6px 18px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+#menu-note .icon { color: #ffc53d; font-size: 24px; }
+#menu { margin-bottom: 4px; }
+
+.help { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 8px; }
+.help span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); font-size: 15px; font-weight: 600;
+}
+.help .icon { font-size: 20px; color: #8fc4ff; }
+#panel-controls dd { color: #e6eef7; font-size: 15px; }
+#panel-controls dt { color: #12263a; }
+
+#panel #panel-button {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 300px;
+  min-height: 58px; margin-top: 6px; padding: 10px 24px; border-radius: 16px;
+  background: linear-gradient(180deg, #ffc53d, #ffa000); color: #12263a; font-size: 22px; font-weight: 800;
+  box-shadow: 0 4px 0 #b36b00;
+}
+#panel #panel-button::before {
+  content: ''; margin-right: 12px; border-left: 15px solid currentColor;
+  border-top: 9px solid transparent; border-bottom: 9px solid transparent;
+}
+#panel #panel-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b36b00; }
+#panel button.quiet {
+  margin: 10px 4px 0; padding: 10px 20px; border-radius: 12px; background: rgba(255, 255, 255, 0.14);
+  font-size: 16px; color: #fff;
+}
+#result .rchip { color: #12263a; }
+#result .big { border: 2px solid rgba(255, 255, 255, 0.25); }
+#result .versus { color: #c4d6e8; }
+
+/* a phone held sideways: small, so Start stays on the screen */
+@media (max-height: 520px) {
+  #panel { padding: 8px 14px 10px; border-radius: 16px; }
+  #logo { display: none; }
+  #panel h1, #logo:not([hidden]) + h1 { margin: 0 0 6px; font-size: 20px; }
+  #panel .choices { gap: 6px; }
+  #panel .choices button { min-height: 52px; padding: 4px; font-size: 14px; }
+  #panel .choices button .ic { min-height: 20px; font-size: 18px; }
+  #panel .choices button small { font-size: 12px; }
+  #menu-note { margin: 2px 0 6px; padding: 3px 14px; font-size: 18px; }
+  .help { margin-bottom: 4px; gap: 6px; }
+  .help span { padding: 4px 10px; font-size: 13px; }
+  #panel #panel-button { width: auto; min-height: 46px; margin-top: 2px; padding: 6px 28px; font-size: 18px; }
+  #panel button.quiet { margin-top: 2px; padding: 8px 14px; font-size: 14px; }
+}
 </style>
 </head>
 <body>
@@ -431,6 +520,16 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5v2A3.5 3.5 0 0 0 7 10.5M17 5h3.5v2A3.5 3.5 0 0 1 17 10.5M10.5 13h3v4h-3zM7.5 20.5h9l-1-3.5h-7z"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8.5V13l3 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.8h-6.3z"/></symbol>
+    <symbol id="i-peak" viewBox="0 0 24 24"><path d="M1.5 20.5L9.5 6l4 7 2.5-3.5 6.5 11z"/></symbol>
+    <symbol id="i-rider" viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="2.4"/><path d="M12.5 8l-3.5 4.5 3.5 2.5-2.5 5M12.5 8l4 3.5 3.5-.5M9 12.5l-4.5 1.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 21.5h19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-versus" viewBox="0 0 24 24"><path d="M3 21V4M3 5h8l-2 3 2 3H3M13 21V9M13 10h8l-2 3 2 3h-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lr" viewBox="0 0 24 24"><path d="M2.5 12h19M7 7l-4.5 5L7 17M17 7l4.5 5-4.5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ud" viewBox="0 0 24 24"><path d="M12 2.5v19M7 7l5-4.5L17 7M7 17l5 4.5 5-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11V5a1.8 1.8 0 0 1 3.6 0v5.5l5 1.2a2 2 0 0 1 1.5 2.3L18 20.5H10l-4.5-5.2a1.8 1.8 0 0 1 2.7-2.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 3.5v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3M5 4h13l-3 4.5 3 4.5H5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
@@ -483,6 +582,14 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
   <div id="stick" aria-hidden="true" hidden><i></i></div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
+    <svg id="logo" viewBox="0 0 96 96" role="img" aria-label="White Horizon logo" hidden>
+      <defs><linearGradient id="logo-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3a5c"/><stop offset="1" stop-color="#3f86d6"/></linearGradient></defs>
+      <rect width="96" height="96" rx="22" fill="url(#logo-sky)"/>
+      <circle cx="66" cy="50" r="13" fill="#ffb300"/>
+      <path d="M6 82L36 28l18 30 12-15 24 39z" fill="#fff"/>
+      <path d="M36 28l-8 14 6-3 5 6 4-5 5 8z" fill="#cfe3f8"/>
+      <path d="M6 82h84v6a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z" fill="#e8f0f8"/>
+    </svg>
     <h1 id="panel-title">White Horizon</h1>
     <div id="result" hidden></div>
     <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
@@ -503,11 +610,18 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
       <dt>&darr; S</dt><dd>Brake, backflip</dd>
       <dt>P &nbsp;R &nbsp;M</dt><dd>Pause, restart, sound</dd>
     </dl>
-    <p id="panel-swipe" hidden>Slide to steer. Tap to jump.
-Up: fast. Down: brake.
-In the air: swipe to flip or spin.</p>
-    <p id="panel-touch" hidden>Arrows steer. Buttons jump, speed up and brake.
-In the air they flip and spin.</p>
+    <div id="panel-swipe" class="help" hidden>
+      <span><svg class="icon"><use href="#i-lr"/></svg>Steer</span>
+      <span><svg class="icon"><use href="#i-tap"/></svg>Jump</span>
+      <span><svg class="icon"><use href="#i-ud"/></svg>Fast / Brake</span>
+      <span><svg class="icon"><use href="#i-flip"/></svg>Air: swipe</span>
+    </div>
+    <div id="panel-touch" class="help" hidden>
+      <span><svg class="icon"><use href="#i-lr"/></svg>Steer</span>
+      <span><svg class="icon"><use href="#i-tap"/></svg>Jump</span>
+      <span><svg class="icon"><use href="#i-ud"/></svg>Fast / Brake</span>
+      <span><svg class="icon"><use href="#i-flip"/></svg>Air: flip</span>
+    </div>
     <p id="panel-speed" hidden></p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
@@ -1463,7 +1577,7 @@ In the air they flip and spin.</p>
   WH.QUALITY = Object.freeze({
     high: Object.freeze({ id: 'high', pixels: 2, view: 185, objects: 170, stars: 140,
       fog: [45, 140], flakes: 320, spray: 1, detail: 1, plainSnow: false, shadows: 2 }),
-    medium: Object.freeze({ id: 'medium', pixels: 1.25, view: 150, objects: 135, stars: 120,
+    medium: Object.freeze({ id: 'medium', pixels: 1.5, view: 150, objects: 135, stars: 120,
       fog: [35, 115], flakes: 150, spray: 0.65, detail: 0.7, plainSnow: false, shadows: 1 }),
     low: Object.freeze({ id: 'low', pixels: 1, view: 115, objects: 100, stars: 100,
       fog: [25, 90], flakes: 60, spray: 0.4, detail: 0.55, plainSnow: true, shadows: 1 })
@@ -3986,9 +4100,9 @@ In the air they flip and spin.</p>
   const menuButton = byId('menu-button');
 
   const MODES = [
-    { id: 'ride', name: 'Ride', note: 'on your own' },
-    { id: 'race', name: 'Race the AI', note: 'you against it' },
-    { id: 'watch', name: 'Watch the AI', note: 'see it ride' }
+    { id: 'ride', name: 'Ride', label: 'Ride on your own', icons: ['i-rider'] },
+    { id: 'race', name: 'Race AI', label: 'Race the AI: you against it', icons: ['i-versus'] },
+    { id: 'watch', name: 'Watch AI', label: 'Watch the AI ride', icons: ['i-eye'] }
   ];
   const stages = WH.AI_MODEL.stages;
   const choice = { level: 0, mode: 'ride', stage: stages.length - 1 };
@@ -4049,7 +4163,8 @@ In the air they flip and spin.</p>
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
     byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen || !byId('panel-text').textContent;
+    byId('panel-text').hidden = settingsOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
+    byId('logo').toggleAttribute('hidden', settingsOpen || !panelParts.menu);
     byId('settings-button').hidden = !panelParts.settings;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
     showControls(panelParts.controls && !settingsOpen);
@@ -4121,15 +4236,36 @@ In the air they flip and spin.</p>
   }
 
   // ---------- menu ----------
+  function iconEl(id) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#${id}`);
+    svg.append(use);
+    return svg;
+  }
+
   function choices(container, items, selected, onPick) {
     container.textContent = '';
     items.forEach((item, index) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = item.name;
-      const small = document.createElement('small');
-      small.textContent = item.note;
-      b.append(small);
+      if (item.icons) {
+        const row = document.createElement('span');
+        row.className = 'ic';
+        for (const id of item.icons) row.append(iconEl(id));
+        b.append(row);
+      }
+      const name = document.createElement('span');
+      name.className = 'nm';
+      name.textContent = item.name;
+      b.append(name);
+      if (item.note) {
+        const small = document.createElement('small');
+        small.textContent = item.note;
+        b.append(small);
+      }
+      if (item.label) b.setAttribute('aria-label', item.label);
       b.setAttribute('aria-pressed', String(index === selected));
       b.addEventListener('click', () => {
         onPick(index);
@@ -4142,21 +4278,28 @@ In the air they flip and spin.</p>
 
   function drawMenu() {
     choices(byId('menu-levels'), WH.LEVELS.map((l, i) => ({
-      name: l.name, note: `${l.difficulty}, ${WH.levelConfig(i).courseLength} m`
+      name: l.name, note: `${WH.levelConfig(i).courseLength} m`,
+      icons: Array(i + 1).fill('i-peak'),
+      label: `${l.name}, ${l.difficulty.toLowerCase()}, ${WH.levelConfig(i).courseLength} metres`
     })), choice.level, (i) => { if (i !== choice.level) { choice.level = i; loadLevel(); } });
     choices(byId('menu-modes'), MODES, MODES.findIndex((m) => m.id === choice.mode),
       (i) => { choice.mode = MODES[i].id; newRun(); });
     byId('menu-ai-box').hidden = choice.mode === 'ride';
     choices(byId('menu-ai'), stages.map((s) => ({
-      name: s.name, note: `${s.episodes.toLocaleString('en')} practice runs`
+      name: s.name, note: `${s.episodes.toLocaleString('en')} runs`,
+      icons: Array(stages.indexOf(s) + 1).fill('i-bolt'),
+      label: `${s.name}: ${s.episodes.toLocaleString('en')} practice runs`
     })), choice.stage, (i) => { choice.stage = i; newRun(); });
     const note = byId('menu-note');
+    note.textContent = '';
     if (choice.mode === 'ride') {
       const best = readBest();
-      note.textContent = best ? `Your best score here: ${best}` : 'No best score here yet.';
+      note.append(iconEl('i-trophy'), best ? String(best) : '\u2013');
+      note.title = 'Your best score on this mountain';
     } else {
       const share = stages[choice.stage].finishShare[choice.level];
-      note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
+      note.append(iconEl('i-flag'), `${Math.round(share * 100)}%`);
+      note.title = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
     panelParts.controls = !watching();

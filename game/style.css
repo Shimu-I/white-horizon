@@ -411,3 +411,90 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
   justify-self: end; padding: 2px 10px; border-radius: 8px; background: #fff;
   border: 2px solid #c8d8ea; border-bottom-width: 4px; font-size: 13px; white-space: nowrap;
 }
+
+/* ---------- start screen and menus: dark card, big icons, little text ---------- */
+#panel {
+  width: min(460px, calc(100% - 24px));
+  padding: 20px 18px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  background: rgba(14, 32, 52, 0.94);
+  color: #fff;
+  box-shadow: 0 16px 48px rgba(5, 15, 30, 0.45);
+}
+#logo { display: block; width: 78px; height: 78px; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4)); }
+#logo[hidden] { display: none; }
+#panel h1 { margin: 0 0 12px; font-size: 24px; letter-spacing: 0.03em; }
+#logo:not([hidden]) + h1 { margin-bottom: 16px; font-size: 30px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+#panel p, #panel-speed { color: #d5e3f2; }
+#panel-speed { font-size: 13px; }
+
+/* the words "Mountain" and "Mode" are not needed: the icons say it; screen readers still get them */
+#menu legend {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#settings-controls { grid-template-columns: repeat(2, 1fr); }
+#panel .choices button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; min-height: 78px; margin: 0; padding: 8px 2px;
+  border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.15;
+}
+#panel .choices button .ic { display: flex; gap: 2px; min-height: 26px; font-size: 24px; color: #8fc4ff; }
+#panel .choices button small { font-size: 14px; font-weight: 600; color: #c4d6e8; }
+#panel .choices button[aria-pressed="true"] { border-color: #ffb300; background: rgba(255, 179, 0, 0.2); }
+#panel .choices button[aria-pressed="true"] .ic { color: #ffc53d; }
+
+#menu-note {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 0; margin: 6px 0 12px; padding: 6px 18px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff;
+  font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+#menu-note .icon { color: #ffc53d; font-size: 24px; }
+#menu { margin-bottom: 4px; }
+
+.help { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 8px; }
+.help span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); font-size: 15px; font-weight: 600;
+}
+.help .icon { font-size: 20px; color: #8fc4ff; }
+#panel-controls dd { color: #e6eef7; font-size: 15px; }
+#panel-controls dt { color: #12263a; }
+
+#panel #panel-button {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%; max-width: 300px;
+  min-height: 58px; margin-top: 6px; padding: 10px 24px; border-radius: 16px;
+  background: linear-gradient(180deg, #ffc53d, #ffa000); color: #12263a; font-size: 22px; font-weight: 800;
+  box-shadow: 0 4px 0 #b36b00;
+}
+#panel #panel-button::before {
+  content: ''; margin-right: 12px; border-left: 15px solid currentColor;
+  border-top: 9px solid transparent; border-bottom: 9px solid transparent;
+}
+#panel #panel-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b36b00; }
+#panel button.quiet {
+  margin: 10px 4px 0; padding: 10px 20px; border-radius: 12px; background: rgba(255, 255, 255, 0.14);
+  font-size: 16px; color: #fff;
+}
+#result .rchip { color: #12263a; }
+#result .big { border: 2px solid rgba(255, 255, 255, 0.25); }
+#result .versus { color: #c4d6e8; }
+
+/* a phone held sideways: small, so Start stays on the screen */
+@media (max-height: 520px) {
+  #panel { padding: 8px 14px 10px; border-radius: 16px; }
+  #logo { display: none; }
+  #panel h1, #logo:not([hidden]) + h1 { margin: 0 0 6px; font-size: 20px; }
+  #panel .choices { gap: 6px; }
+  #panel .choices button { min-height: 52px; padding: 4px; font-size: 14px; }
+  #panel .choices button .ic { min-height: 20px; font-size: 18px; }
+  #panel .choices button small { font-size: 12px; }
+  #menu-note { margin: 2px 0 6px; padding: 3px 14px; font-size: 18px; }
+  .help { margin-bottom: 4px; gap: 6px; }
+  .help span { padding: 4px 10px; font-size: 13px; }
+  #panel #panel-button { width: auto; min-height: 46px; margin-top: 2px; padding: 6px 28px; font-size: 18px; }
+  #panel button.quiet { margin-top: 2px; padding: 8px 14px; font-size: 14px; }
+}

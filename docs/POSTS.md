@@ -8,6 +8,21 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 16 — A Start Screen with a Logo, and a Sharper Phone
+
+I (Shimu) played Update 15 on my phone and sent two screenshots. I said the swipe gestures did not work, the picture was low resolution, and the start screen was unreadable with no logo.
+Claude redesigned the start screen (logo, icon tiles, a big Start button, almost no sentences) and made the phone picture sharper. Claude could not make the swipe fail on a simulated phone, so it did **not** claim a fix. It added my report as an open test (T-013) and asked me what I see when I touch the screen.
+
+**What changed:** dark high-contrast start card, logo (also the tab icon), mountain and mode tiles with icons, trophy best-score chip, icon controls help, sharper "medium" drawing on phones (Settings has a Sharp option).
+
+**AI / ML idea:** the same habit as measuring models. A test that passes on a simulated device is evidence, not proof: you measure on the real thing, and a user's report is data.
+
+Play it in a laptop or phone browser, nothing to download: https://shimu-i.github.io/white-horizon/
+
+**Tested by Shimu:** she reported the problems above from her phone. The new version is not tested yet.
+
+---
+
 ## #Update 15 — Gentle Start, Hearts, Snow Creatures and a Game HUD
 
 I (Shimu) asked Claude for six things: points with sound effects, extra-life collectibles, snow creatures as
