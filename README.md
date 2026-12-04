@@ -23,6 +23,9 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 - Three mountains: easy, medium and hard (900 m to 2000 m)
 - Winding trails that split around forest, with a risky side full of stars
 - A corner map of the trail ahead, with the AI rider on it
+- A gentle start, and you control your speed with tuck and brake
+- Stars with sounds, and hearts that give extra lives (3 to start, up to 5)
+- Snowmen and yetis as obstacles, as well as trees and rocks
 - Steering, tuck, brake, jumps, ramps and stars
 - Backflips, front flips and spins, with perfect, clean and sketchy landings
 - Ride alone, race the AI or watch it
@@ -47,6 +50,8 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 | [Work log](docs/WORKLOG.md) | What was done last and what is planned next |
 | [Progress tracker](docs/PROGRESS.md) | What is done, what is next, what is tested |
 | [How to run](docs/HOW_TO_RUN.md) | Setup and run steps for Ubuntu |
+| [Learning guide](docs/GUIDE.md) | How we build, train and ship this, and why |
+| [Development posts](docs/POSTS.md) | A short post for each update |
 | [Machine learning](docs/ML.md) | What the AI learns and how well it does |
 | [Roadmap](docs/ROADMAP.md) | The plan to a finished product |
 | [All documents](docs/README.md) | Requirements, testing, collaboration and updates |

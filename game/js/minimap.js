@@ -113,9 +113,13 @@
         g.fillRect(view.x(r.x) - 4, view.y(r.d) - 1, 8, 3);
       }
       for (const o of seen(world.obstacles)) {
-        dot(view.x(o.x), view.y(o.d), 1.7, o.type === 'tree' ? '#1d5a40' : '#6d7787');
+        const look = { tree: '#1d5a40', rock: '#6d7787', snowman: '#35c2ee', yeti: '#9a6bff' }[o.type];
+        dot(view.x(o.x), view.y(o.d), o.type === 'yeti' ? 2.4 : 1.7, look || '#6d7787');
       }
       const taken = main.taken;
+      for (const h of seen(world.hearts)) {
+        if (!taken.has(h)) dot(view.x(h.x), view.y(h.d), 3.1, '#ff3d5a');
+      }
       for (const s of seen(world.stars)) {
         if (!taken.has(s)) dot(view.x(s.x), view.y(s.d), 1.9, '#f2a900');
       }

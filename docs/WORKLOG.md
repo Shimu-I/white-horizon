@@ -4,22 +4,30 @@ Read this first. It says what was done last and what is planned next.
 It is updated with **every** change to the project.
 
 ## Right now
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-04
 
-**Last done:** flips, fairer landings and dramatic touchdowns; AI retrained.
+**Last done:** gentle start, hearts, snow creatures, sound, a game display, the learning guide and posts; AI retrained.
 
 **Planned next:**
-1. Fix what Shimu reports from T-011, T-009 and T-010.
-2. Move the AI's "Improving" stage to a later saved moment (see [ML.md](ML.md)).
+1. Fix what Shimu reports from T-012, T-011, T-009 and T-010.
+2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- T-011 (tricks and landings) on the laptop and the phone.
+- T-012 (start, hearts, creatures, sound, display) and T-011 (tricks) on the laptop and the phone.
 - T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 015: gentle start, hearts, snow creatures, sound and display (2026-12-04)
+- **Asked by Shimu:** sound and points when collecting; extra-life hearts (3 lives to start); snow creatures; a slower, controllable start; a less wordy game-like display; a learning guide and development posts.
+- **Did:** six steps: gentle start, sound, hearts, snowmen and yetis, icon display, [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md). AI retrained, rides recorded again.
+- **Checked by Claude:** 104 tests, 56 browser checks, pictures.
+- **Not checked:** anything on Shimu's laptop or phone; sound on real speakers.
+- **Note:** the cloud workspace restarted again during training, so training was started again.
+- **Details:** [update 015](updates/015-gentle-start-hearts-creatures-hud.md)
 
 ### 014: flips, fairer landings and dramatic touchdowns (2026-12-01)
 - **Asked by Shimu:** why crooked landings keep happening; flips in the air; dramatic, real-feeling landings.

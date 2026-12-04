@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-01
 
 ## Current state
-The game has three mountains, jumps, flips, spins and an AI rider. The newest version is on `main`.
+The game has three mountains, a gentle start, hearts and stars to collect, snow creatures, sound, flips and spins, and an AI rider. The newest version is on `main`.
 
 ## Play on the web (laptop or Android phone)
 Web link: **https://shimu-i.github.io/white-horizon/**
@@ -69,10 +69,13 @@ so the separate files in `game/` do not load.
 | Down or S | Brake. In the air: backflip |
 | P or Esc | Pause |
 | R | Restart |
+| M | Sound on or off |
 
 In the menu choose a mountain and a mode: **Ride**, **Race the AI** or **Watch the AI**.
 Follow the bends; the map in the bottom left corner shows what is coming.
 **Main menu** appears when you pause or finish a run. The rules are in [GAME.md](GAME.md).
+
+**Sound:** the game starts with sound on after you press Start. Use **M** or the speaker button to turn it off. Your choice is remembered.
 
 **First trick:** ride at an orange ramp, and once you are in the air press Down once. Wait for the sign
 to say **Ready to land**.

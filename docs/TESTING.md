@@ -64,6 +64,13 @@ Fill this in during T-001.
 | C-038 | Rides recorded again after the intended rule change, now with flips | Claude | 2026-12-01 | Done |
 | C-039 | AI retrained and measured after the change ([ML.md](ML.md)) | Claude | 2026-12-01 | Done |
 | C-040 | Repeat AI training of seed 1 after the change | Claude | 2026-12-01 | Passed (same model) |
+| C-041 | Measured speed after the gentle start: 27 km/h at 5 s, 52 at 10 s, top about 70 (95 when tucking); braking holds 9 km/h | Claude | 2026-12-04 | Done |
+| C-042 | Automatic tests (104): start, hearts, creatures, sound, shapes, display | Claude | 2026-12-04 | Passed |
+| C-043 | Browser check with hearts, sound button and the new display (56) | Claude | 2026-12-04 | Passed |
+| C-044 | Pictures of the display on a laptop, an upright phone and a phone held sideways, and of the creatures and a heart | Claude | 2026-12-04 | Reviewed |
+| C-045 | Rides recorded again after the intended rule change | Claude | 2026-12-04 | Done |
+| C-046 | AI retrained and measured ([ML.md](ML.md)) | Claude | 2026-12-04 | Done |
+| C-047 | Repeat AI training of seed 1 | Claude | 2026-12-04 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
 | T-003 | New animated rider | Shimu | 2026-11-28 | Partly checked: rider appears |
@@ -75,6 +82,7 @@ Fill this in during T-001.
 | T-009 | Swipe controls and phone speed | Shimu | | Not tested |
 | T-010 | Winding trails, splits and map | Shimu | | Not tested |
 | T-011 | Tricks and landings | Shimu | | Not tested |
+| T-012 | Start, hearts, creatures, sound and display | Shimu | | Not tested |
 
 ## T-001: laptop readiness
 Run these commands in a terminal:
@@ -295,6 +303,25 @@ Laptop and phone. Reload the web link, or `git pull` and open `play.html`.
 | 6 | Slow motion feels good, not annoying | | |
 | 7 | No tricks happen by accident | | |
 | 8 | Movement stays smooth, also in big landings | | |
+
+**Result:** Not tested
+**Date:**
+**Notes:**
+
+## T-012: start, hearts, creatures, sound and display
+Laptop and phone. Reload the web link, or `git pull` and open `play.html`. Turn the phone sideways, then upright.
+
+| # | Check | Laptop | Phone |
+|---|---|---|---|
+| 1 | The start is gentle and I can steer before the speed builds | | |
+| 2 | Tuck makes me faster and brake slows me, and the speed bar shows it | | |
+| 3 | Stars make a nice sound and the score box reacts | | |
+| 4 | Hearts are findable, give a life, and the hearts show it | | |
+| 5 | Snowmen and yetis look good and are fair to dodge | | |
+| 6 | The display is clear without reading words, and does not cover the trail | | |
+| 7 | The speaker button and the M key turn sound off and on | | |
+| 8 | The result screen is easy to understand | | |
+| 9 | Movement is still smooth (note the "Drawing speed" line on the pause screen) | | |
 
 **Result:** Not tested
 **Date:**

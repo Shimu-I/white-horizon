@@ -83,12 +83,15 @@
         flip: 0, flipTarget: 0, airTime: 0,
         spinLocked: false,  // a direction already held at take-off does nothing until let go
         flipPressed: false,
+        lastHit: '',        // the kind of obstacle that was hit last
+        pickup: null,       // the last thing collected: { id, kind: 'star' | 'heart', points }
         landing: null,      // the last landing: { id, quality, strength }, for the picture
         time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
+        warm: 0,            // seconds since the last push-off; the pull builds up over launchTime
         scraping: false,    // touching the edge of the trail
         hit: new Set(), taken: new Set(),
-        stars: 0, jumps: 0, trickPoints: 0,
+        stars: 0, hearts: 0, heartPoints: 0, jumps: 0, trickPoints: 0,
         event: null,        // last thing worth announcing: { id, text }
         score: 0, finishBonus: 0, timeBonus: 0
       };
@@ -101,7 +104,7 @@
 
     function updateScore() {
       state.score = Math.max(0, Math.floor(state.d) + state.stars * c.starPoints +
-        state.trickPoints + state.finishBonus + state.timeBonus -
+        state.heartPoints + state.trickPoints + state.finishBonus + state.timeBonus -
         (state.collisions + state.badLandings) * c.crashPenalty);
     }
 
@@ -203,6 +206,7 @@
         state.downTimer -= dt;
         if (state.downTimer <= 0) {
           state.speed = c.startSpeed;
+          state.warm = 0;
           state.safeTimer = c.safeTime;
         }
         return state;
@@ -232,8 +236,11 @@
 
         const tuck = Boolean(a.tuck && !a.brake);
         const drag = tuck ? c.tuckDrag : c.drag;
-        let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) -
-          c.friction - drag * state.speed * state.speed;
+        // The downhill pull builds up gently after a start, so you can steer first.
+        state.warm += dt;
+        const pull = c.launchShare + (1 - c.launchShare) * Math.min(1, state.warm / c.launchTime);
+        let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) * pull -
+          c.friction * Math.min(1, pull * 1.5) - drag * state.speed * state.speed;
         if (a.brake) acceleration -= c.brakeForce;
         state.speed = Math.max(c.minSpeed, state.speed + acceleration * dt);
       }
@@ -283,6 +290,29 @@
         if (distanceToSegment(s.x, s.d, oldX, oldD, state.x, state.d) < 1.3) {
           state.taken.add(s);
           state.stars++;
+          state.pickup = { id: (state.pickup ? state.pickup.id : 0) + 1, kind: 'star',
+            points: c.starPoints };
+        }
+      }
+
+      const hearts = world.hearts || [];
+      for (let i = WH.firstFrom(hearts, oldD - 2); i < hearts.length; i++) {
+        const h = hearts[i];
+        if (h.d > state.d + 2) break;
+        if (state.taken.has(h) || Math.abs(state.y - h.y) > 1.3) continue;
+        if (distanceToSegment(h.x, h.d, oldX, oldD, state.x, state.d) < 1.4) {
+          state.taken.add(h);
+          state.hearts++;
+          let points = 0;
+          if (state.lives < c.maxLives) {
+            state.lives++;
+            announce('Extra life!');
+          } else {
+            points = c.heartPoints;
+            state.heartPoints += points;
+            announce(`Lives full +${points}`);
+          }
+          state.pickup = { id: (state.pickup ? state.pickup.id : 0) + 1, kind: 'heart', points };
         }
       }
 
@@ -296,6 +326,7 @@
               o.radius + c.riderRadius) {
             state.hit.add(o);
             state.collisions++;
+            state.lastHit = o.type;
             fall();
             break;
           }

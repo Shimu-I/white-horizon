@@ -18,24 +18,122 @@ html, body {
 #view { display: block; width: 100%; height: 100%; }
 [hidden] { display: none !important; }
 
+/* ---------- the game display ---------- */
+.icon { width: 1em; height: 1em; flex: none; fill: currentColor; vertical-align: -0.12em; }
 #hud {
   position: fixed;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: start;
+  gap: 6px;
   pointer-events: none;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
-.stat {
-  min-width: 96px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.85);
+#score-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  padding: 6px 18px 6px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1c3a5c, #12263a);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 14px rgba(10, 30, 60, 0.3);
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
 }
-.stat span { display: block; font-size: 12px; color: #46617a; }
-.stat strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+#score-box .icon { color: #ffc53d; font-size: 28px; }
+#score-box strong { font-size: 34px; letter-spacing: 0.5px; }
+#score-box.bump { animation: bump 0.28s ease-out; }
+@keyframes bump { 40% { transform: scale(1.09); } }
+#hud-gain {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 6px;
+  font-size: 22px;
+  color: #ffd23f;
+  text-shadow: 0 2px 0 #12263a, 0 0 8px rgba(18, 38, 58, 0.5);
+  opacity: 0;
+  white-space: nowrap;
+}
+#hud-gain.show { animation: gain 0.95s ease-out; }
+#hud-gain.heart { color: #ff5d73; }
+@keyframes gain {
+  0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+#hud-row { display: flex; gap: 6px; }
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 3px 10px rgba(10, 30, 60, 0.18);
+  font-size: 22px;
+  line-height: 1;
+  color: #12263a;
+}
+.chip strong { font-size: 20px; }
+.chip .star { color: #f5b301; filter: drop-shadow(0 1px 0 rgba(18, 38, 58, 0.35)); }
+.chip .clock { color: #46617a; }
+#hud-lives { gap: 3px; padding: 5px 9px; font-size: 22px; }
+#hud-lives .icon { color: #e63950; filter: drop-shadow(0 1px 0 rgba(18, 38, 58, 0.35)); transition: transform 0.2s; }
+#hud-lives .icon.empty { color: #9fb3c8; opacity: 0.45; filter: none; }
+#hud-lives .icon.gain { animation: beat 0.5s ease-out; }
+#hud-lives .icon.lose { animation: shake 0.4s ease-out; }
+@keyframes beat { 40% { transform: scale(1.7); } }
+@keyframes shake { 20% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+#hud-lives.last .icon:not(.empty) { animation: throb 0.8s ease-in-out infinite; }
+@keyframes throb { 50% { transform: scale(1.2); } }
+
+/* speed and progress, in the middle at the top */
+#hud-mid {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  width: 190px;
+}
+#speedo, #trail {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 3px 10px rgba(10, 30, 60, 0.18);
+  color: #12263a;
+  font-size: 18px;
+}
+#speedo strong, #trail strong { min-width: 2.1em; text-align: right; font-size: 17px; }
+#speedo small, #trail small { margin-left: -3px; font-size: 10px; font-weight: 700; color: #46617a; }
+#speedo .bolt { color: #f08a00; }
+#trail .flag { color: #1565c0; }
+.bar {
+  position: relative;
+  flex: 1;
+  height: 9px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #dbe6f2;
+}
+#speedo .bar { background: linear-gradient(90deg, #4cc9f0, #ffd166 60%, #ef476f); }
+#speedo .bar i { position: absolute; top: 0; right: 0; bottom: 0; background: #dbe6f2; width: 100%; }
+#trail .bar i { position: absolute; top: 0; left: 0; bottom: 0; background: linear-gradient(90deg, #5aa9ff, #1565c0); width: 0; }
+#speedo.tuck { box-shadow: 0 0 0 3px #4cc9f0, 0 3px 10px rgba(10, 30, 60, 0.18); }
+#speedo.brake { box-shadow: 0 0 0 3px #ef476f, 0 3px 10px rgba(10, 30, 60, 0.18); }
 
 #panel {
   position: fixed;
@@ -206,6 +304,25 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   min-width: 48px;
   height: 44px;
 }
+#pause-button .icon, #sound-button .icon { font-size: 24px; }
+#sound-button {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 14px;
+  background: rgba(18, 38, 58, 0.55);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#sound-button[data-muted="true"] { background: rgba(120, 130, 145, 0.6); }
+body.touch #sound-button { top: calc(max(8px, env(safe-area-inset-top)) + 52px); right: max(8px, env(safe-area-inset-right)); width: 48px; height: 40px; }
 #view { touch-action: none; }
 #panel-touch, #panel-swipe { margin: 0 0 4px; font-size: 14px; }
 #panel-speed { margin: 4px 0; font-size: 12px; color: #46617a; }
@@ -232,10 +349,15 @@ legend { width: 100%; margin-bottom: 4px; font-size: 12px; color: #46617a; }
   border: 2px solid #fff;
 }
 
-body.touch #hud { gap: 4px; top: 8px; left: 8px; right: 64px; }
-body.touch .stat { min-width: 0; padding: 3px 8px; }
-body.touch .stat span { font-size: 10px; }
-body.touch .stat strong { font-size: 14px; }
+body.touch #score-box { min-width: 118px; padding: 4px 12px 4px 9px; font-size: 24px; }
+body.touch #score-box strong { font-size: 24px; }
+body.touch #score-box .icon { font-size: 21px; }
+body.touch .chip { padding: 3px 9px 3px 6px; font-size: 17px; }
+body.touch .chip strong { font-size: 15px; }
+body.touch #hud-lives { font-size: 17px; }
+body.touch #hud-mid { width: 150px; gap: 4px; }
+body.touch #speedo, body.touch #trail { padding: 3px 9px 3px 7px; font-size: 15px; }
+body.touch #speedo strong, body.touch #trail strong { font-size: 14px; }
 body.touch #map { width: 100px; height: 138px; }
 /* with buttons, the map and the AI panel move away from the thumbs */
 body.touch:not(.swipe) #map { bottom: 108px; }
@@ -253,7 +375,9 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
 
 /* upright, the air sign sits under the numbers, away from the map and buttons */
 @media (orientation: portrait) {
-  body.touch #air, body.touch:not(.swipe) #air { top: 116px; bottom: auto; }
+  body.touch #air, body.touch:not(.swipe) #air { top: 150px; bottom: auto; }
+  /* upright phone: speed and progress sit to the right of the score, left of the pause button */
+  body.touch #hud-mid { left: auto; right: 62px; transform: none; }
 }
 
 /* a phone held sideways is wide but not tall */
@@ -269,18 +393,63 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
   #menu-note { margin: 0; }
   #panel-controls { display: none !important; }
 }
+
+/* the result screen: a big score and a few icons instead of lines of text */
+#result { display: grid; justify-items: center; gap: 10px; margin: 6px 0 10px; }
+#result .big {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 26px; border-radius: 18px; color: #fff; font-size: 44px; font-weight: 800;
+  background: linear-gradient(180deg, #1c3a5c, #12263a); font-variant-numeric: tabular-nums;
+}
+#result .big .icon { color: #ffc53d; font-size: 36px; }
+#result .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#result .rchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 14px;
+  background: #e8f0f8; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+#result .rchip .icon { font-size: 22px; }
+#result .rchip.star .icon { color: #f5b301; }
+#result .rchip.heart .icon { color: #e63950; }
+#result .rchip.skull .icon { color: #5d768f; }
+#result .rchip.clock .icon { color: #46617a; }
+#result .badge { padding: 4px 14px; border-radius: 999px; background: #ffc53d; font-weight: 800; animation: pop 0.5s ease-out; }
+#result .versus { font-size: 15px; color: #46617a; }
+
+#panel-controls dt {
+  justify-self: end; padding: 2px 10px; border-radius: 8px; background: #fff;
+  border: 2px solid #c8d8ea; border-bottom-width: 4px; font-size: 13px; white-space: nowrap;
+}
 </style>
 </head>
 <body>
   <canvas id="view" aria-label="3D view of the mountain"></canvas>
 
+  <!-- Icons used by the on-screen display. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.4l-6 3.5 1.3-6.7-5-4.7 6.8-.8z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.3S3 15.6 3 9.4A4.9 4.9 0 0 1 12 6.8a4.9 4.9 0 0 1 9 2.6c0 6.2-9 11.9-9 11.9z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3.5v2A3.5 3.5 0 0 0 7 10.5M17 5h3.5v2A3.5 3.5 0 0 1 17 10.5M10.5 13h3v4h-3zM7.5 20.5h9l-1-3.5h-7z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8.5V13l3 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.8h-6.3z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3M5 4h13l-3 4.5 3 4.5H5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 2.5c-5 0-8 3.3-8 7.4 0 2.6 1.2 4.3 3 5.4V19h10v-3.7c1.8-1.1 3-2.8 3-5.4 0-4.1-3-7.4-8-7.4zm-3 8a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zm6 0a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM10 22v-2.2M14 22v-2.2" fill="currentColor" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></symbol>
+  </svg>
+
+  <!-- The game display: score on top, then stars and lives; speed and progress in the middle. -->
   <div id="hud" hidden>
-    <div class="stat"><span>Distance</span><strong id="hud-distance">0 m</strong></div>
-    <div class="stat"><span>Speed</span><strong id="hud-speed">0 km/h</strong></div>
-    <div class="stat"><span>Time</span><strong id="hud-time">0.0 s</strong></div>
-    <div class="stat"><span>Lives</span><strong id="hud-lives">3</strong></div>
-    <div class="stat"><span>Stars</span><strong id="hud-stars">0</strong></div>
-    <div class="stat"><span>Score</span><strong id="hud-score">0</strong></div>
+    <div id="score-box"><svg class="icon"><use href="#i-trophy"/></svg><strong id="hud-score">0</strong><span id="hud-gain" aria-hidden="true"></span></div>
+    <div id="hud-row">
+      <div class="chip" id="chip-stars"><svg class="icon star"><use href="#i-star"/></svg><strong id="hud-stars">0</strong></div>
+      <div class="chip" id="chip-clock"><svg class="icon clock"><use href="#i-clock"/></svg><strong id="hud-time">0.0</strong></div>
+    </div>
+    <div class="chip" id="hud-lives" role="img" aria-label="Lives"></div>
+    <div id="hud-mid">
+      <div id="speedo"><svg class="icon bolt"><use href="#i-bolt"/></svg><div class="bar"><i id="speed-fill"></i></div><strong id="hud-speed">0</strong><small>km/h</small></div>
+      <div id="trail"><svg class="icon flag"><use href="#i-flag"/></svg><div class="bar"><i id="trail-fill"></i></div><strong id="hud-distance">0</strong><small>m</small></div>
+    </div>
   </div>
 
   <!-- Map of the trail ahead. Red is you, blue is the AI. -->
@@ -308,12 +477,14 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
       <button type="button" data-key="ArrowDown" id="button-down">Brake</button>
     </div>
   </div>
-  <button id="pause-button" type="button" aria-label="Pause" hidden>II</button>
+  <button id="sound-button" type="button" aria-label="Sound on or off" hidden><svg class="icon"><use id="sound-use" href="#i-sound-on"/></svg></button>
+  <button id="pause-button" type="button" aria-label="Pause" hidden><svg class="icon"><use href="#i-pause"/></svg></button>
   <!-- Swipe controls: shows where the thumb started and where it is now. -->
   <div id="stick" aria-hidden="true" hidden><i></i></div>
 
   <div id="panel" role="dialog" aria-labelledby="panel-title">
     <h1 id="panel-title">White Horizon</h1>
+    <div id="result" hidden></div>
     <p id="panel-text">Ride down the mountain, dodge trees and rocks, jump the ramps and collect stars.</p>
     <div id="menu">
       <fieldset><legend>Mountain</legend><div id="menu-levels" class="choices"></div></fieldset>
@@ -326,16 +497,17 @@ body.touch:not(.swipe) #air { bottom: auto; top: 58px; }
       <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
     </div>
     <dl id="panel-controls">
-      <dt>Left / Right or A / D</dt><dd>Steer. In the air: spin</dd>
+      <dt>&larr; &rarr;</dt><dd>Steer, spin</dd>
       <dt>Space</dt><dd>Jump</dd>
-      <dt>Up or W</dt><dd>Tuck (faster). In the air: front flip</dd>
-      <dt>Down or S</dt><dd>Brake. In the air: backflip</dd>
-      <dt>P or Esc / R</dt><dd>Pause / Restart</dd>
+      <dt>&uarr; W</dt><dd>Fast, front flip</dd>
+      <dt>&darr; S</dt><dd>Brake, backflip</dd>
+      <dt>P &nbsp;R &nbsp;M</dt><dd>Pause, restart, sound</dd>
     </dl>
-    <p id="panel-swipe" hidden>Slide your thumb left or right to steer. Tap to jump. Slide up to tuck, down to brake.
-In the air: swipe up or down to flip, sideways to spin, then let go to land.</p>
-    <p id="panel-touch" hidden>Hold the arrows to steer. Jump, Tuck and Brake are on the right.
-In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
+    <p id="panel-swipe" hidden>Slide to steer. Tap to jump.
+Up: fast. Down: brake.
+In the air: swipe to flip or spin.</p>
+    <p id="panel-touch" hidden>Arrows steer. Buttons jump, speed up and brake.
+In the air they flip and spin.</p>
     <p id="panel-speed" hidden></p>
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
@@ -363,12 +535,14 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     scrape: 0.996,         // speed kept in every step spent against the edge
     slope: 0.27,           // slope angle (about 15 degrees)
 
-    startSpeed: 6,
-    minSpeed: 4,
+    startSpeed: 2.5,       // a gentle push-off, about 9 km/h
+    minSpeed: 2.5,
+    launchTime: 6,         // seconds over which the downhill pull builds up after a start
+    launchShare: 0.3,      // the share of the pull that works at the very start
     gravity: 9.81,
     friction: 0.5,         // snow friction, m/s^2
-    drag: 0.004,           // air drag while riding normally
-    tuckDrag: 0.0022,      // less drag while tucking
+    drag: 0.0055,          // air drag while riding normally (top speed about 70 km/h)
+    tuckDrag: 0.003,       // less drag while tucking (top speed about 95 km/h)
     brakeForce: 7,
     turnRate: 1.8,         // rad/s
     centerRate: 0.9,       // how fast the board straightens with no input
@@ -390,7 +564,10 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     sketchySpeed: 0.7,     // speed kept after a sketchy landing
 
     riderRadius: 0.5,
-    lives: 3,
+    lives: 3,              // the rider starts with this many ...
+    maxLives: 5,           // ... and hearts can add more, up to this many
+    hearts: 1,             // hearts in the open parts of a mountain (each split has one more)
+    heartPoints: 100,      // a heart picked up with all lives full gives this instead
     crashStopTime: 1.0,    // seconds the rider is down after a fall
     safeTime: 1.5,         // seconds without collisions after getting up
 
@@ -399,6 +576,8 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     minPerRow: 1,
     maxPerRow: 3,
     rockShare: 0.35,
+    creatureShare: 0.15,   // of the rest (not rocks), the share that are snow creatures
+    yetiShare: 0,          // of the creatures, the share that are yetis (the others are snowmen)
     clearHalfWidth: 3,     // a route at least this wide on each side stays free
     rampSpacing: 110,
     starSpacing: 70,
@@ -420,13 +599,16 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
   // Each mountain changes some of the settings above.
   WH.LEVELS = Object.freeze([
     { id: 'pine', name: 'Pine Valley', difficulty: 'Easy',
-      bend: 0.3, bendEvery: 95, widths: [15, 20], forkEvery: 500 },
+      bend: 0.3, bendEvery: 95, widths: [15, 20], forkEvery: 500, hearts: 1,
+      creatureShare: 0.18, yetiShare: 0 },
     { id: 'ridge', name: 'Rock Ridge', difficulty: 'Medium', seed: 22, courseLength: 1400,
       bend: 0.4, bendEvery: 85, widths: [13, 19], forkEvery: 480,
-      rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85 },
+      rowSpacing: 9.5, minPerRow: 2, maxPerRow: 4, rockShare: 0.55, parTime: 85, hearts: 2,
+      creatureShare: 0.25, yetiShare: 0.25 },
     { id: 'peak', name: 'Horizon Peak', difficulty: 'Hard', seed: 33, courseLength: 2000,
       bend: 0.48, bendEvery: 75, widths: [12, 18], forkEvery: 560,
-      rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115 }
+      rowSpacing: 8.5, minPerRow: 3, maxPerRow: 5, clearHalfWidth: 2.7, parTime: 115, hearts: 3,
+      creatureShare: 0.3, yetiShare: 0.4 }
   ].map(Object.freeze));
 
   WH.levelConfig = (index) => Object.freeze(Object.assign({}, BASE, WH.LEVELS[index]));
@@ -596,6 +778,14 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
   const WH = root.WH || (root.WH = {});
   if (typeof require !== 'undefined') { require('./config.js'); require('./random.js'); require('./course.js'); }
 
+  // Size of each kind of obstacle for collisions. A hop (about 1.3 m) clears only a rock.
+  WH.OBSTACLES = Object.freeze({
+    tree: { radius: 0.6, height: 3.5 },
+    rock: { radius: 0.8, height: 0.85 },
+    snowman: { radius: 0.55, height: 1.9 },
+    yeti: { radius: 0.95, height: 2.8 }
+  });
+
   WH.createWorld = function (seed, config) {
     const c = config || WH.CONFIG;
     const random = WH.createRandom(seed);
@@ -683,9 +873,12 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       const wanted = Math.max(1, Math.round(most * clamp(course.half(rowD) / 20, 0.7, 1.1)));
       let placed = 0;
       for (let attempt = 0; attempt < 30 && placed < wanted; attempt++) {
-        const type = random() < c.rockShare ? 'rock' : 'tree';
+        let type = random() < c.rockShare ? 'rock' : 'tree';
+        if (type === 'tree' && random() < c.creatureShare) {
+          type = random() < c.yetiShare ? 'yeti' : 'snowman';
+        }
         const size = between(0.8, 1.3);
-        const radius = (type === 'tree' ? 0.6 : 0.8) * size;
+        const radius = WH.OBSTACLES[type].radius * size;
         const d = rowD + between(-2, 2);
         const room = course.half(d) - 1;
         const x = course.center(d) + between(-room, room);
@@ -700,7 +893,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
           (o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + radius + 0.5);
         if (!blocksRoute && !overlaps && !inForest && !onRamp(x, d, radius)) {
           if (!quiet) {
-            const height = (type === 'tree' ? 3.5 : 0.85) * size;
+            const height = WH.OBSTACLES[type].height * size;
             obstacles.push({ type, x, d, radius, size, height });
           }
           placed++;
@@ -726,7 +919,37 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     for (const r of ramps) stars.push({ x: r.x, d: r.d + 8, y: 2.0 });
     stars.sort((a, b) => a.d - b.d);
 
-    return { seed, course, obstacles, ramps, stars, safeX };
+    // Hearts give an extra life. One waits on the richer side of every split, and a few lie a
+    // little off the free route in the open, so reaching them is a choice.
+    const hearts = [];
+    const clearSpot = (x, d) => {
+      const forest = course.island(d);
+      return !obstacles.some((o) => Math.abs(o.d - d) < 5 && Math.hypot(o.x - x, o.d - d) < o.radius + 2.4) &&
+        !onRamp(x, d, 1.5) && !(forest && Math.abs(x - forest.x) < forest.half + 2) &&
+        !stars.some((s) => Math.abs(s.d - d) < 3 && Math.abs(s.x - x) < 2.5) &&
+        Math.abs(x - course.center(d)) < course.half(d) - 2;
+    };
+    for (const split of course.islands) {
+      // just before the line of stars and the ramp
+      let found = false;
+      for (const [share, sideways] of [[0.2, 0], [0.15, 0], [0.25, 3], [0.25, -3], [0.1, 0], [0.3, 3], [0.3, -3]]) {
+        const d = mix(split.from, split.to, share);
+        const x = branchMiddle(split, d, split.rich) + sideways;
+        if (!found && clearSpot(x, d)) { hearts.push({ x, d, y: 0 }); found = true; }
+      }
+    }
+    for (let i = 1; i <= c.hearts; i++) {
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const d = between(c.firstRow + 60, c.courseLength - 70);
+        // not in or near a split, and not close to another heart
+        if (splitAt(d, 70, 30) || hearts.some((h) => Math.abs(h.d - d) < c.courseLength / 14)) continue;
+        const x = safeX(d) + (random() < 0.5 ? -1 : 1) * between(4, 7);
+        if (clearSpot(x, d)) { hearts.push({ x, d, y: 0 }); break; }
+      }
+    }
+    hearts.sort((a, b) => a.d - b.d);
+
+    return { seed, course, obstacles, ramps, stars, hearts, safeX };
   };
 
   if (typeof module !== 'undefined') module.exports = WH;
@@ -818,12 +1041,15 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         flip: 0, flipTarget: 0, airTime: 0,
         spinLocked: false,  // a direction already held at take-off does nothing until let go
         flipPressed: false,
+        lastHit: '',        // the kind of obstacle that was hit last
+        pickup: null,       // the last thing collected: { id, kind: 'star' | 'heart', points }
         landing: null,      // the last landing: { id, quality, strength }, for the picture
         time: 0, lives: c.lives, collisions: 0, badLandings: 0,
         downTimer: 0, safeTimer: 0,
+        warm: 0,            // seconds since the last push-off; the pull builds up over launchTime
         scraping: false,    // touching the edge of the trail
         hit: new Set(), taken: new Set(),
-        stars: 0, jumps: 0, trickPoints: 0,
+        stars: 0, hearts: 0, heartPoints: 0, jumps: 0, trickPoints: 0,
         event: null,        // last thing worth announcing: { id, text }
         score: 0, finishBonus: 0, timeBonus: 0
       };
@@ -836,7 +1062,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
 
     function updateScore() {
       state.score = Math.max(0, Math.floor(state.d) + state.stars * c.starPoints +
-        state.trickPoints + state.finishBonus + state.timeBonus -
+        state.heartPoints + state.trickPoints + state.finishBonus + state.timeBonus -
         (state.collisions + state.badLandings) * c.crashPenalty);
     }
 
@@ -938,6 +1164,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         state.downTimer -= dt;
         if (state.downTimer <= 0) {
           state.speed = c.startSpeed;
+          state.warm = 0;
           state.safeTimer = c.safeTime;
         }
         return state;
@@ -967,8 +1194,11 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
 
         const tuck = Boolean(a.tuck && !a.brake);
         const drag = tuck ? c.tuckDrag : c.drag;
-        let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) -
-          c.friction - drag * state.speed * state.speed;
+        // The downhill pull builds up gently after a start, so you can steer first.
+        state.warm += dt;
+        const pull = c.launchShare + (1 - c.launchShare) * Math.min(1, state.warm / c.launchTime);
+        let acceleration = c.gravity * Math.sin(c.slope) * Math.cos(state.heading) * pull -
+          c.friction * Math.min(1, pull * 1.5) - drag * state.speed * state.speed;
         if (a.brake) acceleration -= c.brakeForce;
         state.speed = Math.max(c.minSpeed, state.speed + acceleration * dt);
       }
@@ -1018,6 +1248,29 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         if (distanceToSegment(s.x, s.d, oldX, oldD, state.x, state.d) < 1.3) {
           state.taken.add(s);
           state.stars++;
+          state.pickup = { id: (state.pickup ? state.pickup.id : 0) + 1, kind: 'star',
+            points: c.starPoints };
+        }
+      }
+
+      const hearts = world.hearts || [];
+      for (let i = WH.firstFrom(hearts, oldD - 2); i < hearts.length; i++) {
+        const h = hearts[i];
+        if (h.d > state.d + 2) break;
+        if (state.taken.has(h) || Math.abs(state.y - h.y) > 1.3) continue;
+        if (distanceToSegment(h.x, h.d, oldX, oldD, state.x, state.d) < 1.4) {
+          state.taken.add(h);
+          state.hearts++;
+          let points = 0;
+          if (state.lives < c.maxLives) {
+            state.lives++;
+            announce('Extra life!');
+          } else {
+            points = c.heartPoints;
+            state.heartPoints += points;
+            announce(`Lives full +${points}`);
+          }
+          state.pickup = { id: (state.pickup ? state.pickup.id : 0) + 1, kind: 'heart', points };
         }
       }
 
@@ -1031,6 +1284,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
               o.radius + c.riderRadius) {
             state.hit.add(o);
             state.collisions++;
+            state.lastHit = o.type;
             fall();
             break;
           }
@@ -1193,7 +1447,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
 // Generated by training/train.js. Do not edit.
 (function (root) {
   const WH = root.WH || (root.WH = {});
-  WH.AI_MODEL = {"stages":[{"name":"Beginner","episodes":500,"finishShare":[0.575,0.2,0.045],"policy":"2.2.1.3.3.0.1.3.1.2.3.3.1.0.0.1.2...2.3...0.1.2.1.1.0.0.2.0.2.3.1.1.3.2.1.0.3.1.1.3.1.1.1.2.2...3.1...2.1...2.3...3.3.1.1.2.0.2.2.2.2.1.3.1.230.1.2.3.2.2.0.3.2.1.1.1.0.2.3.0.0.2.3.1.1...1.2.3.1.3.3.2.2...0.3.0.0.1...2.3.1.0.2.2.0.0.2.3.2.1.2.213.2.211.2032103.120.2.1.0.2.1.3.0.3.2.1.0.1.0.3.2.3.1.0.............................................................3.1...0.1...1.1.1.1.3...2.3...1.0...3.1.3.1.1.2.2.2.1.3.3.0.2.3.2...231.2.2.1.0.203...2.1.0.2.....1.0...3.0...3.....2...2.2.....0.....3.0...1.0...2.2.2.1.1.2.1.2.3.0.0.0.210...2.3.2.2.1.1.1.0.0.3.2.2.1.1.1.0.0.............................................................1.0...1.0...1.0...2.0...2.0.2.0.0...0.0.3.2.0.0.1.3.1.0.0.3...............................0.1.1.1.3.2.3.1.1.1.0.2.2.3.3.0.0...2.1.3.2.1.2.3.3.0.1.1.3.1.1.2.2.33212.21002.330.3.3.2.1.3.3...3.0...1.0...1.3...0.0...0.....2.....0.....0.0...0.1.3.1.1.3.0.2...0.1...0.3...1.2.......................................................................................................................................................................................3.0...3.1.1.1.1...1.2...1.3.............................................................3.0.3.1.3.....0.....3.1.3.2.3...1.....0.1...3.1...0.0...1.0.0.0.0...2.0...2.0...1.0...1.3.1.0.3...0.1...3...1.3.1...0.3...3.....0.....3.0...0.3...0.1.0.2.0.2.2.0...3.0...1.2.1.2.1.0.2.0...2.0...2.1...2.1...2.1...............................................................0.....0.....0.....2.....2.....2.....2.....2.0...2.2...3.2...............................0.0.1...2.2...1.....2.....1.....2.....2.....0.....0.0...2.0.2.2.2.2.232...1.3...3.0...3.3.2.3.2...0.0.3.3.1.3.0.1...1.1.3.0.....3...1.0...0.0.1...3.1...1.0...0.1.0.0.0...0.0...3.3.......................................................................................................................................................................................0.....3...2.3...2.1.....0.2.............................................................3.2...1.3.1...3...1.2...3.2.1.1.2.0...3.3...3.0...0.0...3.0...0.1...2.3...0.1...2.0...2.1...........................................................................................3.3.0.0.2.1.1.1.3.0.3.1.1.1.2...............................................................1.....0.....1...0.0...1.2.2.1.1.1.1.0.1...3.3...1.3...0.2...............................2.2.2.1.132.2.330.0.131.0.0.0.1.0.3...3.1.0.0...2.3.1.1.1.0.1.113.3.133.3.100.2.310.3.321.2.0.2.2.1.1.0.1.2...3.0...0.1.2.1...0.330.2.3.0.2.332...1.0.1.3.0.1.0.2.3.200.2.330...1.0.1.2...2.2.....2.....0.....2...2.2...2.2.0.2.2.0.0.2.1...3.0...2.1.2.2.2.3.0.0.3.1.3...1.2.1.3...1.2.0...2.1...3.....2.3.3.2...1.3...1.3.....3.1...0.1.2.2.1.2.323.1.212.2.230...2.3.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.0.1.2.031.3.1.0.0.0.0.2.0.1.2.3...1.0.2.2.0.0.2.0.0...0.0.3.1.3.2.2.1.3.0.0.0.1.3...0.0.....................................................................................................................................................................................2.3.3.1.0.0.0.1.1.3.1.3...2.1.............................................................2.1...2.2...1.3...1.2.....1...0.0...2.0.1.2.0.0.1.2.0...2.2.2.0.2.2.2.3.2.213.1.210...3.0.2.3...2.2...2.3...3.3...0.0.1.1.3...2.3...0.1.0.1.0.0.0.1.0.2.2.0.2.232.2.130.0.330.1.1.0.3.2.2.1.3.1.2.2.0.3.2.2...2.2.............................................................0.3...0.0...2.0.....0.....0...1.0...1.0.3.3.1.3.3.2.1...2.1...............................0.2...3.1...3.3...1.2.1.1.1.1.2.0...1.1.3.3.2.2...0.1.1.0.1.3.2.2.2.130.2.320.1.1.2.1.3.0.1.0.3.0.2.2.0.0.2.1.3.0...1.2.1.2...1.3.....3.1...3.1...0.3.2.230.1.3.1.0.0.0...1.1...2.2.....................................................................................................................................................................................0.0...2.1...2.3.....2.....0.0.............................................................1.2...3.2...2.3.....2.....3...2.1.0.2.2.1.2.1.2...3.0...3.1.2.2...3.2.3.0.3.0.3.3.0...2.3...........................................................................................3.1.1.2.3.3.0.1.0.3.1.0...2.2.............................................................2.0...2.2.....2.....0.....0...1.2.1.1.2...0.0.3.3.1.1...2.0...............................2.1.1.1.3.0...2.2.1.3...3.2.1.0.1.3.0.300.3.1.3.2.322.3.1.2.1.333.1.20002.220.2.1.1.0.1.0.1.1.1.3.1.1.3.2.1.0.3.1.1.3.0.2.1...2.330.2.023.0.2.1.2.3.1.0.0.0.2.2.3.2.330.3.0.0.2.2.2.0.1...3.2...1.2...0.2.3.1.1.3.2.2...3.1.2.2.2.3.1.0.0.3.1.3.2.2...1.2.1.0.3.0.1.2.0.2.2.3.3.3...2.2...2.2.0.1.2...2.1...0.0...1.1...2.2.2.1.3.1.2.030.2.2.1.2.1.2.212.3.233.3.1.3.3.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.0.2.2.3.0.2.1.1.1.0.3.2.0.0.0.1...3.1.3.2.2.3.0.0.0.1.0...3.0.0.2.0.1.2.3.2.1.0.1...0.0.....................................................................................................................................................................................1.0...3.022.1.0.0.1.03..0.3.0.............................................................3.1...2.1...2.0...2.0...0.2.2.2.3...2.011.3.010.3.0.0.0.2.0.2.1.3.2.100.2.1.0.2.120.3.1.0.1.0...2.0...1.2...3.0...1.2...3.0...2.3.3.2.3.2.3.0.3...0.0.2.100.2.2.1.2.3.0.22130.1.2.0...............................................................................................................................................................................................................................................................................2.1.0.2.103.1230021.010.3.010.3.0...2.030.0.011.3.300.1.0.0.3.3.1.3.3.033.0.010.1.0.1.0.0.....................................................................................................................................................................................3.0...2.012.2.2.3.0.1.0.1.1.0.............................................................1.0.1.0.1...2.3...2.0.0.2.0.2.2.1.1.2.332.2.130.0.030.2.0.0.2.0.1.2.13002.3.0.1.0.0.2.120...........................................................................................0.3.3.2.330.22010.01330.0.1.1.............................................................3.3...2.3...3.1...0.030.0.0.0.2.3.1.0.1.1.2.300.2.130.0.0.3...............................1.303.2.310.2.123.3.133.3.111.2.1.2.1.1.0.2.000.22021.3.331.2.13112.03121.131.10230.11130."},{"name":"Improving","episodes":5000,"finishShare":[0.38,0.175,0.05],"policy":"3.011.21030.2.300.2.23011.213.0.2.0.1.131.0.103.3.030.0.3.3.3.3.3.01130.2222303.210.0.22002.2.1.2.320.2.3.0.1.1.3.1.230.2.230.202.2.2.201.2.131.31233.2.2.3.2.2.2.2232103.3.0.2.3.2.2.1.2.1.301.2.2.0.1.1.3.2.1.3.332.1.223.0.3.2.1.2.1.3.2.230.1.202.2123132013322.22022.121.1.310.2.1.2.2.3.0.0.1.0.2.311.............................................................3.3...20020.2.3.0.1.2.3.2.2.0.3.3.0.2.230.3.13123.2.3.2.230.3.0.3.3.23111.333.1.301.1.231.0.2.2.2.2.2.2.2.3.0.2.1...2...3.2...2.2.1.2.0.0.3.203...1.3.0.2.0.2.23011.11022.130.2.212.3.3.1.1.3.1.2.1.0.1.3.1.1.3.3.............................................................0.0.2.0.0...1.0.2.130.3.3.2.3.3.3.2.0.103.2.120.2.002.0.1.1...............................1.312.3.131.2.302.1.333.0.111.1.1.2.0.3.0.2.230.1.12211013233.23133133012213302.230.1113322.031.3.1.1.2.3.0.2.300.1.0.0.0.3...2.1.0...0.3.0.3.0...3.0.1.0.0.2.0.3.1.0.3.2.3.0...1.0.....................................................................................................................................................................................2.0.0.3.0.1.2.3.0.2.2002..3.3.............................................................3.3.2.2.3.0.1.0.1.2.3.0.0.3.3.0.23..2.2.0.1.2.0.3.130.1.332.2.203.2.2.3.2.2.0.0.2.0.3.130.1.0.3.3.102.3.1.2.1.310.3.2.3.1.3.3.2.2.0.2.3.0.1.023.2.0.0.2.101.2.120.2.2.032.130.2.300.3.0.3.3.2.130.2.1...2.2.0.2.2.............................................................1.3...0.2...2.0.0...0.2...3.1.0.3.2.2.233.3.3.1...220...1.1...............................0.202.2.2.0...2.1...200...3.0.3.2...1.2.2...2.1...3.1.0.2.2.2.223.2.230.0.010.1.320.2.103.3.1.0.3.1.1.2.0.0.1.321.0.1.0.3.0...3.1.2.1.2.0.0.0.0.3.0.0.0.0.1.2.311.2.3.0.3.011.1.0.0.......................................................................................................................................................................................0...1.0.2.3.0.0.0.0.0.0.0.2.............................................................3.0.3.2.311.0.1.3.0.123.3.2.1.3.3.0.3.001.3.303.0.130.1.121.2.2.1.2.230.0.2.1.3.1.0.1.100...........................................................................................1.112.3.331.0.320.1.133.0.311.............................................................2.3...2.02..1.0...2.0.0.0.022.0.0.2.0.130.2.030.1.101.0.2.0...............................1.1.2.00332.2.130.0.33220.1.1.02112.2.133.0.123.0.2.0.3.0.3.0.33332223312.32030.120.0.233.3.3.2.2.233.3.122.1.131.2.0.2.1.2.3.2.030.1.311.2.230.3.0.1.2.1.0.0200301.301.1.231.3.1.312.3...2.3.2.3.2...2.1.0...3.2.2.0...2.330.2.1.3.2.112...111.2.2.3.2.213.2.201.1.2.1...0.2.2.2.3.2.2.2.2.0.1.0.1.3...2.3.212.2.2.20..1.3.0.2.3.1...0.0.2.2.0.21122.1.113.3.33312.2.3.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.03311.130.1.020.0.0.022.030.1.11..0.110.3.1.0.2.330...2.0.3.210.1131032.21320.0.0...0.0.....................................................................................................................................................................................2.030.3.0.3.10133.2.030.2.3.3.............................................................0.331.2.133.2.0.1.2.0.0...032.2.000.2.032.2.3.0.0.230.2.220.1.2.2.2.100.2.210.2.33012.100.1.101.2.132.3.323.1.223.2.3.3.2.3.3.1.0.2.3.1.0.1.0.1.0.033.0.321.3.123.2213102.13012.113.1.1.2.0.220.2.100.3.122.0.3.3.............................................................1.1...2.00..1.3.3.3.030.0.3.2.1.1...2.030.2.1.0.2.230...1.1...............................2.0.2.1.121.2.230.2.132.0.2.2.0.2.0.3.230.1.331.0.231.1.3.2.3.331.3203031122131.03031.123.2.030.3.1.0.1.0.3.2.3.001.0.332.2...1.3.0.2.3.1...020.0.0.011.333.0.2.102.0.0...0.000.0.0.....................................................................................................................................................................................3.1...3.023.2.2.0.1.0.0...0.3.............................................................2.2.0.3.201.2.3.0.2.0.0.3.3.1.3.230.1.2.1.2.1.3.0.2.1.3.3.0.2.2.0.232.1.2.2.0.3.2.0...210...........................................................................................03131201101.2.030.2.3.2.0.1.1.............................................................0.0.2.1.3...1.0...0.0.1...0.3.0.3.1.1.032.1.331.2.033.2.0.2...............................3.2.3.2.0.2.3.102.3.130.0.11201.2.0.1.100.0.1.2.2.121.2.0.1.3.32111133033.33013.030.0.110.20002.2.013.3000002.13213.3.3.311.3.1.031.1.321.3222202.1.0.3.1.2.20333.2103013.33020.1.3.2.1...2.3.0.3.2.1.3.2.0.2.2.1.2.2...2.2.2.30010.2331112.013.2.2.2.2.1.3.1.1.2.2.2.0.2.2.0.2.2.1.1.213.2.3.0.1.310.1.2.2.2.2.2.202...2.2.0.120.2.3.331.2.330.2033112100102330232.1.2.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.3.0.2.3.3.1230000.0.0.3.0.0.0.2...1.0.1.1.020.3.010.3.0.0.2.0.0.2.0.0.0.1.1.3.1.0.0.0.0.....................................................................................................................................................................................1.031.1.321.3.331.11033.3.2.3.............................................................2.133.2.0.2.2.0.0.3.0.0.3.020.2.120.21330.2.010.2.120.0.0.1.2.001.2.100.3210302.120.1.220.2.121.2.1.3.1.0.2.2.030.1.0.0.2.01..2.0.3.2.0.0.1.0.032.0.0.2.300.2210001.33012213021.130...............................................................................................................................................................................................................................................................................1.100.20000.3013021303010.021.3.0.0.31333.3.111.0.10012.0.0.0.1.0.0332031222011133022.330.....................................................................................................................................................................................0.010.2.130.20111.21030.2.0.2.............................................................2.320.2.130.230.0.2.100.1.120.3.110.21130.1213003.103.1.302.2.131.20130021331.2212002.320...........................................................................................3013112.030.32130021333113033.............................................................3.120.2.301.2.212.2.030.3.000.3.101.23231.1300112323301.333...............................3.032.2.102.23300.31030033332.2.112.2.233.21333.23331111303.2.030322131222000010130023230."},{"name":"Trained","episodes":100000,"finishShare":[1,0.955,0.78],"policy":"330110230220220300022003122133222210222202212020200000202000222222222200222200220000032120132230222210222221222231110233222200222233222232222222202202222230222221221210232200322220212222212222222222212231232122222301232232222233222222222223132222222222232201222222222121113021131112100312101113013211............................................................122032232011222200221222202232021032230012212211202232121223221221222222222222221231202233221222222211222232322231321213222221222212222211212222201232222222121222222112122202212212311311111131213101311111111331............................................................311101313101331330111311001321111133111110211100211311303212..............................01211231112232122231212322322131112111313221113221121123221322302213012222111121221202222333201131000001000012000030001300011.2202002220002300103000031121330110003230002300001.0000....................................................................................................................................................................................300002001000220000110203300210............................................................322011123030220000323210110230121003120022222200222200223210222002212202222200132200222201211122312212221210212232221223211203232231321231222212302212210232221222212200222200211212011322111311321333213131211131............................................................310301311121010321011131012331013130311121011112232111010331..............................312132132222022202112211012322122011112202332221213231012232310231310022321202132201032132000103310001000000000001000001322000220000200000100100200001320003130000200230100000030000....................................................................................................................................................................................131030310030300000110000001000............................................................031000300001121000100031001101213010120030220000200000200010000100210203201000012200012200..........................................................................................013000030131001030001131100121............................................................000321110011200020000013300131303011210031000000101011001131..............................1100223310022211002012330022110011223111232111310021110001111220211100311210002211030022112202022222020202012000001000002122020202020200202020202000012222022222002223001100003122002322301222032202002220001.21222212302232202122322222022.22102222023222021212213222001.3002212202222112222202222200200230222201222233220312022222101300222102222222222202202201133300............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................20000200000030000033000022000012000.2000003000010230003210001200100202030200001000000.0000....................................................................................................................................................................................031010300002110001102203301220............................................................123000220000220000002210231210223300220000220000222200223300222203220200222200222210223200122202222202222200322210123201222222222203222211232232322232222202221202322200122200222200103032111301221101121111331111............................................................312321110103101121011131323121113021101130120010321112013211..............................311122111212222222312201113232312122112221221212311112321232122211110102221102022201212232030000000000330000300003210300221312000020102300330000210000222100110000200000030000220003....................................................................................................................................................................................301000000001110000100000010000............................................................1000321000003110303100032310013000303000031100002300000000002232212202102202002112000.3200..........................................................................................130003111001301101303111011131............................................................300021313001010033200011110210301030101131101000010011000131..............................11212211012231110103113100112211212311110103112321111103011111320111010211000002220100121202012322220022000022000000000022003122221122030022000020000021120022220022000022000022100122221.22220322323022122133011122222.222212222220232020122210212233222213222201132200223130222223222212322002222213232230232200222223222202222211220100122202222220222222222222233222............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................02003022000312100001000032000020321.220030011010200030200000323100220013210000130000330001....................................................................................................................................................................................330002311000000000000000011000............................................................21000022001322000020000120020022300012000022000022200023000032010022300022000022320022213022002122002122120223200122212222302.221001222000122000013000221202220200221200222200222200..............................................................................................................................................................................................................................................................................010100000000210003000000000013223313210002200000000000200100003003000000000000020000200010....................................................................................................................................................................................100001200010100100001010000000............................................................101001220000220001001000302001220000220010220030201000200000220000220000221000222000201000..........................................................................................030020100001111100002113003200............................................................300123210013201030002231312031300001210020201100202111110010..............................110022231100221210312211010210101022210020222211202111213011110020210000221000222201022211"}]};
+  WH.AI_MODEL = {"stages":[{"name":"Beginner","episodes":500,"finishShare":[0.19,0.02,0],"policy":"0.1.3.0.3.3.3.3.3.3.3.2.3.1.2.3.2...3.0.1.1.3.1.1.2.1.3.2.3.2.2.0.1.0.2.2.3.2.2.3.0.1.1.3.2.2...1.1.2.0.1.2.2.2.1.2.1.0.2.2...2.3.3.2.0.0.1.1.3.3.2.3.0.2...2.1.3.1.2.0.3.3.2.3.2.2.1.2.2.0.3.3.0.2.1.1.3...1.2.3.3.0...2.0.1.2.1.3.2.2.3.0.2.3.2.2.1.3.1.0.2.3.1.1.1.0.2.3.3.3.1...2.1.0.2.3.0.2.1.0...1.3.............................................................1.1...1.1.3.3.2...0.2.0.2.1.2.1.1...3.1.1.3.3.1.1.3.0.2.2.0.3.2.0.2.2.0.0.3.0.2.1.0.0.2.1.1.0...1.0.1.2.2...1.1.....3.1...0...2.2.....1...0.1.1...3.0.3.2.1.3.2.3.1.3.0.0.2.0.0.2.3.1.2.2.3.3.2.3.0.3.0.3.3.0.0.1.............................................................3.0...2.3...3.0...0.0...3.0.2.3.3...3.0.1.1.1.1.2.2.1.0.2.2...............................0.1.1.3.3.1.0.1...0.1.2.0.3.2.1.2.2.1.0...0.1.2.0.2.1.0.0.1.2.1.3.2.1.0.3.3.0.3.1.1.2.1.0.2.1.0.1.0.0.0.1.2.0.1.1...0.0.0.1.....0.2...2.1.2.1.0...3.2.3.3...0.2.3...0.3.3.2.0...0.1.....................................................................................................................................................................................0.1.0.2.0.2...0.3.3.1.1...1.1...............................................................0.1...3.2...3...0.3...1.2...3.0.....3.2.1.0.3.3.3.0.0.2.1.0.1.0.1.2.1...2.1...3.0...1.0.0.0.3...0.....2.1...2...3.2.....3...2.1.0.2.2.0.1.1.0...0.0.1.2.0...2.0...3.1.3.2.0...3.0.0.2.3...2.2...2.3...3.0...2.3...............................................................1.....0.....0.....2.....1...2.0.3.0.2.....1.3...2.0...2.1...............................0.2.1...0.3...2.1.1.1.....2.1.3.1.....0.....2.....1.1...0.3.3.2.0...1.3...3.0...3.0.2.1.0.3.0.1...3.1.1.0.2.3.3.2.0.0.1.3.1...0.0.2...3.0.2.2.3...2.2.2.1.1...0.0.2.2.31..2.111.0.0.....................................................................................................................................................................................1.3.....1.1...0.0.1.2.1...2.1...............................................................0.3...0...1.0.....2...3.2.2.0.0...2.1.2.1.1.3.2.3.0.2.1.0.3.3...0.0.1...3.0.1.3.0.1.3.0...........................................................................................0.3.2.0.1.2...1.2.1.3.3.1.1.2.............................................................1.0.....1.1.1.0...3.2...1.0.2.1.3...2.1.1.3.1.0.2.1.0.0.3.0...............................2.3.2...1.1.1.1.1.1.1...0.3.0.0.1.....3...0.1.1.1.3.3.1.1.1.3.2.2.3.3.0.3.3.2.1.2.0.0.0.1.3.0.3.1.0.1.1.3.1.1.2.3...0.3.2.3...1.0.0.3.1.3.2.2.1...3.0.3.0.0.2.1.0.1.3.3...2.1...2.0.0.3...2.1.0.1.0...0.2.....1.2.2.2...3.1.1.3.2.3.3.3.0...1.2.2.2...2.2.3.3.1.0...0.0...1.1.0.0...3.0.0.2.3...0.2.2...1.3.3.1...3.3.2.2.2.1...0.0...2.0.1.2.2.2.1.0.2.1.2.2.2.0...1.0.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................3.0.3.3.1.1.2.2.0.3.3.0...0.0.0.1...2.3.3.3.0.3.1.1.3...0.0.3.3.3.0.0.3.0.1.0...3.0...1.3.....................................................................................................................................................................................2.0.0.2.3.1.1.3.3.1.1.3...1.1.............................................................1.0.2.2.3.3.3.2.1.0.3.....2.3.0.1...2.1.3.3.3.3.3.1.0...1.2.2.2...2.3.1.2.3.0.2.0.0...1.2.2.1.0.2.3.0.3.1.1.0.1.0...2.2.3.1...1.3.0.1.2.2.1.1.1...3.0.3.3.3.1.2.0.2.1.0.2.3.0...1.3.0.0.2.1.0.0.1.1.1.1.2.3...3.3.............................................................1.0...2.0...3.1.....0.2.3.2.0.2.3...0.3.1.0.1.2.1.3.2...3.0...............................2.3.2.2.1.0.2.1.3.1.1.0...3.1.2.0...2.2.1.2.3.3.1.1.2...3.3.1.3.1.2.1.1.3.0.0.1.0.0.2.3.3.3.0.2.3.0.0.3.1.0.1.2.0...2.3.2.0...2.2...1.0.0.0.3.3...1.3.2.3.3.2.0.1...2.0...2.0.1.0.0.....................................................................................................................................................................................2.3...1.1.2...1.....0.0...2...............................................................2.2...2.1.1.2.0.0.2.1.0...3...2.3...1.1.1.0.0.1.2.3.1...1.3.1.3...2.3.0.3.1.0...1.0...1.3...........................................................................................1.2.2.1.0.2.0.1.2...2.1.0.0.1.............................................................3.2...1.1.....0.....2.....1.3.3.3...0.1.1.3.3.0.1.0.0...2.0...............................1.1.1.3.3.1.1.1.2...3.....1.2.3.1.1.2.3.2.2.3.0.0.3.0.1.1.3.3.1.3.0.1.0.3.0.0.0.0.0.3.0.3.3.1.1.2.3.0.0.3.0.0.2.1.2.0.0.2.0...1.0...3.3.1.2.1.0.2.2.3.2.1.2.2.2.1.3.3.3.1.0.0.0.1.0.1.2...2.0.3.3.2...3.0.0...3.3.3.1...2.3...2.1.2.3.2.2.3.3.3.2.2...3.2.1.2.2.3.3.2.1.3.2.0.2.2.1.110...310.0.2.2...1.1.0.2.2.1.2.0...2.0...1.2.0.3.3.0.2.2.1.1.2.2.3.1.2.1.2.0.3.2.1.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................0.0.3.0.3.3.2.0.1.3.1.0...0.2.1.1...2.2...2.1.3.3.0.0...0.0.2.0.3.1.0.3.3.0.0.1.0.3...0.0.....................................................................................................................................................................................1.0.2.2.1.0.2.3.2.2.0.0.2.0.3.............................................................2.1...2.3...1.0...1.0.1.2.1.2.0.1...2.2.0.2.3.0.1.3.0...0.0.3.3.0.2.3.0.2.3.0.2.3.0.2.3.3.2.3.1.2.3.1.2.3...1.2.2...3.3.3.1...2.1...2.1.3.2.3.0...3.1.2.2.3.2.2.3.2.1.0.2.0.0.2.3.0...............................................................................................................................................................................................................................................................................3.3.0.2.1.1.1.3.0.2.1.3.1.0.0.2.1...2.0.0.0.1.0.2.1.0.0.0.1.1.0.3.2.0.1.0.1.3.0.0.1.1.0.0.....................................................................................................................................................................................3.0.2.2.0.2.2.3.1.3.0.3.1.0.3.............................................................2.3...2.0.3.1.3...2.0...2.0.1.3.1...2.3.0.2.1.0.2.0.1.3.3.3.2.3.0.2.2.0.2.1.0.3.0.0.3.0.0...........................................................................................2.1.0.1.1.3.2.3.3.2.1.0.3.1.0.............................................................2.1.0.2.3...2.3...3.1...2.0.3.3.3.0.2.2.1.2.2.3.1.1.0.1.3.1...............................1.2.2.2.0.1.0.3.3.2.3.3.0.0.3.3.2.3.2.2.2.2.2.3.2.1.2.3.1.3.3.1.3.1.2.0.1.3.1.2.0.1.3.1.3."},{"name":"Improving","episodes":30000,"finishShare":[0.83,0.55,0.225],"policy":"3.011.2003211233100123021.213.3.2.2.3.302.2.002.01030.1.01012.213.2.31210.02120.023.3.111.2.2.2.21232.2.220.2.211.2.0.0.2.211.1.210.2.110.2013322.33302.212.2.222.2113212.211.2.21112.001.21230.2.333.11233.11330.2.230.3.232.2.102.32213.111.3.2.21212223103122012113220.231.2.332.11111.2.100.1.11110.330.............................................................2.213.3.223.2.3.3.2.1.2.2.0.3.2.200.21231.2.221.0.332.3.213.1.032.2222102.23012.33301.21332.1.2.1.110.2.1.2.2.221.0.2.2.2.131.2.112.2.1.3.2.211.3.311.1.212.1.01212.11221.13022.1.3.3.1.2.3.102.2.100.0.123.0.1.3.............................................................3.133.1.1.0.2.0.2.2.3.0.1.2.3.1.3.3.3.132.221.0.2113212.113...............................2.211.13333.2.111.23200.1.103.1.112.3.132.2.032.11132.3.232.1001001211302023201.23123.13312.2.0.1.010.2.000.0.03010.0.0.3.0.0.1.3.0.3.300.0.0.0.0.1.0.0.2.3.0.33120.2.1.1.1.0.2.0.3.....................................................................................................................................................................................3.2.0.0.1.0.3.3.0.3.003.3.010.............................................................3.1.0.0.333.2.000.3.332.2.1.3.3.011.2.230.2.03332.123.2.321.1.22313.133.2.11311.330.2.331.3.1.3.2.210.2.113.2.3.3.0.1.1.1.111.1.112.2.133.1.231.3.111.1.22313.13312.12013.23003.330.3.0.1.2.3.0.0.2.0.2.1.1.3.133.............................................................1.2...3.1.1.2.0.0.1.1.3...0.1.3.213.2.2.2.3.230.2.0.2.1.213...............................3.1.2.2.331.2.2.3.0.333.1.111.0.222.2.2.2.2.112.2.1.1.0.0.131.323.2.03321.13010.02031.123.2.33113.03113.330.2.03011.220.3.1.2.2.1.3.1.3.0.2.2.0.3.3.0.2.2.3.2.213.3.32011.01010.0.0.....................................................................................................................................................................................0.0.2.1.000.0.1.0.2.111.0.1.0.............................................................1.1.2.3.3.0.3.110.2.010.3.1.3.1.1.2.1.003.1.02122.02300.130.3.003.2.013.2.01002.23000.110...........................................................................................3.121.2.02031.110.3.33131.010.............................................................1.111.3.332.3.0.0.1.330.0.1.3.3.103.2.331.2.13310.03332.3121..............................1.331.1.132.0233200.131.1.331.0.302.2.103.2.131.1.132.1.13312132231.12111.20201111020.310221211.2.23210.220.0.323.0.0.3.1.2.0.2.210.211.012.010.2.0.1.2.220.0.10231002112.212.3.2.3.2.1.0.2.2.2.2.323.2.3.1.2.2.3.2.2.2.3.310.2.200.0.0.0.1.21131.3.2.2.2.2.2.232.3.13002.2.2.2.3.3.2.0.0.2.3.1.3.1.0.0.1.3.3.2.3.1.3.1.3.030.2.310.2.3.0.2.12210.31203.233221210.1.2.0.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................32330.3013022.110.2.011.1.010.13011.2.2.2.2.000.2.313.0.0.0.11220.3.03211.010.02220.2.0.0.....................................................................................................................................................................................3.013.0.332.1.000.1.03012.020.............................................................1.300.3.100.33230.2.030.1.213.3.320.20103.3310333.12022.303.2.310.2323023113012.23012.13322.132.32200.10201.3.221.0.1.1.3.133.11213.21201310311.3.300.1.20322113032333023233001.33033.110.0113012.1.000.133.3.3.1.............................................................3.011.0.2.0.2.033.0.0.0.3.013.1.310.1.3203303.3223301.2.311...............................01310.33232.31130.1.330.3.123.1.230.13232.01230.10301.1.132.2013023223031122330122220.02033.1.113.01300.120.0.033.2.030.2.3.0.2.310.2.233.1.3.1.3.0.3.300.0.0.010.3.2.023.030.1.0.0.....................................................................................................................................................................................1.313.1.010.3.1.0.0.110.1.130.............................................................1.113.1.031.3.130.0.111.1.111.2.323.1.31101302013.01113.133.0.311.2.33032.130.10201.2.103...........................................................................................0.033.0.13110.230.0.133.0.111.............................................................132.2.1.1.0.0.110.0.0.0.0.002.0.131.1.32102.03210.03132.031...............................31131.0.131.1.130.3.120.0.322.0.312.1.122.1.331.0.101.0.312.3313110122011122030.12220.13021.113.3.202.10202.01310.3.010.3.0.3.0.010.11201203122.2.000.3.212222030131333121230000013.3.2.0.2.1.1.1.0.2.10332.3.0.2.2.2.0.2.00202.211.01233.2.00112.210.2.10001.2.0.231.312.113.2.2.2.21211.21303.3.010.3.0.0.2.2.1.2.233.200.3.2.212.2.2.302.2021213030210212210210113031............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................11010.1.010.0113010.000.0.010.0.0.0.20133.0.030.0.0.0.0.3.1.3.110.311.032.0.1.22120.2.010.....................................................................................................................................................................................33011.32330.21030.1200000.231.............................................................1.330.2.331.31110.3.133.31001.30130.21030.2113312003032.310.2.103.2003002330032223023.120.2.112.20030.22210.3.210.3.223.3.120.1.02102.130.23330.1.312.3.130.2320001313031123132.3331..............................................................................................................................................................................................................................................................................1.032.00130121003110030001010.2.0.1.2.010130033.02312.01100.31321110200110200132320101020.....................................................................................................................................................................................3.1.0.20131.00110.01211.0.011.............................................................2.333.22033.21100.31133.31001.23331.22333020330323130130021.31330.1303112313132202032.133...........................................................................................31133.10031.020302321110222112............................................................3.101.23202.21131.30230.3.301.23202.000021330011230330201302..............................20312.20111102021.11101.03300120132.00102.230011210021111333133211311130223000321131113013"},{"name":"Trained","episodes":100000,"finishShare":[1,0.965,0.85],"policy":"023331221000200002221200313320022333012202302200020002331011222202322202310202002000210000302233222213122212223220112222212220222222222102222222212222232221222222222221222202210232322231222223222223222231023113122223232222202212212212223222222222222222232213222212222223100322323110123110123130002312............................................................1120302213232222002222310322213210022200002202312022202022112212212222222222012222011022231212132122222121103122311122211322013222211122222222212123111222222222222222022122223.2231013113111111110111111111133121............................................................111132331130311113301112033121113112110113221130101111103233..............................312221111122222132212231311221011122311122213112211122331231212222321122221111222222122222000011023000100010130000330032022230230200233113130000123003033203002030320203030000200000....................................................................................................................................................................................010023310000220000031300320211............................................................103130111003220000231211323112123211220011032000332200213210310232202222222200222200223200012221312202222201122222113230222231202211212231312232301122213212212222213200212202302232013123101132131131301133301111............................................................313021311111000022111131013231010101121131210121213231221212..............................012121111222212221302221011211301101323221112212111222011131123232000222011200111212013201133120310000030000030000310030013000022010310003010000130030022232332003212000202000103201....................................................................................................................................................................................010011310031120101000001131010............................................................323011000010210000200031010021100001300011200000200000220010110201230200212300212200113100..........................................................................................011031310001300100001111010031............................................................111021010032010001001011010121110031120011230010200010112011..............................3130220211213211300111200032310320223010212000100021220030113210202200212201012122111002111112332022202200322000213303202222112222212100010100001100002222302222022222002220000000002332102222131331032020033000202222112222132122321222021.12202222002122122220223122022.200032221322222123223112022022322122233.2222302322232322200.2111232202222222222203122300032200............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................00000100000020010000000002000102101.200010300001130000110000320000230000010000000000200000....................................................................................................................................................................................110002020002312000222200201230............................................................123001220033220223112200113010220021220031020020312200012200222202222202222200112200212200122200222202222202112232212212222221220220222210122222212230222222221200321200222200212200333012111112321100132111103111............................................................101000313001012101311110212121003032010003120110232221303222..............................11021112220212220311221031221111211212322312221130222211323211011111100212110031120212123200300010000110000200000303001011012.0200030300033200003.0300220023210000200000312300300010....................................................................................................................................................................................110301010000000011010030210013............................................................001132300031310001110002310000320001000010120000022000010000223200220200230000000200012211..........................................................................................311033001101103101001131001121............................................................311121001011100011013030211132303011000032110010033010100111..............................113222000122122202011232000223012221311010110111121231010021311002100202120200011200003202222201220222202031200030200000222220220200220000200000320000222020222220220000020000020200222200222223232030320222233023222202222222222221222203222230222010320223220203222200212302213012220202220201230233300020122230220331222202222201032200222222222222222222222200032110............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................30200120000001000000000001000322020.200031000200100001220000200301220000232000032030120200....................................................................................................................................................................................030012210000210000000000011000............................................................223000220000220000000002302031220001220011220000200000200000120002220000220000222200202210223111220001220301222003212011110021222022222203222000223000222211321000222200222200222200..............................................................................................................................................................................................................................................................................030000100000130003000000000000220023220310230000000000200003120123220000000000000000000000....................................................................................................................................................................................31003.000001200000000000000010............................................................300032200001223001000001103001220001220000221030221000000000220000220000220000221230110000..........................................................................................000010000000111100001130000001............................................................213021101011221021002022303010301010201031221110201211112111..............................112012110001212100012200021230203022221021222010202012201231210010220001221100212200122201"}]};
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
@@ -1271,6 +1525,135 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       get choice() { return wanted; },
       get settings() { return WH.QUALITY[level]; },
       get fps() { return fps; }      // 0 until it has been measured
+    };
+  };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Sound effects, made from simple tones with the browser's audio. No sound files are needed,
+// so the game still opens from the single file play.html. Visual rules never depend on it.
+//
+// Each sound is a list of notes: { at: seconds from now, freq: Hz, to: Hz at the end (optional),
+// dur: seconds, wave: 'sine' | 'triangle' | 'square' | 'sawtooth', gain: 0...1 }.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+
+  // Semitones above a base note: a rising streak of stars sounds like a climbing scale.
+  const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  const pitch = (base, step) => base * Math.pow(2, SCALE[Math.min(step, SCALE.length - 1)] / 12);
+
+  WH.SOUNDS = {
+    // streak: how many stars were collected one after another (0 = the first)
+    star(streak = 0) {
+      const f = pitch(880, streak);
+      return [
+        { at: 0, freq: f, dur: 0.09, wave: 'triangle', gain: 0.32 },
+        { at: 0.07, freq: f * 1.5, dur: 0.22, wave: 'sine', gain: 0.3 }
+      ];
+    },
+    heart() {                          // a happy rising arpeggio
+      return [523.25, 659.25, 783.99, 1046.5, 1318.5].map((freq, i) => (
+        { at: i * 0.075, freq, dur: i === 4 ? 0.45 : 0.14, wave: 'triangle', gain: 0.32 }));
+    },
+    land(strength = 0.5) {             // a soft thump; harder for a long jump
+      return [
+        { at: 0, freq: 150, to: 45, dur: 0.18 + 0.2 * strength, wave: 'sine', gain: 0.35 + 0.5 * strength },
+        { at: 0, freq: 900, to: 200, dur: 0.1, wave: 'triangle', gain: 0.08 + 0.12 * strength }
+      ];
+    },
+    perfect() {                        // a bright chime on top of the thump
+      return [1046.5, 1318.5, 1568, 2093].map((freq, i) => (
+        { at: 0.05 + i * 0.06, freq, dur: 0.3, wave: 'sine', gain: 0.22 }));
+    },
+    sketchy() {
+      return [{ at: 0, freq: 330, to: 250, dur: 0.25, wave: 'triangle', gain: 0.25 }];
+    },
+    flip() {                           // a quick whoosh going up
+      return [{ at: 0, freq: 260, to: 700, dur: 0.22, wave: 'sine', gain: 0.12 }];
+    },
+    crash() {                          // a low thud and a falling buzz
+      return [
+        { at: 0, freq: 120, to: 35, dur: 0.4, wave: 'sine', gain: 0.8 },
+        { at: 0, freq: 300, to: 70, dur: 0.35, wave: 'sawtooth', gain: 0.2 }
+      ];
+    },
+    creature() {                       // a silly squeak, then the thud
+      return [
+        { at: 0, freq: 500, to: 1000, dur: 0.1, wave: 'square', gain: 0.14 },
+        { at: 0.1, freq: 1000, to: 420, dur: 0.14, wave: 'square', gain: 0.14 },
+        { at: 0.05, freq: 110, to: 40, dur: 0.35, wave: 'sine', gain: 0.7 }
+      ];
+    },
+    finish() {
+      return [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].map((freq, i) => (
+        { at: i * 0.11, freq, dur: i > 5 ? 0.6 : 0.16, wave: 'triangle', gain: 0.3 }));
+    }
+  };
+
+  // makeContext: a function that returns an audio context (the browser's AudioContext, or a
+  // stand-in made by the tests). The context is made only once a sound is first needed,
+  // because browsers allow sound only after a click or key press.
+  WH.createAudio = function (makeContext, startMuted) {
+    let context = null;
+    let muted = Boolean(startMuted);
+    let master = null;
+    let failed = false;
+    const played = [];                 // the last sounds, for the tests
+
+    function open() {
+      if (context || failed) return context;
+      try {
+        context = makeContext();
+        if (!context) { failed = true; return null; }
+        master = context.createGain();
+        master.gain.value = 0.7;
+        master.connect(context.destination);
+      } catch (error) {
+        failed = true;
+        context = null;
+      }
+      return context;
+    }
+
+    function resume() {                // call from a click or a key press
+      const ctx = open();
+      if (ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    }
+
+    function play(name, option) {
+      played.push(name);
+      if (played.length > 40) played.shift();
+      if (muted || !WH.SOUNDS[name]) return;
+      const ctx = open();
+      if (!ctx || ctx.state === 'suspended') return;
+      const now = ctx.currentTime;
+      for (const note of WH.SOUNDS[name](option)) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + note.at;
+        const end = start + note.dur;
+        osc.type = note.wave;
+        osc.frequency.setValueAtTime(note.freq, start);
+        if (note.to) osc.frequency.exponentialRampToValueAtTime(note.to, end);
+        // a quick fade in and a smooth fade out avoid clicks
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(note.gain, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(start);
+        osc.stop(end + 0.02);
+      }
+    }
+
+    return {
+      play, resume,
+      get muted() { return muted; },
+      set muted(value) { muted = Boolean(value); },
+      get played() { return played; },
+      get working() { return Boolean(context); }
     };
   };
 
@@ -2376,6 +2759,156 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     return v;
   };
 
+  // ---------- snow creatures ----------
+  // They face +Z, towards the rider coming down the mountain, and stand on the snow at y = 0.
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+  // A triangle that is turned to face away from "inside", whatever order it was given in.
+  function outward(list, a, b, c, inside, color) {
+    const n = cross3(minus(b, a), minus(c, a));
+    const middle = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+    if (dot3(n, minus(middle, inside)) < 0) triangle(list, a, c, b, color);
+    else triangle(list, a, b, c, color);
+  }
+
+  // A lumpy ball (an ellipsoid). centre and radii are [x, y, z]; jitter makes it fluffy.
+  function ball(list, centre, radii, color, options = {}) {
+    const sides = options.sides || 10;
+    const rings = options.rings || 5;
+    const random = options.random;
+    const jitter = options.jitter || 0;
+    const levels = [];
+    for (let k = 1; k < rings; k++) {
+      const theta = Math.PI - (k / rings) * Math.PI;      // from the bottom to the top
+      const row = [];
+      for (let i = 0; i < sides; i++) {
+        const a = (i / sides) * Math.PI * 2;
+        const j = 1 + (random ? (random() - 0.5) * jitter : 0);
+        row.push([centre[0] + Math.sin(a) * Math.sin(theta) * radii[0] * j,
+          centre[1] + Math.cos(theta) * radii[1] * j,
+          centre[2] + Math.cos(a) * Math.sin(theta) * radii[2] * j]);
+      }
+      levels.push(row);
+    }
+    for (let k = 0; k + 1 < levels.length; k++) band(list, levels[k], levels[k + 1], color);
+    fan(list, levels[levels.length - 1], [centre[0], centre[1] + radii[1], centre[2]], color);
+    const low = levels[0];
+    for (let i = 0; i < sides; i++) {
+      triangle(list, low[(i + 1) % sides], low[i], [centre[0], centre[1] - radii[1], centre[2]], color);
+    }
+  }
+
+  // A four-sided stick or limb from a to b.
+  function stick(list, a, b, width, color, width2) {
+    const along = unit3(minus(b, a));
+    const side = unit3(Math.abs(along[1]) > 0.95 ? cross3(along, [1, 0, 0]) : cross3(along, [0, 1, 0]));
+    const up = cross3(along, side);
+    const corner = (end, k, w) => {
+      const sx = k === 0 || k === 3 ? -1 : 1;
+      const sy = k < 2 ? -1 : 1;
+      return [end[0] + (side[0] * sx + up[0] * sy) * w, end[1] + (side[1] * sx + up[1] * sy) * w,
+        end[2] + (side[2] * sx + up[2] * sy) * w];
+    };
+    const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    for (let k = 0; k < 4; k++) {
+      const n = (k + 1) % 4;
+      const p = [corner(a, k, width), corner(a, n, width), corner(b, n, width2 || width), corner(b, k, width2 || width)];
+      outward(list, p[0], p[1], p[2], middle, color);
+      outward(list, p[0], p[2], p[3], middle, color);
+    }
+    const end = corner(b, 0, 0);
+    for (const [first, second] of [[0, 1], [1, 2], [2, 3], [3, 0]]) {
+      outward(list, corner(b, first, width2 || width), corner(b, second, width2 || width), end, middle, color);
+    }
+  }
+
+  // A cone from a round base at "base" to the point "tip" (noses, claws, horns).
+  function cone(list, base, tip, radius, color, sides = 6) {
+    const along = unit3(minus(tip, base));
+    const side = unit3(Math.abs(along[1]) > 0.95 ? cross3(along, [1, 0, 0]) : cross3(along, [0, 1, 0]));
+    const up = cross3(along, side);
+    const rim = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      rim.push([base[0] + (side[0] * Math.cos(a) + up[0] * Math.sin(a)) * radius,
+        base[1] + (side[1] * Math.cos(a) + up[1] * Math.sin(a)) * radius,
+        base[2] + (side[2] * Math.cos(a) + up[2] * Math.sin(a)) * radius]);
+    }
+    for (let i = 0; i < sides; i++) outward(list, rim[i], rim[(i + 1) % sides], tip, base, color);
+  }
+
+  const lift = (points, dx, dy, dz) => points.map((p) => [p[0] + dx, p[1] + dy, p[2] + dz]);
+
+  // A snowman with a top hat, a red scarf, a carrot nose and stick arms. About 1.9 high.
+  WH.snowmanShape = function () {
+    const random = WH.createRandom(1300);
+    const v = [];
+    const white = [0.96, 0.98, 1.0];
+    const cool = [0.86, 0.91, 0.99];
+    ball(v, [0, 0.46, 0], [0.54, 0.5, 0.52], cool, { random, jitter: 0.06, sides: 12, rings: 6 });
+    ball(v, [0, 1.02, 0], [0.4, 0.38, 0.38], white, { random, jitter: 0.05, sides: 12, rings: 5 });
+    ball(v, [0, 1.46, 0], [0.29, 0.28, 0.28], white, { random, jitter: 0.04, sides: 10, rings: 5 });
+    const coal = [0.1, 0.1, 0.13];
+    for (const side of [-1, 1]) box(v, side * 0.11, 1.53, 0.25, 0.07, 0.07, 0.05, coal);   // eyes
+    for (const k of [-2, -1, 0, 1, 2]) {                                                    // smile
+      box(v, k * 0.062, 1.36 - 0.015 * (k * k) * 0.5 + 0.03, 0.26, 0.04, 0.04, 0.04, coal);
+    }
+    cone(v, [0, 1.46, 0.26], [0, 1.43, 0.62], 0.055, [1.0, 0.5, 0.1], 6);                 // carrot
+    for (const y of [0.86, 1.04, 1.2]) box(v, 0, y, 0.37, 0.07, 0.07, 0.05, coal);         // buttons
+    band(v, ring(10, 1.2, 0.33), ring(10, 1.34, 0.35), [0.85, 0.12, 0.15]);               // scarf
+    box(v, 0.2, 1.05, 0.34, 0.1, 0.4, 0.07, [0.85, 0.12, 0.15]);
+    band(v, ring(10, 1.69, 0.4), ring(10, 1.72, 0.4), [0.12, 0.12, 0.16]);                // hat brim
+    fan(v, ring(10, 1.72, 0.4), [0, 1.72, 0], [0.12, 0.12, 0.16]);
+    band(v, ring(10, 1.72, 0.25), ring(10, 2.05, 0.23), [0.14, 0.14, 0.19]);               // hat
+    fan(v, ring(10, 2.05, 0.23), [0, 2.05, 0], [0.18, 0.18, 0.24]);
+    band(v, ring(10, 1.74, 0.255), ring(10, 1.84, 0.255), [0.75, 0.15, 0.2]);              // hat band
+    const wood = [0.38, 0.25, 0.14];
+    for (const side of [-1, 1]) {                                                          // arms
+      stick(v, [side * 0.3, 1.04, 0.0], [side * 0.9, 1.5, 0.12], 0.035, wood);
+      stick(v, [side * 0.7, 1.35, 0.1], [side * 0.86, 1.72, 0.14], 0.025, wood, 0.015);
+    }
+    return v;
+  };
+
+  // A big, friendly-looking yeti: shaggy blue-white fur, dark face, one arm waving. About 2.9 high.
+  WH.yetiShape = function () {
+    const random = WH.createRandom(1700);
+    const v = [];
+    const fur = [0.80, 0.90, 1.0];
+    const shade = [0.60, 0.75, 0.96];
+    const belly = [0.97, 0.98, 1.0];
+    const face = [0.28, 0.34, 0.56];
+    for (const side of [-1, 1]) {                                                           // feet
+      ball(v, [side * 0.4, 0.3, 0.12], [0.36, 0.32, 0.46], shade, { random, jitter: 0.2, sides: 9, rings: 4 });
+    }
+    ball(v, [0, 1.3, 0], [0.88, 1.0, 0.74], fur, { random, jitter: 0.24, sides: 12, rings: 6 });
+    ball(v, [0, 1.2, 0.4], [0.52, 0.62, 0.4], belly, { random, jitter: 0.12, sides: 10, rings: 5 });
+    ball(v, [0, 2.45, 0.06], [0.55, 0.5, 0.5], fur, { random, jitter: 0.16, sides: 12, rings: 5 });
+    ball(v, [0, 2.4, 0.38], [0.36, 0.33, 0.2], face, { random, jitter: 0.04, sides: 10, rings: 4 });
+    for (const side of [-1, 1]) {
+      box(v, side * 0.15, 2.5, 0.54, 0.11, 0.09, 0.06, [1.0, 0.85, 0.25]);                // eyes
+      box(v, side * 0.16, 2.6, 0.55, 0.15, 0.04, 0.05, [0.12, 0.14, 0.25]);                // brows
+      cone(v, [side * 0.38, 2.82, 0], [side * 0.5, 3.15, -0.05], 0.1, [0.75, 0.85, 0.95], 5);   // horns
+      stick(v, [side * 0.1, 2.28, 0.54], [side * 0.1, 2.2, 0.57], 0.028, [1, 1, 1]);        // fangs
+    }
+    box(v, 0, 2.3, 0.55, 0.3, 0.07, 0.05, [0.35, 0.1, 0.15]);                              // mouth
+    // the right arm hangs down, the left one waves
+    stick(v, [0.85, 1.95, 0], [1.02, 1.1, 0.3], 0.2, fur, 0.17);
+    ball(v, [1.03, 0.98, 0.32], [0.2, 0.2, 0.2], shade, { random, jitter: 0.15, sides: 8, rings: 4 });
+    stick(v, [-0.85, 1.95, 0], [-1.1, 2.75, 0.25], 0.2, fur, 0.17);
+    ball(v, [-1.12, 2.9, 0.25], [0.22, 0.22, 0.2], shade, { random, jitter: 0.15, sides: 8, rings: 4 });
+    for (const side of [-1, 1]) {                                                            // fur tufts
+      for (const k of [0, 1, 2]) {
+        cone(v, [side * (0.5 + k * 0.1), 2.05 - k * 0.1, -0.05], [side * (0.75 + k * 0.1), 2.4 - k * 0.2, -0.2],
+          0.14, fur, 5);
+      }
+    }
+    return v;
+  };
+
   // ---------- soft shadow: a flat circle of radius 1 ----------
   WH.shadowShape = function () {
     const v = [];
@@ -2622,6 +3155,32 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       const b = upright[(i + 1) % upright.length];
       triangle(v, a, b, [0, 0, 0.13], [1.0, i % 2 ? 0.72 : 0.84, 0.10]);
       triangle(v, b, a, [0, 0, -0.13], [1.0, i % 2 ? 0.80 : 0.66, 0.06]);
+    }
+    return v;
+  };
+
+  // A red heart, standing upright and centred on the origin.
+  WH.heartShape = function () {
+    const v = [];
+    const outline = [];
+    const count = 28;
+    for (let i = 0; i < count; i++) {          // the classic heart curve
+      const t = (i / count) * Math.PI * 2;
+      outline.push([
+        0.032 * 16 * Math.pow(Math.sin(t), 3),
+        0.032 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + 0.05]);
+    }
+    const front = 0.16;
+    for (let i = 0; i < count; i++) {
+      const a = outline[i];
+      const b = outline[(i + 1) % count];
+      const shade = 0.78 + 0.22 * (a[1] + 0.3);
+      triangle(v, [a[0], a[1], front], [b[0], b[1], front], [0, 0.05, front + 0.09],
+        [1.0, 0.2 * shade, 0.3 * shade]);
+      triangle(v, [b[0], b[1], -front], [a[0], a[1], -front], [0, 0.05, -front - 0.09],
+        [0.85, 0.12 * shade, 0.22 * shade]);
+      quad(v, [a[0], a[1], front], [a[0], a[1], -front], [b[0], b[1], -front], [b[0], b[1], front],
+        [0.95, 0.15, 0.25]);
     }
     return v;
   };
@@ -2933,8 +3492,11 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     const shared = {
       trees: variants(WH.TREE_VARIANTS, WH.treeShape),
       rocks: variants(WH.ROCK_VARIANTS, WH.rockShape),
+      snowman: upload(WH.snowmanShape()),
+      yeti: upload(WH.yetiShape()),
       shadow: upload(WH.shadowShape()),
-      star: upload(WH.starShape())
+      star: upload(WH.starShape()),
+      heart: upload(WH.heartShape())
     };
     const body = dynamic();
     const bodyShape = new Float32Array(WH.BODY_ROOM);
@@ -3173,7 +3735,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       }
       seeThrough(false);
       for (const o of obstacles) {
-        const wide = (o.type === 'tree' ? 1.25 : 1.2) * o.size;
+        const wide = ({ tree: 1.25, snowman: 0.8, yeti: 1.5 }[o.type] || 1.2) * o.size;
         drawShadow(o.x + 0.35 * o.size, o.d + 0.25 * o.size, 0.03, wide, wide * 0.8, 0);
       }
 
@@ -3182,6 +3744,14 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         const pick = Math.floor(o.d * 7);
         if (o.type === 'tree') {
           draw(shared.trees[pick % 3], m.model(o.x, -o.d * drop, -o.d, o.d, o.size));
+        } else if (o.type === 'snowman' || o.type === 'yeti') {
+          // they face the rider, look about a little and sway
+          const t = (view.time || 0) + o.d;
+          const yeti = o.type === 'yeti';
+          const sway = Math.sin(t * (yeti ? 1.3 : 1.8)) * (yeti ? 0.03 : 0.045);
+          const look = Math.sin(o.d * 3.1) * 0.35 + Math.sin(t * 0.7) * 0.12;
+          draw(shared[o.type], m.chain(m.translate(o.x, -o.d * drop, -o.d), m.rotateZ(sway),
+            m.model(0, 0, 0, look, o.size * (1 + (yeti ? 0.015 : 0) * Math.sin(t * 2.4)))));
         } else {   // rocks lie flat on the slope
           draw(shared.rocks[pick % shared.rocks.length], m.chain(
             m.translate(o.x, -o.d * drop, -o.d), m.rotateX(-config.slope),
@@ -3196,6 +3766,12 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         if (state.taken.has(s)) continue;
         const bob = 0.8 + s.y + Math.sin(time * 3 + s.d) * 0.08;
         draw(shared.star, m.model(s.x, -s.d * drop + bob, -s.d, time * 2.5 + s.d, 1), -1);
+      }
+      for (const h of seen(world.hearts, quality.stars)) {
+        if (state.taken.has(h)) continue;
+        const beat = 1 + 0.12 * Math.max(0, Math.sin(time * 5 + h.d));      // a heartbeat
+        draw(shared.heart, m.model(h.x, -h.d * drop + 1.1 + Math.sin(time * 2 + h.d) * 0.1, -h.d,
+          Math.sin(time * 1.5 + h.d) * 0.6, 1.2 * beat), -1);
       }
 
       // The groove lies on the snow, under the riders.
@@ -3349,9 +3925,13 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         g.fillRect(view.x(r.x) - 4, view.y(r.d) - 1, 8, 3);
       }
       for (const o of seen(world.obstacles)) {
-        dot(view.x(o.x), view.y(o.d), 1.7, o.type === 'tree' ? '#1d5a40' : '#6d7787');
+        const look = { tree: '#1d5a40', rock: '#6d7787', snowman: '#35c2ee', yeti: '#9a6bff' }[o.type];
+        dot(view.x(o.x), view.y(o.d), o.type === 'yeti' ? 2.4 : 1.7, look || '#6d7787');
       }
       const taken = main.taken;
+      for (const h of seen(world.hearts)) {
+        if (!taken.has(h)) dot(view.x(h.x), view.y(h.d), 3.1, '#ff3d5a');
+      }
       for (const s of seen(world.stars)) {
         if (!taken.has(s)) dot(view.x(s.x), view.y(s.d), 1.9, '#f2a900');
       }
@@ -3432,6 +4012,10 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
   function save(key, value) {
     try { localStorage.setItem(key, value); } catch (error) { /* not saved */ }
   }
+  const audio = WH.createAudio(() => {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    return Context ? new Context() : null;
+  }, read('white-horizon-sound') === 'off');
   const gestures = WH.createGestures();
   let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
   const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
@@ -3445,6 +4029,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     settingsOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
+    byId('result').hidden = !parts.result;
     button.textContent = buttonText;
     button.hidden = !buttonText;
     menuButton.hidden = !parts.back;
@@ -3452,6 +4037,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     panel.hidden = false;
     byId('touch').hidden = true;
     byId('pause-button').hidden = true;
+    byId('sound-button').hidden = true;
     byId('popup').hidden = true;
     byId('air').hidden = true;
     releaseTouch();
@@ -3463,7 +4049,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
     byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen;
+    byId('panel-text').hidden = settingsOpen || !byId('panel-text').textContent;
     byId('settings-button').hidden = !panelParts.settings;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
     showControls(panelParts.controls && !settingsOpen);
@@ -3484,6 +4070,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     const playing = screen === 'playing';
     byId('touch').hidden = !playing || !touchScreen || swiping() || watching();
     byId('pause-button').hidden = !playing || !touchScreen;
+    byId('sound-button').hidden = !playing;
     document.body.classList.toggle('touch', touchScreen);
     document.body.classList.toggle('swipe', swiping());
   }
@@ -3607,7 +4194,50 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     drawMenu();
   }
 
+  // What changed since the last picture decides which sounds play.
+  const heard = { pickup: 0, landing: 0, collisions: 0, lives: 0, status: '', streakAt: -9, streak: 0,
+    flipping: false };
+  function listen(sim) {
+    const s = sim.state;
+    if (s.pickup && s.pickup.id !== heard.pickup) {
+      heard.pickup = s.pickup.id;
+      if (s.pickup.kind === 'heart') {
+        audio.play('heart');
+      } else {
+        heard.streak = s.time - heard.streakAt < 1.6 ? heard.streak + 1 : 0;
+        heard.streakAt = s.time;
+        audio.play('star', heard.streak);
+      }
+    }
+    if (s.landing && s.landing.id !== heard.landing) {
+      heard.landing = s.landing.id;
+      const q = s.landing.quality;
+      if (q === 'crash') audio.play('crash');
+      else {
+        audio.play('land', s.landing.strength);
+        if (q === 'perfect') audio.play('perfect');
+        else if (q === 'sketchy') audio.play('sketchy');
+      }
+    }
+    if (s.collisions > heard.collisions) {
+      audio.play(s.lastHit === 'creature' ? 'creature' : 'crash');
+    }
+    heard.collisions = s.collisions;
+    const flipping = s.airborne && s.flipTarget !== 0;
+    if (flipping && !heard.flipping) audio.play('flip');
+    heard.flipping = Boolean(flipping);
+    if (s.status === 'finished' && heard.status !== 'finished') audio.play('finish');
+    heard.status = s.status;
+  }
+
   function startPlaying() {
+    audio.resume();
+    shownScore = followed().state.score;
+    shownPickup = followed().state.pickup ? followed().state.pickup.id : 0;
+    shownTricks = followed().state.trickPoints;
+    shownLives = -1;
+    Object.assign(heard, { pickup: 0, landing: 0, collisions: 0, status: '', streak: 0, streakAt: -9,
+      flipping: false });
     keys.clear();
     releaseTouch();
     jumpWanted = false;
@@ -3651,15 +4281,20 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       : `reached ${Math.floor(s.d)} m of ${sim.config.courseLength} m`;
   }
 
+  // The result is a big score and a few icons, not a list of sentences.
+  function chip(kind, icon, value) {
+    return `<span class="rchip ${kind}"><svg class="icon"><use href="#i-${icon}"/></svg>${value}</span>`;
+  }
+
   function showResult() {
     screen = 'over';
     const main = followed();
     const s = main.state;
     let title = s.status === 'finished' ? 'You reached the finish!' : 'No lives left';
-    const lines = [];
+    let versus = '';
     if (watching()) {
       title = s.status === 'finished' ? 'The AI reached the finish' : 'The AI ran out of lives';
-      lines.push(`It ${describe(main)}`);
+      versus = describe(main);
     } else if (rival) {
       while (rival.state.status === 'riding') rival.step(pilot(rival));   // let the AI finish
       const a = rival.state;
@@ -3667,25 +4302,20 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       const aiDone = a.status === 'finished';
       const won = done !== aiDone ? done : done ? s.time < a.time : s.d > a.d;
       title = won ? 'You beat the AI!' : 'The AI wins';
-      lines.push(`You ${describe(player)}`, `The AI ${describe(rival)}`);
-    } else {
-      lines.push(`You ${describe(player)}`);
+      versus = `You ${describe(player)}. The AI ${describe(rival)}.`;
     }
-    lines.push(`Collisions: ${s.collisions}`);
-    if (!watching()) {
-      lines.push(`Failed landings: ${s.badLandings}`, `Stars: ${s.stars}`,
-        `Trick points: ${s.trickPoints}`);
-    }
-    if (s.status === 'finished') {
-      lines.push(`Finish bonus: ${s.finishBonus}`, `Time bonus: ${s.timeBonus}`);
-    }
-    lines.push(`Score: ${s.score}`);
+    let best = false;
     if (!watching() && s.score > readBest()) {
       saveBest(s.score);
-      lines.push('New best score!');
+      best = true;
     }
+    const chips = [chip('clock', 'clock', `${s.time.toFixed(1)}`), chip('skull', 'skull', s.collisions + s.badLandings)];
+    if (!watching()) chips.unshift(chip('star', 'star', s.stars), chip('heart', 'heart', s.lives));
+    byId('result').innerHTML = `<div class="big"><svg class="icon"><use href="#i-trophy"/></svg>${s.score.toLocaleString('en')}</div>` +
+      `<div class="row">${chips.join('')}</div>` + (best ? '<div class="badge">New best!</div>' : '') +
+      (versus ? `<div class="versus">${versus}</div>` : '');
     byId('popup').hidden = true;
-    showPanel(title, lines.join('\n'), 'Ride again', { back: true, speed: true });
+    showPanel(title, '', 'Ride again', { back: true, speed: true, result: true });
   }
 
   byId('settings-button').addEventListener('click', () => {
@@ -3718,6 +4348,8 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
       else if (screen === 'paused') startPlaying();
     } else if (event.code === 'KeyR' && screen !== 'start' && !event.repeat) {
       restart();
+    } else if (event.code === 'KeyM' && !event.repeat) {
+      toggleSound();
     }
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
@@ -3762,6 +4394,20 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
   }
   touchBox.addEventListener('contextmenu', (event) => event.preventDefault());
   byId('pause-button').addEventListener('click', pause);
+  function toggleSound() {
+    audio.muted = !audio.muted;
+    save('white-horizon-sound', audio.muted ? 'off' : 'on');
+    drawSoundButton();
+    audio.resume();
+  }
+  function drawSoundButton() {
+    const b = byId('sound-button');
+    b.dataset.muted = String(audio.muted);
+    byId('sound-use').setAttribute('href', audio.muted ? '#i-sound-off' : '#i-sound-on');
+    b.setAttribute('aria-pressed', String(!audio.muted));
+  }
+  byId('sound-button').addEventListener('click', toggleSound);
+  drawSoundButton();
   window.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch' || touchScreen) return;
     touchScreen = true;
@@ -3859,16 +4505,77 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
     put('button-down', flying ? 'Back flip' : 'Brake');
   }
 
+  let shownScore = 0;
+  let shownPickup = 0;
+  let shownTricks = 0;
+  let shownLives = -1;
+  function bump() {
+    const box = byId('score-box');
+    box.classList.remove('bump');
+    void box.offsetWidth;
+    box.classList.add('bump');
+  }
+
+  // Hearts: one for each life, and grey ones for the room that is left.
+  function showLives(s, room) {
+    const box = byId('hud-lives');
+    const most = Math.max(room, s.lives);
+    if (box.children.length !== most) {
+      box.textContent = '';
+      for (let i = 0; i < most; i++) {
+        const heart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        heart.setAttribute('class', 'icon');
+        const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+        use.setAttribute('href', '#i-heart');
+        heart.append(use);
+        box.append(heart);
+      }
+      shownLives = -1;
+    }
+    if (s.lives === shownLives) return;
+    Array.from(box.children).forEach((heart, i) => {
+      const full = i < s.lives;
+      heart.setAttribute('class', `icon${full ? '' : ' empty'}${shownLives >= 0 && full && i >= shownLives ? ' gain' : ''}` +
+        `${shownLives >= 0 && !full && i < shownLives ? ' lose' : ''}`);
+    });
+    box.classList.toggle('last', s.lives === 1);
+    box.setAttribute('aria-label', `${s.lives} lives`);
+    shownLives = s.lives;
+  }
+
   function updateHud(dt) {
     const sim = followed();
     const s = sim.state;
     const length = sim.config.courseLength;
-    put('hud-distance', `${Math.floor(s.d)} / ${length} m`);
-    put('hud-speed', `${Math.round(s.speed * 3.6)} km/h`);
-    put('hud-time', `${s.time.toFixed(1)} s`);
-    put('hud-lives', s.lives);
+    shownScore = Math.abs(s.score - shownScore) < 1 ? s.score
+      : s.score < shownScore ? s.score : shownScore + Math.max(1, (s.score - shownScore) * 0.25);
+    put('hud-score', Math.round(shownScore).toLocaleString('en'));
     put('hud-stars', s.stars);
-    put('hud-score', s.score);
+    put('hud-time', s.time.toFixed(1));
+    put('hud-distance', Math.floor(s.d));
+    put('hud-speed', Math.round(s.speed * 3.6));
+    const speedLook = byId('speed-fill');
+    const ratio = Math.min(1, s.speed / 26);
+    speedLook.style.width = `${((1 - ratio) * 100).toFixed(1)}%`;
+    byId('trail-fill').style.width = `${(Math.min(1, s.d / length) * 100).toFixed(1)}%`;
+    const move = actions[0] || {};
+    byId('speedo').className = s.status === 'riding' && !s.airborne
+      ? (move.brake ? 'brake' : move.tuck ? 'tuck' : '') : '';
+    showLives(s, sim.config.maxLives);
+    if (s.pickup && s.pickup.id !== shownPickup) {      // a pop above the score, and a bump
+      shownPickup = s.pickup.id;
+      const gain = byId('hud-gain');
+      gain.textContent = s.pickup.kind === 'heart' ? (s.pickup.points ? `+${s.pickup.points}` : '+1 \u2665')
+        : `+${s.pickup.points}`;
+      gain.className = '';
+      void gain.offsetWidth;
+      gain.className = `show ${s.pickup.kind === 'heart' ? 'heart' : ''}`;
+      bump();
+    }
+    if (s.trickPoints !== shownTricks) {
+      if (s.trickPoints > shownTricks) bump();
+      shownTricks = s.trickPoints;
+    }
     mapWait -= dt;
     if (mapWait <= 0) {          // 20 times a second is enough for a map
       mapWait = 0.05;
@@ -3946,6 +4653,7 @@ In the air: Tuck and Brake flip, the arrows spin. Let go to land.</p>
         waiting -= WH.CONFIG.timeStep;
       }
       updateHud(elapsed);
+      if (!watching()) listen(player);
       if (followed().state.status !== 'riding') showResult();
     } else {
       waiting = 0;

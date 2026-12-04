@@ -21,9 +21,9 @@ function run(sim, policy, maxSteps = 60 * 600) {
 }
 
 // A mountain with only the given things on it.
-function emptyWorld({ obstacles = [], ramps = [], stars = [] } = {}) {
+function emptyWorld({ obstacles = [], ramps = [], stars = [], hearts = [] } = {}) {
   const sim = WH.createSimulation();
-  for (const [key, list] of Object.entries({ obstacles, ramps, stars })) {
+  for (const [key, list] of Object.entries({ obstacles, ramps, stars, hearts })) {
     sim.world[key].length = 0;
     sim.world[key].push(...list);
   }
@@ -255,6 +255,7 @@ test('a ramp launches the rider higher than a hop and gives points', () => {
 // Rides over a ramp (or hops) and chooses the keys by the time spent in the air.
 function jumpRide(inAir, { hop = false, before = {} } = {}) {
   const sim = emptyWorld({ ramps: hop ? [] : [{ x: 0, d: 60 }] });
+  Object.assign(sim.state, { speed: 17, warm: 99 });   // already up to speed
   let frames = 0;
   let jumped = false;
   for (let i = 0; i < 60 * 60 && !(jumped && !sim.state.airborne); i++) {
@@ -410,4 +411,102 @@ test('restart returns to the beginning on the same mountain', () => {
   assert.strictEqual(sim.state.score, 0);
   assert.strictEqual(sim.state.hit.size + sim.state.taken.size, 0);
   assert.strictEqual(sim.world.obstacles, obstacles);
+});
+
+test('the start is gentle: slow at first, building up, and brake and tuck still change the speed', () => {
+  const at = (seconds, action) => {
+    const sim = emptyWorld();
+    for (let i = 0; i < seconds * 60; i++) sim.step(action);
+    return sim.state.speed;
+  };
+  assert.ok(at(0.2, {}) < 4, 'about 14 km/h after a moment');
+  assert.ok(at(5, {}) < 9, 'under 32 km/h after 5 seconds');
+  assert.ok(at(12, {}) > at(5, {}) + 4, 'keeps building up');
+  assert.ok(at(12, { tuck: true }) > at(12, {}));
+  assert.ok(at(12, { brake: true }) < 4);
+  const fall = emptyWorld({ obstacles: [rock(5)] });
+  while (!fall.state.collisions) fall.step({});
+  for (let i = 0; i < 70; i++) fall.step({});
+  assert.ok(fall.state.speed < 3.5, 'a fall also starts gently again');
+});
+
+test('a heart gives an extra life, up to the most allowed, then points instead', () => {
+  const sim = emptyWorld({ hearts: [0, 1, 2, 3].map((n) => ({ x: 0, d: 10 + n * 6, y: 0 })) });
+  sim.state.lives = 3;
+  while (sim.state.d < 60) sim.step({});
+  assert.strictEqual(sim.state.lives, WH.CONFIG.maxLives);
+  assert.strictEqual(sim.state.hearts, 4);
+  assert.strictEqual(sim.state.heartPoints, 2 * WH.CONFIG.heartPoints);
+  assert.ok(sim.state.score >= sim.state.heartPoints);
+  assert.strictEqual(sim.state.pickup.kind, 'heart');
+  assert.match(sim.state.event.text, /Lives full/);
+});
+
+test('a heart is picked up once, and only when touched', () => {
+  const sim = emptyWorld({ hearts: [{ x: 9, d: 10, y: 0 }, { x: 0, d: 20, y: 0 }] });
+  while (sim.state.d < 40) sim.step({});
+  assert.strictEqual(sim.state.hearts, 1, 'the one far to the side stays');
+  assert.strictEqual(sim.state.lives, WH.CONFIG.lives + 1);
+});
+
+test('every mountain has hearts that stand clear of obstacles, ramps and forest', () => {
+  for (let level = 0; level < WH.LEVELS.length; level++) {
+    const config = WH.levelConfig(level);
+    for (let seed = 1; seed <= 25; seed++) {
+      const world = WH.createWorld(seed, config);
+      const wanted = world.course.islands.length + config.hearts;
+      assert.ok(world.hearts.length >= wanted - 2 && world.hearts.length <= wanted, `${level}/${seed}`);
+      if (seed === 1) assert.ok(world.hearts.length >= 1);
+      for (const h of world.hearts) {
+        assert.ok(world.obstacles.every((o) => Math.hypot(o.x - h.x, o.d - h.d) > o.radius + 1.4));
+        assert.ok(world.ramps.every((r) => Math.abs(r.x - h.x) > 2.5 || Math.abs(r.d - h.d) > 4));
+        assert.ok(Math.abs(h.x - world.course.center(h.d)) < world.course.half(h.d));
+      }
+    }
+  }
+});
+
+test('the three game mountains have all their hearts', () => {
+  WH.LEVELS.forEach((level, index) => {
+    const config = WH.levelConfig(index);
+    const world = WH.createWorld(config.seed, config);
+    assert.strictEqual(world.hearts.length, world.course.islands.length + config.hearts, level.name);
+  });
+});
+
+test('snow creatures stand in the mountains, more on the harder ones, and are real obstacles', () => {
+  const share = (level) => {
+    const config = WH.levelConfig(level);
+    let creatures = 0; let all = 0; let yetis = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const o of WH.createWorld(seed, config).obstacles) {
+        all++;
+        if (o.type === 'snowman' || o.type === 'yeti') creatures++;
+        if (o.type === 'yeti') yetis++;
+        assert.strictEqual(o.radius, WH.OBSTACLES[o.type].radius * o.size);
+      }
+    }
+    return { creatures: creatures / all, yetis };
+  };
+  const [easy, medium, hard] = [0, 1, 2].map(share);
+  assert.ok(easy.creatures > 0.05 && easy.yetis === 0, 'Pine Valley has snowmen only');
+  assert.ok(hard.creatures > easy.creatures && hard.yetis > 0 && medium.yetis > 0);
+});
+
+test('a snowman or a yeti costs a life, and a hop does not clear it', () => {
+  for (const type of ['snowman', 'yeti']) {
+    const { radius, height } = WH.OBSTACLES[type];
+    const sim = emptyWorld({ obstacles: [{ type, x: 0, d: 12, radius, size: 1, height }] });
+    sim.step({ jump: true });
+    while (sim.state.d < 20) sim.step({});
+    assert.strictEqual(sim.state.collisions, 1, type);
+    assert.strictEqual(sim.state.lastHit, type);
+  }
+  const low = emptyWorld({ obstacles: [rock(40)] });
+  Object.assign(low.state, { speed: 14, warm: 99 });
+  while (low.state.d < 33) low.step({});
+  const before = low.state.collisions;
+  low.step({ jump: true });
+  while (low.state.d < 40) low.step({});
+  assert.strictEqual(low.state.collisions, before, 'a hop still clears a rock');
 });
