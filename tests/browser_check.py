@@ -174,7 +174,8 @@ with sync_playwright() as p:
     shot(page, "11-race-result")
     page.click("#menu-button")
     page.click("#menu-modes button:nth-child(1)")
-    check("best score" in page.locator("#menu-note").inner_text(), "best score is shown")
+    check(page.locator("#menu-note use[href='#i-trophy']").count() == 1, "best score is shown with a trophy")
+    check(page.locator("#logo").is_visible(), "the main menu shows the logo")
 
     page.set_viewport_size({"width": 390, "height": 760})
     page.wait_for_timeout(300)

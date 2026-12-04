@@ -84,6 +84,9 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.18 | Game-style display and icon result screen | Done | Passed (browser check, pictures) | Not tested |
 | U1.19 | Learning guide and development posts | Done | Reviewed | Not needed |
 | U1.20 | AI retrained for the new game, middle stage at 30,000 runs | Done | Passed ([ML.md](ML.md)) | Not tested |
+| U1.21 | Game-style start screen with a logo and icon tiles | Done | Passed (browser check, pictures) | Not tested |
+| U1.22 | Sharper picture on phones ("medium" draws 1.5 pixels per CSS pixel) | Done | Passed (tests); sharpness not measured on a real phone | Not tested |
+| U1.23 | Swipe controls work on Shimu's Huawei Y6 Pro | Open | Not reproduced on a simulated phone | Failed (reported 2026-12-04) |
 
 ## Rule
 A stage is finished only when its tasks are `Done`, the Claude check is `Passed` where possible, and the Ubuntu test is `Passed`.

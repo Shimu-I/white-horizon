@@ -9,9 +9,9 @@
   const menuButton = byId('menu-button');
 
   const MODES = [
-    { id: 'ride', name: 'Ride', note: 'on your own' },
-    { id: 'race', name: 'Race the AI', note: 'you against it' },
-    { id: 'watch', name: 'Watch the AI', note: 'see it ride' }
+    { id: 'ride', name: 'Ride', label: 'Ride on your own', icons: ['i-rider'] },
+    { id: 'race', name: 'Race AI', label: 'Race the AI: you against it', icons: ['i-versus'] },
+    { id: 'watch', name: 'Watch AI', label: 'Watch the AI ride', icons: ['i-eye'] }
   ];
   const stages = WH.AI_MODEL.stages;
   const choice = { level: 0, mode: 'ride', stage: stages.length - 1 };
@@ -72,7 +72,8 @@
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
     byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen || !byId('panel-text').textContent;
+    byId('panel-text').hidden = settingsOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
+    byId('logo').toggleAttribute('hidden', settingsOpen || !panelParts.menu);
     byId('settings-button').hidden = !panelParts.settings;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
     showControls(panelParts.controls && !settingsOpen);
@@ -144,15 +145,36 @@
   }
 
   // ---------- menu ----------
+  function iconEl(id) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#${id}`);
+    svg.append(use);
+    return svg;
+  }
+
   function choices(container, items, selected, onPick) {
     container.textContent = '';
     items.forEach((item, index) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = item.name;
-      const small = document.createElement('small');
-      small.textContent = item.note;
-      b.append(small);
+      if (item.icons) {
+        const row = document.createElement('span');
+        row.className = 'ic';
+        for (const id of item.icons) row.append(iconEl(id));
+        b.append(row);
+      }
+      const name = document.createElement('span');
+      name.className = 'nm';
+      name.textContent = item.name;
+      b.append(name);
+      if (item.note) {
+        const small = document.createElement('small');
+        small.textContent = item.note;
+        b.append(small);
+      }
+      if (item.label) b.setAttribute('aria-label', item.label);
       b.setAttribute('aria-pressed', String(index === selected));
       b.addEventListener('click', () => {
         onPick(index);
@@ -165,21 +187,28 @@
 
   function drawMenu() {
     choices(byId('menu-levels'), WH.LEVELS.map((l, i) => ({
-      name: l.name, note: `${l.difficulty}, ${WH.levelConfig(i).courseLength} m`
+      name: l.name, note: `${WH.levelConfig(i).courseLength} m`,
+      icons: Array(i + 1).fill('i-peak'),
+      label: `${l.name}, ${l.difficulty.toLowerCase()}, ${WH.levelConfig(i).courseLength} metres`
     })), choice.level, (i) => { if (i !== choice.level) { choice.level = i; loadLevel(); } });
     choices(byId('menu-modes'), MODES, MODES.findIndex((m) => m.id === choice.mode),
       (i) => { choice.mode = MODES[i].id; newRun(); });
     byId('menu-ai-box').hidden = choice.mode === 'ride';
     choices(byId('menu-ai'), stages.map((s) => ({
-      name: s.name, note: `${s.episodes.toLocaleString('en')} practice runs`
+      name: s.name, note: `${s.episodes.toLocaleString('en')} runs`,
+      icons: Array(stages.indexOf(s) + 1).fill('i-bolt'),
+      label: `${s.name}: ${s.episodes.toLocaleString('en')} practice runs`
     })), choice.stage, (i) => { choice.stage = i; newRun(); });
     const note = byId('menu-note');
+    note.textContent = '';
     if (choice.mode === 'ride') {
       const best = readBest();
-      note.textContent = best ? `Your best score here: ${best}` : 'No best score here yet.';
+      note.append(iconEl('i-trophy'), best ? String(best) : '\u2013');
+      note.title = 'Your best score on this mountain';
     } else {
       const share = stages[choice.stage].finishShare[choice.level];
-      note.textContent = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
+      note.append(iconEl('i-flag'), `${Math.round(share * 100)}%`);
+      note.title = `In tests, this AI finished ${Math.round(share * 100)}% of new ` +
         `${WH.LEVELS[choice.level].difficulty.toLowerCase()} 600 m mountains.`;
     }
     panelParts.controls = !watching();

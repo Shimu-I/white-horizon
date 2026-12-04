@@ -70,6 +70,9 @@ Fill this in during T-001.
 | C-044 | Pictures of the display on a laptop, an upright phone and a phone held sideways, and of the creatures and a heart | Claude | 2026-12-04 | Reviewed |
 | C-045 | Rides recorded again after the intended rule change | Claude | 2026-12-04 | Done |
 | C-046 | AI retrained and measured ([ML.md](ML.md)) | Claude | 2026-12-04 | Done |
+| C-048 | Automatic tests after the start screen change (104) | Claude | 2026-12-04 | Passed |
+| C-049 | Browser check with the logo check (57) | Claude | 2026-12-04 | Passed |
+| C-050 | Swipe on a simulated upright phone, nothing covers the picture | Claude | 2026-12-04 | Passed (does not match Shimu's report) |
 | C-047 | Repeat AI training of seed 1 | Claude | 2026-12-04 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
@@ -326,6 +329,14 @@ Laptop and phone. Reload the web link, or `git pull` and open `play.html`. Turn 
 **Result:** Not tested
 **Date:**
 **Notes:**
+
+## T-013: swipe on the phone (reported broken)
+Shimu reported on 2026-12-04 that the hand gestures do not work on her phone, with two screenshots (game running, start screen).
+Steps: start a ride, put one finger on the mountain and slide right, then left, then tap.
+Expected result: a ring and a dot appear under the finger and the rider turns.
+Questions for Shimu: Does the ring appear? Does nothing happen, or does the page scroll or reload? Does it also fail with **Settings > Phone controls > Buttons**? Which browser?
+Result: Failed (Shimu's report); cause not found.
+Date: 2026-12-04
 
 ## Template for new tests
 ```markdown
