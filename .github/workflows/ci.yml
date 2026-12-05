@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
+      # the compiler for the game rules (src/rules/*.ts); the same version as the one the files were made with
+      - run: npm install --global typescript@7.0.2
+      - run: node tools/compile-rules.js --check
       - run: node --test tests/*.test.js
 
   browser:

@@ -73,6 +73,10 @@ Fill this in during T-001.
 | C-048 | Automatic tests after the start screen change (104) | Claude | 2026-12-04 | Passed |
 | C-049 | Browser check with the logo check (57) | Claude | 2026-12-04 | Passed |
 | C-050 | Swipe on a simulated upright phone, nothing covers the picture | Claude | 2026-12-04 | Passed (does not match Shimu's report) |
+| C-051 | Strict TypeScript check of the rules (no errors) | Claude | 2026-12-05 | Passed |
+| C-052 | Automatic tests with the compiled rules (106) | Claude | 2026-12-05 | Passed |
+| C-053 | Old JavaScript rules against new compiled rules, 120 mountains and 120 rides (3,000 random steps each) | Claude | 2026-12-05 | Identical |
+| C-054 | Browser check with the compiled rules | Claude | 2026-12-05 | Passed (57 checks) |
 | C-047 | Repeat AI training of seed 1 | Claude | 2026-12-04 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |

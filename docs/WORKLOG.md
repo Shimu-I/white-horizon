@@ -6,10 +6,10 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-04
 
-**Last done:** update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
+**Last done:** update 019: the game rules are now TypeScript, proved identical to before. Before it, update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
-0. Shimu runs `database/schema.sql` in the Supabase SQL Editor (T-014). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9).
+0. Shimu runs `database/schema.sql` in the Supabase SQL Editor (T-014). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9). Rules are already TypeScript (U1.6).
 1. Find the swipe problem on Shimu's phone (T-013, needs her answer). Then fix what she reports from T-012, T-011, T-009 and T-010.
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
@@ -23,6 +23,13 @@ It is updated with **every** change to the project.
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 019: the game rules in TypeScript (2026-12-05)
+- **Asked by Shimu:** "go" on the plan: a modern stack, no Unity.
+- **Did:** the six rules files are typed TypeScript in `src/rules/`, compiled by `tools/compile-rules.js` into the same `game/js` files. CI installs the compiler and checks they are up to date.
+- **Checked by Claude:** strict type check, recorded rides unchanged, 106 tests, old-versus-new comparison identical on 240 cases, browser check Passed (57 checks).
+- **Not checked:** anything on Shimu's laptop or phone; the CI step (it only runs on GitHub).
+- **Details:** [update 019](updates/019-typescript-rules.md)
 
 ### 018: Supabase database set up, schema written (2026-12-05)
 - **Shimu did:** made the Supabase project `white-horizon` (free, Seoul) and shared the public URL and public key.

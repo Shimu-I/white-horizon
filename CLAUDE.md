@@ -19,6 +19,7 @@ Read `docs/WORKLOG.md`, then `docs/PROGRESS.md`, then `docs/ROADMAP.md`.
 - Shimu allowed Claude to push, pull and merge (2026-11-27). Merge into `main` after the checks pass.
 - When something playable or visible is ready, show Shimu a screenshot and the commands to run it.
 - The game must open from the single file `play.html` without Python, a server or internet.
+- The rules files (`config`, `random`, `course`, `world`, `simulation`, `agent`) are written in `src/rules/*.ts`. Edit the `.ts`, run `node tools/compile-rules.js`, never edit those `game/js/*.js` by hand.
 - After changing `game/`, run `node tools/build.js` and commit `play.html`.
 - Keep game rules (`simulation.js`) separate from drawing and keyboard code.
 - After changing rules, obstacles or `agent.js`, run `node training/train.js`, then update `docs/ML.md`.

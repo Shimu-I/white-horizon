@@ -91,10 +91,13 @@ node --test tests/*.test.js
 GitHub runs both checks automatically for every upload (see the **Actions** tab).
 
 ## After changing the game code
-Rebuild the single file (needs Node.js):
+The game rules (`config`, `random`, `course`, `world`, `simulation`, `agent`) are written in TypeScript in `src/rules/`.
+Edit those `.ts` files, never the matching `game/js/*.js` (they are generated and start with a banner).
+This needs the TypeScript compiler (`tsc`); GitHub installs it by itself.
 
 ```bash
-node tools/build.js
+node tools/compile-rules.js   # only after changing src/rules/*.ts
+node tools/build.js           # always: packs everything into play.html
 ```
 
 If you changed rules, mountains or scoring on purpose, also record the test rides again:
