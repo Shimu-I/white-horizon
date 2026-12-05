@@ -86,7 +86,7 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.20 | AI retrained for the new game, middle stage at 30,000 runs | Done | Passed ([ML.md](ML.md)) | Not tested |
 | U1.21 | Game-style start screen with a logo and icon tiles | Done | Passed (browser check, pictures) | Not tested |
 | U1.22 | Sharper picture on phones ("medium" draws 1.5 pixels per CSS pixel) | Done | Passed (tests); sharpness not measured on a real phone | Not tested |
-| U1.23 | Swipe controls work on Shimu's Huawei Y6 Pro | Open | Not reproduced on a simulated phone | Failed (reported 2026-12-04) |
+| U1.23 | Swipe controls work on Shimu's Huawei Y6 Pro | Done (no code change; cause unknown) | Not reproduced on a simulated phone | Passed (Shimu's report, 2026-12-05; failed on 2026-12-04) |
 | U9.1 | Decision: Supabase database, order TypeScript then database then dashboard | Done (documents only) | Reviewed | Decided by Shimu |
 | U9.2 | Supabase project, tables and security rules written | Done (not run) | Not run (no Postgres here) | Not tested |
 | U9.3 | Game sends scores and ride logs, shows a leaderboard | Not started | | |
