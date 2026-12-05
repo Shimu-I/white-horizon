@@ -10,19 +10,24 @@ It is updated with **every** change to the project.
 
 **Planned next:**
 0. Shimu runs `database/schema.sql` in the Supabase SQL Editor (T-014). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9). Rules are already TypeScript (U1.6).
-1. Find the swipe problem on Shimu's phone (T-013, needs her answer). Then fix what she reports from T-012, T-011, T-009 and T-010.
+1. Fix what Shimu reports from T-012, T-011, T-009 and T-010. (The phone swipe works for her now, T-013.)
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
 - T-014: run the SQL in Supabase and report the result.
-- T-013: what happens on the phone when she touches the screen while riding (see [TESTING.md](TESTING.md)).
 - T-012 (start, hearts, creatures, sound, display) and T-011 (tricks) on the laptop and the phone.
 - T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
 - Network setting for package downloads ([ROADMAP.md](ROADMAP.md)).
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 020: Shimu's reports: phone swipe works, Supabase free limit (2026-12-05)
+- **Reported by Shimu:** the phone touch gestures work now (they did not on 2026-12-04). She also said Supabase's free tier is complete: her two free projects are in use.
+- **Did:** recorded the swipe result as her report (T-013, U1.23). No game code changed, so the cause is unknown.
+- **Not checked:** nothing new; no code changed.
+- **Details:** [update 020](updates/020-swipe-report-and-supabase-limit.md)
 
 ### 019: the game rules in TypeScript (2026-12-05)
 - **Asked by Shimu:** "go" on the plan: a modern stack, no Unity.

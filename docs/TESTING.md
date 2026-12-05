@@ -346,8 +346,9 @@ Shimu reported on 2026-12-04 that the hand gestures do not work on her phone, wi
 Steps: start a ride, put one finger on the mountain and slide right, then left, then tap.
 Expected result: a ring and a dot appear under the finger and the rider turns.
 Questions for Shimu: Does the ring appear? Does nothing happen, or does the page scroll or reload? Does it also fail with **Settings > Phone controls > Buttons**? Which browser?
-Result: Failed (Shimu's report); cause not found.
-Date: 2026-12-04
+Result: Failed on 2026-12-04 (Shimu's report). **Passed on 2026-12-05: Shimu reported that the touch gestures work on her phone now.**
+Cause: not identified. Claude could not reproduce it before, and has not changed the gesture code since. It may have been an older copy of the page kept by the phone's browser, or an effect of a later update; this is a guess, not a finding.
+Date: 2026-12-04, 2026-12-05
 
 ## Template for new tests
 ```markdown
