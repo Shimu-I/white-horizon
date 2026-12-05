@@ -19,6 +19,7 @@ Shimu asked why the game uses plain HTML, CSS and JavaScript, and asked for a cu
 1. **First: TypeScript and Vite.** The rules move to TypeScript and are compared with the recorded rides. The game stays a static site on GitHub Pages.
 2. **Second: a Supabase (Postgres) database** for leaderboards and anonymous ride logs, called straight from the browser with row-level security.
 3. **Third: the ML dashboard** using those logs (play-style grouping, adaptive difficulty).
+The game rules are now TypeScript (update 019); Vite and Three.js are not started.
 The Supabase project exists (see [DATABASE.md](DATABASE.md)); the schema is written but not yet run.
 Three.js can replace the hand-written drawing later as its own update, because rules and drawing are separate.
 

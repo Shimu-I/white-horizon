@@ -69,7 +69,7 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.3 | Automatic tests on GitHub | Done | Passed (Shimu's screenshot) | Passed |
 | U1.4 | Public web link (GitHub Pages) | Done (published) | Cannot open it from here | Passed (laptop and phone) |
 | U1.5 | Package installs | Blocked | Failed | Not needed |
-| U1.6 | Game rules in TypeScript | Not started | | |
+| U1.6 | Game rules in TypeScript | Done (`src/rules/`, compiled with `tsc` 7.0.2; Vite not yet) | Passed (recorded rides, 106 tests, 240 old-vs-new comparisons) | Not tested |
 | U1.7 | Swipe controls for phones | Done | Passed (simulated phone) | Not tested |
 | U1.8 | Faster drawing and graphics settings | Done | Passed (slowed test computer) | Not tested |
 | U1.9 | Path that bends and splits, with a corner map | Done | Passed (browser check and pictures) | Not tested |

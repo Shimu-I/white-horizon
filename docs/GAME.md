@@ -162,7 +162,7 @@ The score never goes below 0.
 | `game/js/random.js` | Repeatable random numbers |
 | `game/js/course.js` | The shape of the trail: bends, width and splits |
 | `game/js/world.js` | Builds obstacles (trees, rocks, snow creatures), ramps, stars, hearts and a free route |
-| `game/js/simulation.js` | Rules, physics, jumps, collisions, score |
+| `src/rules/*.ts` (compiled to `game/js/simulation.js`, `world.js`, `course.js`, `config.js`, `random.js`, `agent.js`) | Rules, physics, jumps, collisions, score, mountains and the AI's eyes, in TypeScript |
 | `game/js/agent.js` | The AI rider: what it sees and does |
 | `game/js/ai-model.js` | The trained model (generated) |
 | `game/js/math.js` | 3D calculations |

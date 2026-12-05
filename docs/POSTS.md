@@ -8,6 +8,18 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 19 — The Game Rules Move to TypeScript
+
+I (Shimu) said "go" on the plan to use a modern stack without Unity. Claude moved the game rules (speed, hills, obstacles, scoring and the AI's eyes) from plain JavaScript to TypeScript. It then **proved nothing changed**: the recorded rides, all the tests, and a direct comparison of the old and new rules on 120 random mountains and 120 random rides all matched exactly. Vite could not be installed in Claude's workspace, so that waits.
+
+**AI / ML idea:** the rules are the environment the AI learned in. Changing the environment silently would invalidate the model, so a port must be a *refactor with proof*, and the AI did not need retraining.
+
+Still playable in a laptop or phone browser with nothing to download: https://shimu-i.github.io/white-horizon/
+
+**Tested by Shimu:** not yet.
+
+---
+
 ## #Update 18 — A Real Database, Locked Down First
 
 I (Shimu) made a free Supabase project, fixed a few settings Claude suggested (project name, a strong password kept private, RLS on) and shared the public URL and key. Claude wrote the tables and the security rules before any game code: players can add a score and read the leaderboard, but nobody with the public key can change or delete anything or read the ride logs. Claude could not run the SQL here, so I am the one who runs it next.
