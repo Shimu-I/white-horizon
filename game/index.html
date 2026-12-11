@@ -100,6 +100,12 @@
     <div id="settings" hidden>
       <fieldset id="settings-controls-box"><legend>Phone controls</legend><div id="settings-controls" class="choices"></div></fieldset>
       <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
+      <fieldset id="settings-share-box"><legend>Share ride stats (anonymous numbers, no name)</legend><div id="settings-share" class="choices"></div></fieldset>
+    </div>
+    <div id="board" hidden>
+      <div id="board-levels" class="choices"></div>
+      <ol id="board-list"></ol>
+      <p id="board-note" role="status"></p>
     </div>
     <dl id="panel-controls">
       <dt>&larr; &rarr;</dt><dd>Steer, spin</dd>
@@ -124,6 +130,7 @@
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
     <button id="settings-button" type="button" class="quiet" hidden>Settings</button>
+    <button id="board-button" type="button" class="quiet" hidden><svg class="icon"><use href="#i-trophy"/></svg><span>Top scores</span></button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -137,6 +144,8 @@
   <script src="js/agent.js"></script>
   <script src="js/ai-model.js"></script>
   <script src="js/quality.js"></script>
+  <script src="js/online-config.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/gestures.js"></script>
   <script src="js/math.js"></script>
@@ -151,7 +160,7 @@
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button', 'board-button']) {
         document.getElementById(id).hidden = true;
       }
     }

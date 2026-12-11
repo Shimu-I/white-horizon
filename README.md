@@ -25,6 +25,7 @@ Full steps are in [How to run](docs/HOW_TO_RUN.md).
 - A corner map of the trail ahead, with the AI rider on it
 - A gentle start, and you control your speed with tuck and brake
 - Stars with sounds, and hearts that give extra lives (3 to start, up to 5)
+- Top scores for each mountain and a Post button (optional online features; the game works offline)
 - Snowmen and yetis as obstacles, as well as trees and rocks
 - Steering, tuck, brake, jumps, ramps and stars
 - Backflips, front flips and spins, with perfect, clean and sketchy landings

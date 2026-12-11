@@ -1,6 +1,6 @@
 # How we build White Horizon: a learning guide
 
-**Last updated:** 2026-12-05 (update 019)
+**Last updated:** 2026-12-11 (update 021)
 
 This guide is for Shimu. It explains **how** we make this game, **how** the AI is trained, and above all
 **why** we do things this way. It is written from two points of view:
@@ -346,6 +346,9 @@ phone, turn it sideways for the wider view. It also works offline from the singl
 | Hearts missing in many mountains | Placement collided with star lines and ramp zones | Tried several spots; tests count them | Procedural content needs tests on many seeds |
 | Slower start changed ramp jump height | Ramp lift depends on speed | Tests set the speed they need | Tests should state their assumptions |
 | Plain JavaScript looked too simple for a portfolio | It was the fastest way to a playable, testable game, and the rules had to stay separate for the AI | Plan: TypeScript and Vite first, then a Supabase database; Unity rejected (017) | Start simple to learn fast, then upgrade the parts that earn it, and write why |
+| How do we add a database without making the game depend on it? | A game that waits for a server is broken whenever the server or the player's connection is | Every call has a 6 second limit, fails quietly, and the game never waits; tests cover no-internet and no-answer (021) | Treat the network as optional until the product really needs it |
+| How do we send data and still respect players? | Ride stats are valuable for ML, but people should know and be able to say no | Anonymous numbers only, no name or id, on by default with a clear switch in Settings; posting a score is always a button press (021) | Collect only what the model needs, and give a visible off switch |
+| Can the game and the database drift apart? | Two places describe the same data | A test reads `schema.sql` and compares the columns the game sends (021) | Turn "remember to keep these in sync" into a failing test |
 | Can we switch language without breaking the rules? | The rules decide the score and what the AI learned, so a rewrite could change them silently | Ported to TypeScript, compiled to the same files, then proved identical three ways (019) | Change one variable at a time, and measure that nothing else moved |
 | The compiler removed an option we used | TypeScript 7 always writes `"use strict"` and rejects `alwaysStrict=false` | Removed the option; the tests and the browser check showed behaviour is unchanged (019) | Read the error, then re-run the checks instead of assuming |
 | A public key is visible to everyone | Any web game sends its key to the browser | Safety comes from row level security: read only the leaderboard, add rows, never change or delete; ride logs are not readable (018) | Never rely on hiding a key; design the rules as if the key is known |

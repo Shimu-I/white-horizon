@@ -5,6 +5,7 @@ It copies play.html alone into an empty folder, like a sandboxed browser sees it
 Needs Python Playwright. Run from the project folder:
     python3 tests/browser_check.py [folder-for-screenshots]
 """
+import json
 import shutil
 import sys
 import tempfile
@@ -18,6 +19,27 @@ alone = Path(tempfile.mkdtemp())
 shutil.copy(project / "play.html", alone)
 page_url = (alone / "play.html").as_uri()
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+
+# The optional online features talk to Supabase. Here a fake one answers, so nothing leaves this computer.
+SUPABASE = "https://zeavxfazglbkoqgqfyak.supabase.co/"
+posted = []
+
+
+def fake_supabase(route):
+    request = route.request
+    headers = {"access-control-allow-origin": "*", "access-control-expose-headers": "content-range",
+               "access-control-allow-headers": "apikey, content-type, prefer, range"}
+    if request.method == "OPTIONS":
+        return route.fulfill(status=204, headers=headers)
+    if request.method == "POST":
+        posted.append((request.url.rsplit("/", 1)[-1], json.loads(request.post_data)))
+        return route.fulfill(status=201, headers=headers, body="")
+    if "select=id" in request.url:
+        return route.fulfill(status=206, headers={**headers, "content-range": "0-0/2"},
+                             content_type="application/json", body="[]")
+    rows = [{"nickname": "Ayla", "score": 2100, "time_s": 70.2}, {"nickname": "<b>Bo</b>", "score": 1500, "time_s": 80}]
+    return route.fulfill(status=200, headers=headers, content_type="application/json", body=json.dumps(rows))
+
 
 STATE = "() => { const s = window.WH.app.simulation.state; return {x: s.x, d: s.d, speed: s.speed, lives: s.lives, status: s.status, time: s.time}; }"
 
@@ -41,6 +63,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("request", lambda r: requests.append(r.url))
+    page.route(SUPABASE + "**", fake_supabase)
     page.goto(page_url)
     page.wait_for_timeout(800)
     shot(page, "1-start")
@@ -108,12 +131,29 @@ with sync_playwright() as p:
     shot(page, "4b-split")
 
     # Place the rider just before the finish line to see it drawn and reached.
-    page.evaluate("() => { const a = window.WH.app.simulation; a.world.obstacles.length = 0; a.state.d = a.config.courseLength - 25; }")
+    page.evaluate("() => { const a = window.WH.app.simulation; a.world.obstacles.length = 0; a.state.d = a.config.courseLength - 25; a.state.time = 70; }")
     page.wait_for_timeout(150)
     shot(page, "5-near-finish")
     page.wait_for_function("() => window.WH.app.screen === 'over'", timeout=60000)
     check(page.evaluate(STATE)["status"] == "finished", "finish line ends the run")
     shot(page, "6-finished")
+
+    # ---------- online: post the score, ride log, leaderboard (a fake Supabase answers) ----------
+    check(page.locator("#submit").is_visible(), "a finished ride offers to post the score")
+    page.click("#submit-button")
+    check(page.locator("#submit-note").inner_text() == "Type a name", "posting without a name asks for one")
+    page.fill("#nick", "")
+    page.click("#nick")
+    page.keyboard.type("Rip")
+    check(page.input_value("#nick") == "Rip" and page.evaluate("() => WH.app.screen") == "over",
+          "typing a name does not trigger game keys (R restarts)")
+    page.click("#submit-button")
+    page.wait_for_function("() => document.getElementById('submit-note').textContent === '#3'", timeout=5000)
+    check(any(t == "scores" and row["nickname"] == "Rip" and row["level"] == "pine" for t, row in posted),
+          "the score is posted with the name and mountain, and the rank is shown")
+    check(any(t == "ride_logs" and row["mode"] == "ride" and row["finished"] for t, row in posted),
+          "anonymous ride stats are sent after a ride")
+    check(not any("nickname" in row for t, row in posted if t == "ride_logs"), "ride stats carry no name")
 
     page.click("#menu-button")
     page.click("#menu-levels button:nth-child(2)")
@@ -176,6 +216,18 @@ with sync_playwright() as p:
     page.click("#menu-modes button:nth-child(1)")
     check(page.locator("#menu-note use[href='#i-trophy']").count() == 1, "best score is shown with a trophy")
     check(page.locator("#logo").is_visible(), "the main menu shows the logo")
+    page.click("#board-button")
+    page.wait_for_function("() => document.querySelectorAll('#board-list li').length === 2", timeout=5000)
+    check("Ayla" in page.locator("#board-list li").first.inner_text() and "2,100" in page.locator("#board-list li").first.inner_text(),
+          "the leaderboard shows names and scores")
+    check(page.locator("#board-list .who b").count() == 0, "a name with markup is shown as plain text")
+    shot(page, "7a-board")
+    page.click("#board-button")
+    check(page.locator("#menu").is_visible() and not page.locator("#board").is_visible(), "Back leaves the leaderboard")
+    page.click("#settings-button")
+    page.click("#settings-share button:nth-child(2)")
+    check(page.evaluate("() => localStorage.getItem('white-horizon-share')") == "off", "sharing ride stats can be turned off")
+    page.click("#settings-button")
 
     page.set_viewport_size({"width": 390, "height": 760})
     page.wait_for_timeout(300)
@@ -203,6 +255,7 @@ with sync_playwright() as p:
     mobile.on("pageerror", lambda e: errors.append(str(e)))
     mobile.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     mobile.on("request", lambda r: requests.append(r.url))
+    mobile.route(SUPABASE + "**", fake_supabase)
     mobile.goto(page_url)
     mobile.evaluate("() => localStorage.clear()")
     mobile.reload()
@@ -353,7 +406,22 @@ with sync_playwright() as p:
     check(chart["y"] + chart["height"] <= boxes[0]["y"], "phone: the map stays clear of the buttons")
     phone.close()
 
-    check(all(u == page_url for u in requests), "only play.html was loaded")
+    check(all(u == page_url or u.startswith(SUPABASE) for u in requests),
+          "only play.html and the optional online calls were loaded")
     check(not errors, f"no browser errors {errors}")
-    check(all(u.startswith("file:") for u in requests), "no internet needed")
+    check(all(u.startswith("file:") or u.startswith(SUPABASE) for u in requests), "no other internet needed")
+
+    # ---------- no internet at all: the game still works and says so ----------
+    offline = browser.new_page(viewport={"width": 1280, "height": 720})
+    offline_errors = []
+    offline.on("pageerror", lambda e: offline_errors.append(str(e)))
+    offline.route(SUPABASE + "**", lambda route: route.abort())
+    offline.goto(page_url)
+    offline.wait_for_timeout(500)
+    offline.click("#board-button")
+    offline.wait_for_function("() => /reach/.test(document.getElementById('board-note').textContent)", timeout=8000)
+    offline.click("#board-button")
+    offline.click("#panel-button")
+    offline.wait_for_timeout(1200)
+    check(offline.evaluate(STATE)["d"] > 1 and not offline_errors, "without internet the game still plays and the board says so")
     browser.close()
