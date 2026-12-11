@@ -1,7 +1,7 @@
 # Database (Supabase / Postgres)
 
-**Status:** the project exists and the schema is written but **not run yet**. The game does not use it yet.
-Nothing here has been tested against a real database (this workspace has no Postgres server).
+**Status:** the project exists and the schema is written but **not run yet**. The game now uses it (update 021) but has only been tested against a fake one.
+Nothing here has been tested against the real database (this workspace has no Postgres server and cannot reach Supabase).
 
 ## Connection details (public on purpose)
 | | |
@@ -44,5 +44,11 @@ Ranges for every number, a nickname of 1 to 16 characters, known mountains only,
 3. Tell Claude what the result says (a green "Success" or the error text). Claude will not mark it passed without that.
 4. Check under **Table Editor** that `scores` and `ride_logs` exist, each showing RLS enabled.
 
+## How the game uses it (update 021)
+- `game/js/online.js` talks to the REST interface with plain `fetch`, sending only the `apikey` header.
+- **Top scores** reads `scores` for one mountain, best first. **Post** inserts one `scores` row (only after a finished Ride, with a name the player typed). **Ride stats** insert one `ride_logs` row per ride; this is on by default and can be switched off in Settings.
+- Every call gives up after 6 seconds and fails quietly. The game never waits for the database.
+- The same limits are checked in the browser first, and `tests/online.test.js` reads `database/schema.sql` so the two cannot drift apart.
+
 ## Next
-The game sends a score and a ride log (offline-safe: if the request fails, the game just carries on) and shows a leaderboard. This comes after the TypeScript step, or sooner if Shimu prefers.
+Run the SQL (T-014), test posting (T-015), then the ML dashboard reads `ride_logs` with a login of Shimu's.

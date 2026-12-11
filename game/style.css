@@ -498,3 +498,38 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
   #panel #panel-button { width: auto; min-height: 46px; margin-top: 2px; padding: 6px 28px; font-size: 18px; }
   #panel button.quiet { margin-top: 2px; padding: 8px 14px; font-size: 14px; }
 }
+
+/* ---------- leaderboard and posting a score ---------- */
+#board { margin-bottom: 6px; }
+#board-list { margin: 10px 0 4px; padding: 0; list-style: none; counter-reset: rank; }
+#board-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 6px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.09);
+  font-size: 17px; font-weight: 600; text-align: left;
+}
+#board-list li::before {
+  counter-increment: rank; content: counter(rank); flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16); font-size: 14px; line-height: 26px; text-align: center;
+}
+#board-list li:nth-child(1)::before { background: #ffc53d; color: #12263a; }
+#board-list li:nth-child(2)::before { background: #c9d6e2; color: #12263a; }
+#board-list li:nth-child(3)::before { background: #d9955a; color: #12263a; }
+#board-list .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board-list b { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+#board-list b .icon { color: #ffc53d; }
+#board-note { min-height: 20px; margin: 4px 0 0; font-size: 15px; color: #c4d6e8; }
+#board-button { display: inline-flex; align-items: center; gap: 8px; }
+
+#submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+#nick {
+  width: 9.5em; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 17px;
+}
+#nick::placeholder { color: #9fb6cc; }
+#submit-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px; border: 0; border-radius: 12px;
+  background: #1f7ae0; color: #fff; font: inherit; font-size: 17px; font-weight: 700;
+}
+#submit-button:disabled { opacity: 0.6; }
+#submit-note { min-width: 3em; font-size: 17px; font-weight: 700; color: #ffd37a; }
+#submit-note.good { color: #7ee0a0; }

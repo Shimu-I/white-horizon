@@ -508,6 +508,41 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
   #panel #panel-button { width: auto; min-height: 46px; margin-top: 2px; padding: 6px 28px; font-size: 18px; }
   #panel button.quiet { margin-top: 2px; padding: 8px 14px; font-size: 14px; }
 }
+
+/* ---------- leaderboard and posting a score ---------- */
+#board { margin-bottom: 6px; }
+#board-list { margin: 10px 0 4px; padding: 0; list-style: none; counter-reset: rank; }
+#board-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 6px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.09);
+  font-size: 17px; font-weight: 600; text-align: left;
+}
+#board-list li::before {
+  counter-increment: rank; content: counter(rank); flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16); font-size: 14px; line-height: 26px; text-align: center;
+}
+#board-list li:nth-child(1)::before { background: #ffc53d; color: #12263a; }
+#board-list li:nth-child(2)::before { background: #c9d6e2; color: #12263a; }
+#board-list li:nth-child(3)::before { background: #d9955a; color: #12263a; }
+#board-list .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board-list b { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+#board-list b .icon { color: #ffc53d; }
+#board-note { min-height: 20px; margin: 4px 0 0; font-size: 15px; color: #c4d6e8; }
+#board-button { display: inline-flex; align-items: center; gap: 8px; }
+
+#submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; }
+#nick {
+  width: 9.5em; min-height: 44px; padding: 6px 12px; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 17px;
+}
+#nick::placeholder { color: #9fb6cc; }
+#submit-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px; border: 0; border-radius: 12px;
+  background: #1f7ae0; color: #fff; font: inherit; font-size: 17px; font-weight: 700;
+}
+#submit-button:disabled { opacity: 0.6; }
+#submit-note { min-width: 3em; font-size: 17px; font-weight: 700; color: #ffd37a; }
+#submit-note.good { color: #7ee0a0; }
 </style>
 </head>
 <body>
@@ -602,6 +637,12 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
     <div id="settings" hidden>
       <fieldset id="settings-controls-box"><legend>Phone controls</legend><div id="settings-controls" class="choices"></div></fieldset>
       <fieldset><legend>Graphics</legend><div id="settings-graphics" class="choices"></div></fieldset>
+      <fieldset id="settings-share-box"><legend>Share ride stats (anonymous numbers, no name)</legend><div id="settings-share" class="choices"></div></fieldset>
+    </div>
+    <div id="board" hidden>
+      <div id="board-levels" class="choices"></div>
+      <ol id="board-list"></ol>
+      <p id="board-note" role="status"></p>
     </div>
     <dl id="panel-controls">
       <dt>&larr; &rarr;</dt><dd>Steer, spin</dd>
@@ -626,6 +667,7 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
     <button id="panel-button" type="button">Start</button>
     <button id="menu-button" type="button" class="quiet" hidden>Main menu</button>
     <button id="settings-button" type="button" class="quiet" hidden>Settings</button>
+    <button id="board-button" type="button" class="quiet" hidden><svg class="icon"><use href="#i-trophy"/></svg><span>Top scores</span></button>
   </div>
 
   <noscript><p class="noscript">White Horizon needs JavaScript.</p></noscript>
@@ -1643,6 +1685,145 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
       get fps() { return fps; }      // 0 until it has been measured
     };
   };
+
+  if (typeof module !== 'undefined') module.exports = WH;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Where the optional online features live. Both values are PUBLIC on purpose: the key can only do
+// what the row level security rules in database/schema.sql allow (see docs/DATABASE.md).
+// Never put the database password or a key starting with sb_secret_ here.
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+  WH.ONLINE_CONFIG = Object.freeze({
+    url: 'https://zeavxfazglbkoqgqfyak.supabase.co',
+    key: 'sb_publishable_MWiSigsVPg9JdRMGjW1NEw_MUoaaxXJ',
+    version: 'update-021'
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+  <script>
+// Optional online features: a leaderboard and anonymous ride logs, through the Supabase REST API
+// with plain fetch. The game never needs them: every call fails quietly and the game carries on.
+// The limits below copy the table checks in database/schema.sql (the database has the last word).
+(function (root) {
+  const WH = root.WH || (root.WH = {});
+
+  const LEVEL_IDS = ['pine', 'ridge', 'peak'];
+  const MIN_TIME = { pine: 35, ridge: 55, peak: 80 };        // a faster finish is not believable
+  const MODES = ['ride', 'race'];
+  const CONTROLS = ['keys', 'swipe', 'buttons'];
+  const GRAPHICS = ['high', 'medium', 'low'];
+
+  const whole = (n, lo, hi) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : lo);
+  const tenths = (n, lo, hi) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : lo);
+
+  // A name for the leaderboard: letters, digits, space . _ - only, 1 to 16 characters, or null.
+  function cleanNickname(text) {
+    const name = String(text === undefined || text === null ? '' : text).normalize('NFKC')
+      .replace(/[^\p{L}\p{M}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+    return name || null;
+  }
+
+  // The row for the leaderboard, or null when it would be refused (not finished, silly time, no name).
+  function scoreRow(level, nickname, state, version) {
+    const name = cleanNickname(nickname);
+    if (!name || !LEVEL_IDS.includes(level) || !state || state.status !== 'finished') return null;
+    if (!(state.score >= 0 && state.score <= 50000)) return null;
+    const time = tenths(state.time, 0, 1800);
+    if (time < MIN_TIME[level]) return null;
+    return {
+      level, nickname: name, score: whole(state.score, 0, 50000), time_s: time,
+      stars: whole(state.stars, 0, 400), falls: whole(state.collisions + state.badLandings, 0, 50),
+      tricks: whole(state.jumps, 0, 400), version: String(version || '').slice(0, 20)
+    };
+  }
+
+  // Anonymous numbers about one ride, for the dashboard. No name and nothing that identifies a person.
+  function rideRow(level, mode, state, extra) {
+    if (!LEVEL_IDS.includes(level) || !MODES.includes(mode) || !state) return null;
+    if (!CONTROLS.includes(extra.controls) || !GRAPHICS.includes(extra.graphics)) return null;
+    return {
+      level, mode, finished: state.status === 'finished',
+      time_s: tenths(state.time, 0, 3600), distance_m: tenths(state.d, 0, 2500),
+      score: whole(state.score, 0, 50000), stars: whole(state.stars, 0, 400),
+      hearts: whole(state.hearts, 0, 50), falls: whole(state.collisions + state.badLandings, 0, 50),
+      tricks: whole(state.jumps, 0, 400), controls: extra.controls, graphics: extra.graphics,
+      version: String(extra.version || '').slice(0, 20)
+    };
+  }
+
+  // options: { url, key, fetch, timeoutMs }. Every method returns a promise that never rejects.
+  function createOnline(options) {
+    const { url, key, fetch: fetchFn } = options || {};
+    const timeoutMs = (options && options.timeoutMs) || 6000;
+    const enabled = Boolean(url && key && typeof fetchFn === 'function');
+
+    // Sends one request. Returns the response, or null when there is no connection or it took too long.
+    async function send(path, init) {
+      if (!enabled) return null;
+      const controller = typeof AbortController === 'undefined' ? null : new AbortController();
+      const timer = setTimeout(() => { if (controller) controller.abort(); }, timeoutMs);
+      try {
+        // Only the "apikey" header: publishable keys are not login tokens.
+        return await fetchFn(`${url}/rest/v1/${path}`, Object.assign({}, init, {
+          headers: Object.assign({ apikey: key }, init.headers),
+          signal: controller ? controller.signal : undefined
+        }));
+      } catch (error) {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    const post = (table, row) => send(table, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(row)
+    });
+
+    // The best scores on one mountain: { ok, rows: [{ nickname, score, time }] }.
+    async function topScores(level, limit = 10) {
+      if (!LEVEL_IDS.includes(level)) return { ok: false, rows: [] };
+      const res = await send(`scores?level=eq.${level}&select=nickname,score,time_s` +
+        `&order=score.desc,created_at.asc&limit=${whole(limit, 1, 50)}`, { method: 'GET', headers: {} });
+      if (!res || !res.ok) return { ok: false, rows: [] };
+      try {
+        const data = await res.json();
+        const rows = (Array.isArray(data) ? data : [])
+          .filter((r) => r && typeof r.nickname === 'string' && Number.isFinite(r.score))
+          .map((r) => ({ nickname: r.nickname.slice(0, 16), score: r.score, time: Number(r.time_s) || 0 }));
+        return { ok: true, rows };
+      } catch (error) {
+        return { ok: false, rows: [] };
+      }
+    }
+
+    // Adds one score. Returns { ok, rank } where rank is 1 for the best (or null when unknown).
+    async function submitScore(row) {
+      if (!row) return { ok: false, rank: null };
+      const res = await post('scores', row);
+      if (!res || !res.ok) return { ok: false, rank: null };
+      let rank = null;
+      const better = await send(`scores?level=eq.${row.level}&score=gt.${row.score}&select=id&limit=1`,
+        { method: 'GET', headers: { Prefer: 'count=exact', Range: '0-0' } });
+      const range = better && better.headers && better.headers.get && better.headers.get('content-range');
+      const total = range && /\/(\d+)$/.exec(range);
+      if (total) rank = Number(total[1]) + 1;
+      return { ok: true, rank };
+    }
+
+    async function logRide(row) {
+      if (!row) return { ok: false };
+      const res = await post('ride_logs', row);
+      return { ok: Boolean(res && res.ok) };
+    }
+
+    return { enabled, topScores, submitScore, logRide };
+  }
+
+  WH.online = { createOnline, scoreRow, rideRow, cleanNickname, LEVEL_IDS, MIN_TIME };
 
   if (typeof module !== 'undefined') module.exports = WH;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -4136,13 +4317,20 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
   let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
   const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
   const swiping = () => controls === 'swipe';
+  // Optional online features (leaderboard and anonymous ride stats). The game works without them.
+  const online = WH.online.createOnline(Object.assign({}, WH.ONLINE_CONFIG, {
+    fetch: typeof window.fetch === 'function' ? (...args) => window.fetch(...args) : null
+  }));
+  let sharing = read('white-horizon-share') !== 'off';
 
   let panelParts = {};
   let settingsOpen = false;
+  let boardOpen = false;
 
   function showPanel(title, text, buttonText, parts = {}) {
     panelParts = parts;
     settingsOpen = false;
+    boardOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
     byId('result').hidden = !parts.result;
@@ -4164,14 +4352,17 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
   // The settings page takes the place of the menu and the control help.
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
-    byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
-    byId('logo').toggleAttribute('hidden', settingsOpen || !panelParts.menu);
-    byId('settings-button').hidden = !panelParts.settings;
+    byId('board').hidden = !boardOpen;
+    byId('menu').hidden = !panelParts.menu || settingsOpen || boardOpen;
+    byId('panel-text').hidden = settingsOpen || boardOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
+    byId('logo').toggleAttribute('hidden', settingsOpen || boardOpen || !panelParts.menu);
+    byId('settings-button').hidden = !panelParts.settings || boardOpen;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
-    showControls(panelParts.controls && !settingsOpen);
+    byId('board-button').hidden = !(panelParts.menu && online.enabled) || settingsOpen;
+    byId('board-button').querySelector('span').textContent = boardOpen ? 'Back' : 'Top scores';
+    showControls(panelParts.controls && !settingsOpen && !boardOpen);
     const speed = byId('panel-speed');
-    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen);
+    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen && !boardOpen);
     speed.textContent = `Drawing speed: ${quality.fps} pictures per second ` +
       `(graphics: ${quality.settings.id})`;
   }
@@ -4318,6 +4509,13 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
       releaseTouch();
       drawSettings();
     });
+    byId('settings-share-box').hidden = !online.enabled;
+    const shares = [{ id: 'on', name: 'On', icons: ['i-sound-on'] }, { id: 'off', name: 'Off', icons: ['i-sound-off'] }];
+    choices(byId('settings-share'), shares, sharing ? 0 : 1, (i) => {
+      sharing = shares[i].id === 'on';
+      save('white-horizon-share', sharing ? 'on' : 'off');
+      drawSettings();
+    });
     const looks = [{ id: 'auto', name: 'Auto', note: 'adjusts itself' },
       { id: 'smooth', name: 'Smooth', note: 'for slower devices' },
       { id: 'sharp', name: 'Sharp', note: 'most detail' }];
@@ -4461,7 +4659,93 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
       (versus ? `<div class="versus">${versus}</div>` : '');
     byId('popup').hidden = true;
     showPanel(title, '', 'Ride again', { back: true, speed: true, result: true });
+    shareRide(s);
   }
+
+  // After a ride: send anonymous numbers (if sharing is on) and offer to post a finished score.
+  function shareRide(s) {
+    if (watching() || !online.enabled) return;
+    const level = WH.LEVELS[choice.level].id;
+    if (sharing) {
+      online.logRide(WH.online.rideRow(level, choice.mode, s, {
+        controls: touchScreen ? controls : 'keys', graphics: quality.settings.id,
+        version: WH.ONLINE_CONFIG.version
+      }));
+    }
+    if (choice.mode !== 'ride' || !WH.online.scoreRow(level, 'x', s, '')) return;
+    const box = document.createElement('div');
+    box.id = 'submit';
+    const input = document.createElement('input');
+    input.id = 'nick';
+    input.maxLength = 16;
+    input.placeholder = 'Name';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Your name for the top scores');
+    input.value = read('white-horizon-name') || '';
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.id = 'submit-button';
+    send.append(iconEl('i-trophy'), document.createTextNode('Post'));
+    const note = document.createElement('span');
+    note.id = 'submit-note';
+    note.setAttribute('role', 'status');
+    box.append(input, send, note);
+    byId('result').append(box);
+    send.addEventListener('click', async () => {
+      const row = WH.online.scoreRow(level, input.value, s, WH.ONLINE_CONFIG.version);
+      if (!row) { note.textContent = 'Type a name'; input.focus(); return; }
+      send.disabled = true;
+      note.textContent = '\u2026';
+      const result = await online.submitScore(row);
+      if (result.ok) {
+        save('white-horizon-name', row.nickname);
+        input.disabled = true;
+        note.textContent = result.rank ? `#${result.rank}` : 'Posted!';
+        note.className = 'good';
+      } else {
+        send.disabled = false;
+        note.textContent = 'No connection. Try again';
+      }
+    });
+  }
+
+  // ---------- leaderboard ----------
+  let boardLevel = 0;
+  let boardAsked = 0;
+
+  function drawBoard() {
+    const asked = ++boardAsked;
+    choices(byId('board-levels'), WH.LEVELS.map((l, i) => ({
+      name: l.name, icons: Array(i + 1).fill('i-peak'), label: l.name
+    })), boardLevel, (i) => { boardLevel = i; drawBoard(); });
+    const list = byId('board-list');
+    const note = byId('board-note');
+    list.textContent = '';
+    note.textContent = 'Loading\u2026';
+    online.topScores(WH.LEVELS[boardLevel].id).then((result) => {
+      if (asked !== boardAsked || !boardOpen) return;       // a newer request or another page is showing
+      note.textContent = result.ok ? (result.rows.length ? '' : 'No scores yet. Be the first!')
+        : 'Can\u2019t reach the leaderboard. You can still play.';
+      result.rows.forEach((row, i) => {
+        const item = document.createElement('li');
+        const who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = row.nickname;                      // text, never markup
+        const points = document.createElement('b');
+        points.append(iconEl('i-trophy'), row.score.toLocaleString('en'));
+        item.append(who, points);
+        item.dataset.rank = String(i + 1);
+        list.append(item);
+      });
+    });
+  }
+
+  byId('board-button').addEventListener('click', () => {
+    boardOpen = !boardOpen;
+    if (boardOpen) drawBoard();
+    arrangePanel();
+    panel.scrollTop = 0;
+  });
 
   byId('settings-button').addEventListener('click', () => {
     settingsOpen = !settingsOpen;
@@ -4481,6 +4765,7 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
 
   window.addEventListener('keydown', (event) => {
     if (screen === 'error' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target && event.target.tagName === 'INPUT') return;      // typing a name
     if (screen === 'playing' && GAME_KEYS.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
@@ -4837,7 +5122,7 @@ legend { color: #b9cde3; font-size: 14px; font-weight: 600; }
     if (!window.WH) {
       document.getElementById('panel-text').textContent =
         'The game files could not load. Open play.html in the main project folder instead.';
-      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button']) {
+      for (const id of ['panel-button', 'panel-controls', 'panel-swipe', 'panel-touch', 'menu', 'settings-button', 'board-button']) {
         document.getElementById(id).hidden = true;
       }
     }

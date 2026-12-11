@@ -8,6 +8,18 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 21 — Leaderboard, Posting Scores and Ride Stats
+
+I (Shimu) said "build this fully" and asked for a good database and a good framework. Claude connected the game to my Supabase database: a **Top scores** page for each mountain, a **Post** button after a finished ride, and anonymous ride stats that are on by default and can be switched off in Settings. If the internet or the database is down the game just carries on, and Claude tested that. Claude tested everything against a **fake** database because it cannot reach my real one yet. I still need to run the SQL and try posting a score.
+
+**AI / ML idea:** ride stats are the future training data for player grouping and adaptive difficulty. Sending only anonymous numbers, with an off switch, is the data-collection rule for the project. A test also checks that what the game sends matches the database tables.
+
+Play it in a laptop or phone browser with nothing to download: https://shimu-i.github.io/white-horizon/
+
+**Tested by Shimu:** not yet (T-014 and T-015).
+
+---
+
 ## #Update 19 — The Game Rules Move to TypeScript
 
 I (Shimu) said "go" on the plan to use a modern stack without Unity. Claude moved the game rules (speed, hills, obstacles, scoring and the AI's eyes) from plain JavaScript to TypeScript. It then **proved nothing changed**: the recorded rides, all the tests, and a direct comparison of the old and new rules on 120 random mountains and 120 random rides all matched exactly. Vite could not be installed in Claude's workspace, so that waits.

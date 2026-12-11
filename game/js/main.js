@@ -43,13 +43,20 @@
   let controls = read('white-horizon-controls') === 'buttons' ? 'buttons' : 'swipe';
   const quality = WH.createQuality(read('white-horizon-graphics'), touchScreen);
   const swiping = () => controls === 'swipe';
+  // Optional online features (leaderboard and anonymous ride stats). The game works without them.
+  const online = WH.online.createOnline(Object.assign({}, WH.ONLINE_CONFIG, {
+    fetch: typeof window.fetch === 'function' ? (...args) => window.fetch(...args) : null
+  }));
+  let sharing = read('white-horizon-share') !== 'off';
 
   let panelParts = {};
   let settingsOpen = false;
+  let boardOpen = false;
 
   function showPanel(title, text, buttonText, parts = {}) {
     panelParts = parts;
     settingsOpen = false;
+    boardOpen = false;
     byId('panel-title').textContent = title;
     byId('panel-text').textContent = text;
     byId('result').hidden = !parts.result;
@@ -71,14 +78,17 @@
   // The settings page takes the place of the menu and the control help.
   function arrangePanel() {
     byId('settings').hidden = !settingsOpen;
-    byId('menu').hidden = !panelParts.menu || settingsOpen;
-    byId('panel-text').hidden = settingsOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
-    byId('logo').toggleAttribute('hidden', settingsOpen || !panelParts.menu);
-    byId('settings-button').hidden = !panelParts.settings;
+    byId('board').hidden = !boardOpen;
+    byId('menu').hidden = !panelParts.menu || settingsOpen || boardOpen;
+    byId('panel-text').hidden = settingsOpen || boardOpen || Boolean(panelParts.menu) || !byId('panel-text').textContent;
+    byId('logo').toggleAttribute('hidden', settingsOpen || boardOpen || !panelParts.menu);
+    byId('settings-button').hidden = !panelParts.settings || boardOpen;
     byId('settings-button').textContent = settingsOpen ? 'Back' : 'Settings';
-    showControls(panelParts.controls && !settingsOpen);
+    byId('board-button').hidden = !(panelParts.menu && online.enabled) || settingsOpen;
+    byId('board-button').querySelector('span').textContent = boardOpen ? 'Back' : 'Top scores';
+    showControls(panelParts.controls && !settingsOpen && !boardOpen);
     const speed = byId('panel-speed');
-    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen);
+    speed.hidden = !(panelParts.speed && quality.fps && !settingsOpen && !boardOpen);
     speed.textContent = `Drawing speed: ${quality.fps} pictures per second ` +
       `(graphics: ${quality.settings.id})`;
   }
@@ -225,6 +235,13 @@
       releaseTouch();
       drawSettings();
     });
+    byId('settings-share-box').hidden = !online.enabled;
+    const shares = [{ id: 'on', name: 'On', icons: ['i-sound-on'] }, { id: 'off', name: 'Off', icons: ['i-sound-off'] }];
+    choices(byId('settings-share'), shares, sharing ? 0 : 1, (i) => {
+      sharing = shares[i].id === 'on';
+      save('white-horizon-share', sharing ? 'on' : 'off');
+      drawSettings();
+    });
     const looks = [{ id: 'auto', name: 'Auto', note: 'adjusts itself' },
       { id: 'smooth', name: 'Smooth', note: 'for slower devices' },
       { id: 'sharp', name: 'Sharp', note: 'most detail' }];
@@ -368,7 +385,93 @@
       (versus ? `<div class="versus">${versus}</div>` : '');
     byId('popup').hidden = true;
     showPanel(title, '', 'Ride again', { back: true, speed: true, result: true });
+    shareRide(s);
   }
+
+  // After a ride: send anonymous numbers (if sharing is on) and offer to post a finished score.
+  function shareRide(s) {
+    if (watching() || !online.enabled) return;
+    const level = WH.LEVELS[choice.level].id;
+    if (sharing) {
+      online.logRide(WH.online.rideRow(level, choice.mode, s, {
+        controls: touchScreen ? controls : 'keys', graphics: quality.settings.id,
+        version: WH.ONLINE_CONFIG.version
+      }));
+    }
+    if (choice.mode !== 'ride' || !WH.online.scoreRow(level, 'x', s, '')) return;
+    const box = document.createElement('div');
+    box.id = 'submit';
+    const input = document.createElement('input');
+    input.id = 'nick';
+    input.maxLength = 16;
+    input.placeholder = 'Name';
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', 'Your name for the top scores');
+    input.value = read('white-horizon-name') || '';
+    const send = document.createElement('button');
+    send.type = 'button';
+    send.id = 'submit-button';
+    send.append(iconEl('i-trophy'), document.createTextNode('Post'));
+    const note = document.createElement('span');
+    note.id = 'submit-note';
+    note.setAttribute('role', 'status');
+    box.append(input, send, note);
+    byId('result').append(box);
+    send.addEventListener('click', async () => {
+      const row = WH.online.scoreRow(level, input.value, s, WH.ONLINE_CONFIG.version);
+      if (!row) { note.textContent = 'Type a name'; input.focus(); return; }
+      send.disabled = true;
+      note.textContent = '\u2026';
+      const result = await online.submitScore(row);
+      if (result.ok) {
+        save('white-horizon-name', row.nickname);
+        input.disabled = true;
+        note.textContent = result.rank ? `#${result.rank}` : 'Posted!';
+        note.className = 'good';
+      } else {
+        send.disabled = false;
+        note.textContent = 'No connection. Try again';
+      }
+    });
+  }
+
+  // ---------- leaderboard ----------
+  let boardLevel = 0;
+  let boardAsked = 0;
+
+  function drawBoard() {
+    const asked = ++boardAsked;
+    choices(byId('board-levels'), WH.LEVELS.map((l, i) => ({
+      name: l.name, icons: Array(i + 1).fill('i-peak'), label: l.name
+    })), boardLevel, (i) => { boardLevel = i; drawBoard(); });
+    const list = byId('board-list');
+    const note = byId('board-note');
+    list.textContent = '';
+    note.textContent = 'Loading\u2026';
+    online.topScores(WH.LEVELS[boardLevel].id).then((result) => {
+      if (asked !== boardAsked || !boardOpen) return;       // a newer request or another page is showing
+      note.textContent = result.ok ? (result.rows.length ? '' : 'No scores yet. Be the first!')
+        : 'Can\u2019t reach the leaderboard. You can still play.';
+      result.rows.forEach((row, i) => {
+        const item = document.createElement('li');
+        const who = document.createElement('span');
+        who.className = 'who';
+        who.textContent = row.nickname;                      // text, never markup
+        const points = document.createElement('b');
+        points.append(iconEl('i-trophy'), row.score.toLocaleString('en'));
+        item.append(who, points);
+        item.dataset.rank = String(i + 1);
+        list.append(item);
+      });
+    });
+  }
+
+  byId('board-button').addEventListener('click', () => {
+    boardOpen = !boardOpen;
+    if (boardOpen) drawBoard();
+    arrangePanel();
+    panel.scrollTop = 0;
+  });
 
   byId('settings-button').addEventListener('click', () => {
     settingsOpen = !settingsOpen;
@@ -388,6 +491,7 @@
 
   window.addEventListener('keydown', (event) => {
     if (screen === 'error' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target && event.target.tagName === 'INPUT') return;      // typing a name
     if (screen === 'playing' && GAME_KEYS.includes(event.code)) {
       event.preventDefault();
       keys.add(event.code);
