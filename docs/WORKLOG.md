@@ -6,16 +6,16 @@ It is updated with **every** change to the project.
 ## Right now
 **Last updated:** 2026-12-04
 
-**Last done:** update 021: leaderboard, posting a score and anonymous ride stats in the game (fake-network tests only; real database not tested). Before it, update 019: the game rules are now TypeScript, proved identical to before. Before it, update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
+**Last done:** update 022: the real database exists and is checked; the game points at it. Before it, update 021: leaderboard, posting a score and anonymous ride stats in the game (fake-network tests only; real database not tested). Before it, update 019: the game rules are now TypeScript, proved identical to before. Before it, update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
-0. Shimu runs `database/schema.sql` in the Supabase SQL Editor (T-014), then tests posting a score (T-015). Until then the online features cannot work. **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9). Rules are already TypeScript (U1.6).
+0. Shimu tests posting a score and the leaderboard on the web link (T-015). The database is ready (T-014 done by Claude through the connector). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9). Rules are already TypeScript (U1.6).
 1. Fix what Shimu reports from T-012, T-011, T-009 and T-010. (The phone swipe works for her now, T-013.)
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
 3. After package downloads are allowed (new chat): TypeScript rules checked against the recorded rides.
 
 **Waiting on Shimu:**
-- T-015: after T-014, post a score from the phone and the laptop and open Top scores.
+- T-015: post a score from the phone and the laptop and open Top scores.
 - T-014: run the SQL in Supabase and report the result.
 - T-012 (start, hearts, creatures, sound, display) and T-011 (tricks) on the laptop and the phone.
 - T-009 and T-010, with the drawing speed shown on the pause screen; phone browser.
@@ -23,6 +23,13 @@ It is updated with **every** change to the project.
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 022: real database created and checked (2026-12-19)
+- **Shimu did:** connected the Supabase connector (it could only see the BorrowBuddy organization) and said "then create a new".
+- **Claude did:** created the free project `white-horizon-game` (Seoul), applied the schema, checked rights and refusals as the public role (rolled back), ran the security advisor (clean), pointed the game at it.
+- **Checked by Claude:** 117 tests; browser check with a fake Supabase.
+- **Not checked:** a real request from a browser (this workspace cannot reach Supabase); her devices.
+- **Details:** [update 022](updates/022-real-database-applied.md)
 
 ### 021: leaderboard, posting a score, anonymous ride stats (2026-12-11)
 - **Asked by Shimu:** "build this fully", and "a good database and a good framework".

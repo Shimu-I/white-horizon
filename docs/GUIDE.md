@@ -1,6 +1,6 @@
 # How we build White Horizon: a learning guide
 
-**Last updated:** 2026-12-11 (update 021)
+**Last updated:** 2026-12-19 (update 022)
 
 This guide is for Shimu. It explains **how** we make this game, **how** the AI is trained, and above all
 **why** we do things this way. It is written from two points of view:
@@ -346,6 +346,8 @@ phone, turn it sideways for the wider view. It also works offline from the singl
 | Hearts missing in many mountains | Placement collided with star lines and ramp zones | Tried several spots; tests count them | Procedural content needs tests on many seeds |
 | Slower start changed ramp jump height | Ramp lift depends on speed | Tests set the speed they need | Tests should state their assumptions |
 | Plain JavaScript looked too simple for a portfolio | It was the fastest way to a playable, testable game, and the rules had to stay separate for the AI | Plan: TypeScript and Vite first, then a Supabase database; Unity rejected (017) | Start simple to learn fast, then upgrade the parts that earn it, and write why |
+| The connector could not see the right project | It was approved for one organization only, and a second account was empty | Created a new project where the connector could work, then verified it instead of trusting it (022) | Check what a tool can see before acting, and verify results on the real system, not only in tests |
+| How do we know the database rules really work? | Policies on paper can be wrong | Tested as the public role inside a transaction that is rolled back: good rows in, bad rows refused, reads and edits refused, no leftovers (022) | Test security by trying to break it |
 | How do we add a database without making the game depend on it? | A game that waits for a server is broken whenever the server or the player's connection is | Every call has a 6 second limit, fails quietly, and the game never waits; tests cover no-internet and no-answer (021) | Treat the network as optional until the product really needs it |
 | How do we send data and still respect players? | Ride stats are valuable for ML, but people should know and be able to say no | Anonymous numbers only, no name or id, on by default with a clear switch in Settings; posting a score is always a button press (021) | Collect only what the model needs, and give a visible off switch |
 | Can the game and the database drift apart? | Two places describe the same data | A test reads `schema.sql` and compares the columns the game sends (021) | Turn "remember to keep these in sync" into a failing test |

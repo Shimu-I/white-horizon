@@ -1,14 +1,16 @@
 # Database (Supabase / Postgres)
 
-**Status:** the project exists and the schema is written but **not run yet**. The game now uses it (update 021) but has only been tested against a fake one.
-Nothing here has been tested against the real database (this workspace has no Postgres server and cannot reach Supabase).
+**Status:** the schema is **applied** and checked on the real database (update 022). The game uses it (update 021). The browser-to-database request has not been tested yet: this workspace cannot reach Supabase, so Shimu's test T-015 is the first real end-to-end check.
+
+**Which project:** `white-horizon-game`, created on 2026-12-19 by Claude through the Supabase connector, free plan, Seoul, in the **BorrowBuddy** organization (the only one the connector could see). The earlier project `white-horizon` (URL `zeavxfazglbkoqgqfyak`) was never given the SQL and is not used. It can be deleted or left.
 
 ## Connection details (public on purpose)
 | | |
 |---|---|
-| Project URL | `https://zeavxfazglbkoqgqfyak.supabase.co` |
-| Public key | `sb_publishable_MWiSigsVPg9JdRMGjW1NEw_MUoaaxXJ` |
-| Region | Northeast Asia (Seoul) |
+| Project URL | `https://ukzjjxrbvqnhfoxhgdrs.supabase.co` |
+| Public key | `sb_publishable_cPmPVdXx4NhwL-BHXMtIKA_hi9EtInL` |
+| Region | Northeast Asia (Seoul) (`ap-northeast-2`) |
+| Project id | `ukzjjxrbvqnhfoxhgdrs` |
 
 The public ("publishable") key is meant to sit inside the game. It is safe **only because** row level security limits what it can do.
 Never put the database password or a key that starts with `sb_secret_` (or `service_role`) in the repository or in chat.
@@ -38,7 +40,17 @@ Ranges for every number, a nickname of 1 to 16 characters, known mountains only,
 - There is no rate limit of our own yet. Supabase has its own limits, and a limit per player is a later task.
 - Not tested: the SQL has not been run, and no row has been inserted.
 
-## How to apply it (Shimu)
+## What was checked on the real database (2026-12-19, by Claude through the connector)
+- Row level security is on for both tables.
+- The public role (`anon`) has only INSERT on `ride_logs` and INSERT + SELECT on `scores`.
+- As `anon`, inside a transaction that was rolled back: a good score was accepted; a 40 s Horizon Peak time and an empty name were refused; a ride log was accepted; ride logs could not be read; update and delete were refused. After the rollback both tables had 0 rows.
+- Supabase's security advisor: no warnings.
+- Not checked: a real request from a browser with the public key, and anything on Shimu's devices.
+
+## How the schema was applied
+Claude applied `database/schema.sql` as one migration (`white_horizon_schema`) with the connector.
+
+## How to apply it by hand (if ever needed)
 1. Open the Supabase project, then **SQL Editor**, then **New query**.
 2. Paste all of [`database/schema.sql`](../database/schema.sql) and press **Run**.
 3. Tell Claude what the result says (a green "Success" or the error text). Claude will not mark it passed without that.

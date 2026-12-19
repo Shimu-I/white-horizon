@@ -88,7 +88,7 @@ Details are in [ROADMAP.md](ROADMAP.md). Each stage gets its own task table when
 | U1.22 | Sharper picture on phones ("medium" draws 1.5 pixels per CSS pixel) | Done | Passed (tests); sharpness not measured on a real phone | Not tested |
 | U1.23 | Swipe controls work on Shimu's Huawei Y6 Pro | Done (no code change; cause unknown) | Not reproduced on a simulated phone | Passed (Shimu's report, 2026-12-05; failed on 2026-12-04) |
 | U9.1 | Decision: Supabase database, order TypeScript then database then dashboard | Done (documents only) | Reviewed | Decided by Shimu |
-| U9.2 | Supabase project, tables and security rules written | Done (not run) | Not run (no Postgres here) | Not tested |
+| U9.2 | Supabase project, tables and security rules | Done (applied 2026-12-19 in `white-horizon-game`) | Passed on the real database (rights, refusals, advisor) | Not tested |
 | U9.3 | Game sends scores and ride logs, shows a leaderboard | Done in the game (needs the SQL run) | Passed with a fake database; real database not tested | Not tested |
 
 ## Rule

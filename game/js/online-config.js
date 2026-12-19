@@ -4,8 +4,8 @@
 (function (root) {
   const WH = root.WH || (root.WH = {});
   WH.ONLINE_CONFIG = Object.freeze({
-    url: 'https://zeavxfazglbkoqgqfyak.supabase.co',
-    key: 'sb_publishable_MWiSigsVPg9JdRMGjW1NEw_MUoaaxXJ',
-    version: 'update-021'
+    url: 'https://ukzjjxrbvqnhfoxhgdrs.supabase.co',
+    key: 'sb_publishable_cPmPVdXx4NhwL-BHXMtIKA_hi9EtInL',
+    version: 'update-022'
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

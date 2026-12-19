@@ -79,6 +79,8 @@ Fill this in during T-001.
 | C-054 | Browser check with the compiled rules | Claude | 2026-12-05 | Passed (57 checks) |
 | C-055 | Automatic tests with the online code (117) | Claude | 2026-12-11 | Passed |
 | C-056 | Browser check with a fake Supabase (68 checks) | Claude | 2026-12-11 | Passed |
+| C-057 | Schema applied on the real database; rights, bad rows refused, ride logs unreadable, update/delete refused (as `anon`, rolled back) | Claude | 2026-12-19 | Passed |
+| C-058 | Supabase security advisor | Claude | 2026-12-19 | No warnings |
 | C-047 | Repeat AI training of seed 1 | Claude | 2026-12-04 | Passed (same model) |
 | T-001 | Ubuntu laptop readiness | Shimu | | Not tested |
 | T-002 | Play the core game | Shimu | 2026-11-27 | Partly checked: opens and displays; other lines open |
@@ -337,14 +339,14 @@ Laptop and phone. Reload the web link, or `git pull` and open `play.html`. Turn 
 **Notes:**
 
 ## T-015: post a score and see the leaderboard
-Needs T-014 done first.
+The database is ready (T-014 was done by Claude on 2026-12-19 through the connector). Use the web link after the workflow publishes, or `play.html` after `git pull`.
 Steps: finish a ride on Pine Valley in Ride mode, type a name, press Post. Then go to the main menu and press Top scores.
 Expected result: after Post you see a rank like #1; Top scores lists your name and score. With airplane mode on, Post says "No connection. Try again" and the game still works.
 Result: Not tested
 Date:
 What happened:
 
-## T-014: run the database SQL
+## T-014: run the database SQL (done by Claude through the connector on 2026-12-19; Shimu's own run is no longer needed)
 Steps: Supabase project > SQL Editor > New query > paste `database/schema.sql` > Run. Then Table Editor.
 Expected result: "Success"; tables `scores` and `ride_logs` exist with RLS enabled.
 Result: Not tested

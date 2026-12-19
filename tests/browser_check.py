@@ -21,7 +21,7 @@ page_url = (alone / "play.html").as_uri()
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 # The optional online features talk to Supabase. Here a fake one answers, so nothing leaves this computer.
-SUPABASE = "https://zeavxfazglbkoqgqfyak.supabase.co/"
+SUPABASE = "https://ukzjjxrbvqnhfoxhgdrs.supabase.co/"
 posted = []
 
 
