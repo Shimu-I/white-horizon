@@ -8,6 +8,18 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 22 — The Real Database Goes Live
+
+I (Shimu) connected Supabase to Claude, and after a few wrong turns (an empty second account, a connector that could only see one organization) I told Claude to create a new project. Claude made it, applied the tables, then tried to break the security as a normal player would: impossible times and empty names were refused, nobody could read the ride logs or change scores, and the security check came back clean. The test rows were rolled back. Claude could not send a real request from a browser, so I still need to post a score myself.
+
+**AI / ML idea:** before you trust a data pipeline, test the rules by attacking them. Clean data in means a model you can trust later.
+
+Play it in a laptop or phone browser with nothing to download: https://shimu-i.github.io/white-horizon/
+
+**Tested by Shimu:** not yet (T-015).
+
+---
+
 ## #Update 21 — Leaderboard, Posting Scores and Ride Stats
 
 I (Shimu) said "build this fully" and asked for a good database and a good framework. Claude connected the game to my Supabase database: a **Top scores** page for each mountain, a **Post** button after a finished ride, and anonymous ride stats that are on by default and can be switched off in Settings. If the internet or the database is down the game just carries on, and Claude tested that. Claude tested everything against a **fake** database because it cannot reach my real one yet. I still need to run the SQL and try posting a score.
