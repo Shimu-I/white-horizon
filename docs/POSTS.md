@@ -8,6 +8,16 @@ Shimu's own reports. For the full story and the reasons, read [GUIDE.md](GUIDE.m
 
 ---
 
+## #Update 23 — A New Home for the Database
+
+I (Shimu) moved this project to a new Supabase account and asked Claude to check. The first look showed an empty account, so Claude asked before building anything. After my yes it created a new free project, added the same two tables and attacked its own rules as a normal player would: a fake 5-second finish was refused, the ride logs could not be read, scores could not be changed. All test rows were rolled back and the security check was clean. Claude still cannot send a request from a real browser, so I need to post a score myself.
+
+**AI / ML idea:** move the data, not the rules. The same tested schema on a new server means the data pipeline stays trustworthy.
+
+**Tested by Shimu:** not yet.
+
+---
+
 ## #Update 22 — The Real Database Goes Live
 
 I (Shimu) connected Supabase to Claude, and after a few wrong turns (an empty second account, a connector that could only see one organization) I told Claude to create a new project. Claude made it, applied the tables, then tried to break the security as a normal player would: impossible times and empty names were refused, nobody could read the ride logs or change scores, and the security check came back clean. The test rows were rolled back. Claude could not send a real request from a browser, so I still need to post a score myself.

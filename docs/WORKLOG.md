@@ -4,11 +4,12 @@ Read this first. It says what was done last and what is planned next.
 It is updated with **every** change to the project.
 
 ## Right now
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-31
 
-**Last done:** update 022: the real database exists and is checked; the game points at it. Before it, update 021: leaderboard, posting a score and anonymous ride stats in the game (fake-network tests only; real database not tested). Before it, update 019: the game rules are now TypeScript, proved identical to before. Before it, update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
+**Last done:** update 023: the database moved to Shimu's new Supabase account (new project, same tables, checked, game points at it). The moving-obstacles work from before a workspace restart was lost; it will be redone as update 024. Before it, update 022: the real database exists and is checked; the game points at it. Before it, update 021: leaderboard, posting a score and anonymous ride stats in the game (fake-network tests only; real database not tested). Before it, update 019: the game rules are now TypeScript, proved identical to before. Before it, update 018: Supabase project made by Shimu; schema and rules written (not run yet). Before it, update 017: decided and wrote down the plan for TypeScript and Vite, then a Supabase database (no Unity). No game code changed. Update 016 before it: start screen with a logo, sharper phone picture; swipe problem on Shimu's phone not yet found.
 
 **Planned next:**
+-1. Update 024: moving obstacles + AI retraining, then inventory, then the visible AI, then a new, nicer 3D character (Shimu sent a character prompt; the game has no Three.js, so it will be written for the game's own drawing code; to be agreed first).
 0. Shimu tests posting a score and the leaderboard on the web link (T-015). The database is ready (T-014 done by Claude through the connector). **Blocked on Shimu:** allow package downloads (then a new chat) to start U1.6 (TypeScript and Vite). Then the game sends scores (U9). Rules are already TypeScript (U1.6).
 1. Fix what Shimu reports from T-012, T-011, T-009 and T-010. (The phone swipe works for her now, T-013.)
 2. Keep [GUIDE.md](GUIDE.md) and [POSTS.md](POSTS.md) up to date with every significant update.
@@ -23,6 +24,12 @@ It is updated with **every** change to the project.
 - Open lines of T-005; T-006 on the laptop; T-001.
 
 ## History (newest first)
+
+### 023: database moved to the new Supabase account (2026-12-31)
+- **Shimu did:** switched the connector to a new Supabase account, asked Claude to check twice, then said yes to creating the project.
+- **Claude did:** created `white-horizon-game` (Singapore) in the `white-horizon` organization, applied the schema, checked rights and refusals as the public role (rolled back), advisor clean, pointed the game at it, rebuilt `play.html`.
+- **Checked by Claude:** 117 tests pass. **Not tested:** a real post from a browser (T-015, Shimu).
+- **Details:** [update 023](updates/023-database-new-account.md)
 
 ### 022: real database created and checked (2026-12-19)
 - **Shimu did:** connected the Supabase connector (it could only see the BorrowBuddy organization) and said "then create a new".

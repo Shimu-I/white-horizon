@@ -2,15 +2,15 @@
 
 **Status:** the schema is **applied** and checked on the real database (update 022). The game uses it (update 021). The browser-to-database request has not been tested yet: this workspace cannot reach Supabase, so Shimu's test T-015 is the first real end-to-end check.
 
-**Which project:** `white-horizon-game`, created on 2026-12-19 by Claude through the Supabase connector, free plan, Seoul, in the **BorrowBuddy** organization (the only one the connector could see). The earlier project `white-horizon` (URL `zeavxfazglbkoqgqfyak`) was never given the SQL and is not used. It can be deleted or left.
+**Which project:** `white-horizon-game`, created on 2026-12-31 by Claude through the Supabase connector, free plan, Singapore, in the new **white-horizon** organization of Shimu's new Supabase account (update 023). Older projects are not used any more and can be deleted or left: `white-horizon-game` in the BorrowBuddy organization (Seoul, update 022), and `white-horizon` (`zeavxfazglbkoqgqfyak`).
 
 ## Connection details (public on purpose)
 | | |
 |---|---|
-| Project URL | `https://ukzjjxrbvqnhfoxhgdrs.supabase.co` |
-| Public key | `sb_publishable_cPmPVdXx4NhwL-BHXMtIKA_hi9EtInL` |
-| Region | Northeast Asia (Seoul) (`ap-northeast-2`) |
-| Project id | `ukzjjxrbvqnhfoxhgdrs` |
+| Project URL | `https://qmyfbcpzqvysoijaxfrj.supabase.co` |
+| Public key | `sb_publishable_rbogL7OjpnqT9FfkGbF63g_wGiGucyF` |
+| Region | Southeast Asia (Singapore) (`ap-southeast-1`) |
+| Project id | `qmyfbcpzqvysoijaxfrj` |
 
 The public ("publishable") key is meant to sit inside the game. It is safe **only because** row level security limits what it can do.
 Never put the database password or a key that starts with `sb_secret_` (or `service_role`) in the repository or in chat.
